@@ -1,0 +1,154 @@
+pic Stage_Develop.cpp 0x43553198 0x4355319c 0x435531d8 0x43dd08d7
+ 0x43553198: ldr       r1, [pc, #0x3c]
+ 0x4355319a: add       r0, pc
+ 0x4355319c: add       r1, pc
+ 0x4355319e: bl        #0x43986b6c
+ 0x435531a2: movs      r0, #0
+ 0x435531a4: b         #0x435531de
+ 0x435531a6: nop       
+pic buildLongExpCapData_DDC: 0x43721ebc 0x43721ec2 0x437222b0 0x43d9b1d8
+ 0x43721ebc: ldr       r0, [pc, #0x3f0]
+ 0x43721ebe: mov       r1, sl
+ 0x43721ec0: mov       r2, r6
+ 0x43721ec2: add       r0, pc
+ 0x43721ec4: bl        #0x43986b6c
+ 0x43721ec8: b         #0x43722234
+ 0x43721eca: adds      r6, #1
+ 0x43721ecc: cmp       r6, #3
+pic buildLongExpCapData_DDC: 0x43721f50 0x43721f52 0x437222b4 0x43d9b211
+ 0x43721f50: ldr       r0, [pc, #0x360]
+ 0x43721f52: add       r0, pc
+ 0x43721f54: b         #0x43722230
+ 0x43721f56: movs      r0, #0x40
+ 0x43721f58: strh.w    r3, [sp, #0x9c]
+pic buildLongExpCapData_DDC: 0x4372200c 0x43722012 0x437222c0 0x43d9b242
+ 0x4372200c: ldr       r0, [pc, #0x2b0]
+ 0x4372200e: mov.w     sb, #0
+ 0x43722012: add       r0, pc
+ 0x43722014: bl        #0x43986b6c
+ 0x43722018: ldrh.w    r6, [sp, #0x9c]
+ 0x4372201c: b         #0x43722044
+pic buildLongExpCapData_DDC: 0x43722036 0x4372203a 0x437222c4 0x43d9b269
+ 0x43722036: ldr       r0, [pc, #0x28c]
+ 0x43722038: mov       sb, sl
+ 0x4372203a: add       r0, pc
+ 0x4372203c: bl        #0x43986b6c
+ 0x43722040: ldrh.w    r6, [sp, #0x9c]
+ 0x43722044: mov       r3, sb
+pic buildLongExpCapData_DDC: 0x43722080 0x43722084 0x437222cc 0x43d9b290
+ 0x43722080: ldr       r0, [pc, #0x248]
+ 0x43722082: mov       r1, fp
+ 0x43722084: add       r0, pc
+ 0x43722086: bl        #0x43986b6c
+ 0x4372208a: b         #0x437220f6
+ 0x4372208c: mov       r0, r6
+pic buildLongExpCapData_DDC: 0x437220b4 0x437220ba 0x437222d0 0x43d9b2c3
+ 0x437220b4: ldr       r0, [pc, #0x218]
+ 0x437220b6: mov       r1, r3
+ 0x437220b8: mov       sb, fp
+ 0x437220ba: add       r0, pc
+ 0x437220bc: bl        #0x43986b6c
+ 0x437220c0: ldrh.w    r6, [sp, #0x9c]
+ 0x437220c4: b         #0x43722044
+pic buildLongExpCapData_DDC: 0x437220ee 0x437220f0 0x437222d4 0x43d9b2f8
+ 0x437220ee: ldr       r0, [pc, #0x1e4]
+ 0x437220f0: add       r0, pc
+ 0x437220f2: bl        #0x43986b6c
+ 0x437220f6: ldr       r3, [sp, #0xc]
+ 0x437220f8: ldrh.w    r6, [sp, #0x9c]
+pic buildLongExpCapData_DDC: 0x43722124 0x43722126 0x437222d8 0x43d9b323
+ 0x43722124: ldr       r0, [pc, #0x1b0]
+ 0x43722126: add       r0, pc
+ 0x43722128: bl        #0x43986b6c
+ 0x4372212c: ldrh.w    r6, [sp, #0x9c]
+ 0x43722130: b         #0x43722044
+pic ERROR: Defect Correction SA Execute 0x43722d72 0x43722d76 0x43722d98 0x43d9b887
+ 0x43722d72: ldr       r0, [pc, #0x24]
+ 0x43722d74: mov       r1, r4
+ 0x43722d76: add       r0, pc
+ 0x43722d78: bl        #0x43986b6c
+ 0x43722d7c: b         #0x43722d80
+ 0x43722d7e: mov       r4, r0
+ 0x43722d80: mov       r0, r4
+pic ExecDefectCorrection:: Task Err 0x4382177e 0x43821780 0x43821798 0x43dab4d1
+ 0x4382177e: ldr       r0, [pc, #0x18]
+ 0x43821780: add       r0, pc
+ 0x43821782: bl        #0x43986b6c
+ 0x43821786: add       sp, #0x1c
+ 0x43821788: pop       {pc}
+ 0x4382178a: nop       
+pic bulb Table 0x438220da 0x438220dc 0x438222cc 0x43dab821
+ 0x438220da: ldr       r0, [pc, #0x1f0]
+ 0x438220dc: add       r0, pc
+ 0x438220de: bl        #0x43986b6c
+ 0x438220e2: b         #0x43822104
+ 0x438220e4: movs      r0, #1
+pic Stage_ExpRead.cpp 0x43881174 0x43881178 0x43881188 0x43db9949
+ 0x43881174: ldr       r1, [pc, #0x10]
+ 0x43881176: add       r0, pc
+ 0x43881178: add       r1, pc
+ 0x4388117a: bl        #0x43986b6c
+ 0x4388117e: mov       r0, r4
+ 0x43881180: pop       {r4, pc}
+ 0x43881182: nop       
+pic LongExpDefectCorr Mode Error 0x43881c06 0x43881c0a 0x4388202c 0x43db9ac8
+ 0x43881c06: ldr.w     r0, [pc, #0x424]
+ 0x43881c0a: add       r0, pc
+ 0x43881c0c: bl        #0x43986b6c
+ 0x43881c10: add.w     r0, r4, #0x20
+pic SplitExpRead 0x4388249c 0x438824a2 0x43882618 0x43db9ba6
+ 0x4388249c: ldr       r0, [pc, #0x178]
+ 0x4388249e: ldr.w     r2, [r4, #0x78c]
+ 0x438824a2: add       r0, pc
+ 0x438824a4: ldrb.w    r1, [r3, #0xec]
+ 0x438824a8: bl        #0x43986b6c
+ 0x438824ac: mov       r0, r4
+pic ReadExecute (snr_expread_count 0x4388264c 0x43882652 0x43882824 0x43db9c28
+ 0x4388264c: ldr       r0, [pc, #0x1d4]
+ 0x4388264e: ldr.w     r2, [r4, #0x78c]
+ 0x43882652: add       r0, pc
+ 0x43882654: ldrb.w    r1, [r3, #0xec]
+ 0x43882658: bl        #0x43986b6c
+pic Stage_Branch_LoadLongExpDefCorData 0x438836e2 0x438836ea 0x4388377c 0x43db9d81
+ 0x438836e2: ldr       r1, [pc, #0x98]
+ 0x438836e4: ldr.w     r2, [r3, #0xcc]
+ 0x438836e8: add       r0, pc
+ 0x438836ea: add       r1, pc
+ 0x438836ec: ldr.w     r3, [r4, #0x1e8]
+ 0x438836f0: bl        #0x43986b6c
+ 0x438836f4: b         #0x4388374e
+pic SET_LONG_EXP_NR 0x43897456 0x43897458 0x43897470 0x43dbcb86
+ 0x43897456: ldr       r0, [pc, #0x18]
+ 0x43897458: add       r0, pc
+ 0x4389745a: bl        #0x43986b6c
+ 0x4389745e: movs      r0, #1
+ 0x43897460: pop       {r3, pc}
+ 0x43897462: nop       
+pic CheckSetLongExpNR 0x4389b6aa 0x4389b6ae 0x4389b6c0 0x43dc3068
+ 0x4389b6aa: ldr       r1, [pc, #0x14]
+ 0x4389b6ac: add       r0, pc
+ 0x4389b6ae: add       r1, pc
+ 0x4389b6b0: pop.w     {r4, r5, r6, lr}
+ 0x4389b6b4: b.w       #0x43986b6c
+ 0x4389b6b8: pop       {r4, r5, r6, pc}
+pic LongExpDefectPixMerge ERROR! 0x4394ccf8 0x4394ccfa 0x4394ce0c 0x43dd088d
+ 0x4394ccf8: ldr       r0, [pc, #0x110]
+ 0x4394ccfa: add       r0, pc
+ 0x4394ccfc: bl        #0x43986b6c
+ 0x4394cd00: ldr.w     r3, [r5, #0xcc]
+ 0x4394cd04: add       r0, sp, #0x3c
+pic CorrectLongExpDefect_SA ERROR! 0x4394cdfa 0x4394cdfc 0x4394ce10 0x43dd08ad
+ 0x4394cdfa: ldr       r0, [pc, #0x14]
+ 0x4394cdfc: add       r0, pc
+ 0x4394cdfe: bl        #0x43986b6c
+ 0x4394ce02: movs      r0, #0
+ 0x4394ce04: add       sp, #0x54
+ 0x4394ce06: pop       {r4, r5, pc}
+pic Stage_Develop.cpp 0x4394cec4 0x4394cec8 0x4394ced8 0x43dd08d7
+ 0x4394cec4: ldr       r1, [pc, #0x10]
+ 0x4394cec6: add       r0, pc
+ 0x4394cec8: add       r1, pc
+ 0x4394ceca: bl        #0x43986b6c
+ 0x4394cece: movs      r0, #1
+ 0x4394ced0: add       sp, #0x70
+ 0x4394ced2: pop       {r4, r5, r6, pc}
