@@ -6,6 +6,8 @@ Sony ILCE-7M3 4.04 astrophotography firmware research, with ILCE-7RM2 4.01 as a 
 
 ## 当前状态 — 2026-12-25
 
+已完成 [A7M3 4.03 原厂暗场基线](research/a7m3-403/baseline/README.md)：普通曝光为 14-bit 存储精度，B 门为 12-bit（4 DN 步长）；3.2→4 秒的同位置像素抑制具有强实测证据。4.03 固件尚未 Dump，4.04 候选不可直接使用。
+
 | 方向 | 状态 |
 | --- | --- |
 | A7M3 4.04 14-bit BULB | R0 静态候选：96 字节匹配 94 字节，六个半字、九字节改变；离线回滚通过，实机未验证 |
