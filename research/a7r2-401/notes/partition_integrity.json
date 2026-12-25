@@ -1,0 +1,32 @@
+[
+  {
+    "file": "nflasha7",
+    "size": 3344144,
+    "crc32": "2abbb1dc",
+    "sha256": "96612cfcdb2fa0b304cc54bfe288cf5241d39f7d41107e436c8fe1378934afe9"
+  },
+  {
+    "file": "nflasha5",
+    "size": 51561824,
+    "crc32": "b934e5e1",
+    "sha256": "be50ea0942f4db2931c763572ac3e275ac29bee2147d6db64596bcddf4174279"
+  },
+  {
+    "file": "nflasha15",
+    "size": 96161040,
+    "crc32": "e297d04b",
+    "sha256": "760219edb07630ba81d648960637d10c9321a3936ffc57a810aa4a6d370f4541"
+  },
+  {
+    "file": "nflasha16",
+    "size": 82521772,
+    "crc32": "8e2765d7",
+    "sha256": "67f79bd102317ffb6bfe2b21c9394f2c084eed620aafe595e19acae077ee06ff"
+  },
+  {
+    "file": "nflasha3",
+    "size": 12778256,
+    "crc32": "28fd67b1",
+    "sha256": "78370e6c0101b6dd0771fa01b1434a92daa0b99bcf2b5afba985f9946a40576e"
+  }
+]
