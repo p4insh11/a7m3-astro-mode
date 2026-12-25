@@ -22,6 +22,7 @@ Sony ILCE-7M3 4.04 astrophotography firmware research, with ILCE-7RM2 4.01 as a 
 - [候选修改及签名](patches/bulb14/candidate_manifest.json)
 - [A7M3 研究日志](research/a7m3-404/notes/RESEARCH.md)
 - [A7R2 研究日志](research/a7r2-401/notes/RESEARCH.md)
+- [A7R2 1.00 Windows 备份手册](docs/A7R2_1.00_DUMP_WINDOWS.md)
 - [A7R2 固件历史](research/a7r2-401/notes/RAW_FIRMWARE_HISTORY.md)
 - [跨机型 BULB14 分析](research/cross-model/BULB14_RESEARCH.md)
 - [Issue 21 空间滤波研究摘要](research/STAR_EATER.md)
