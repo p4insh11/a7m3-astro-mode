@@ -1,0 +1,15 @@
+group,stage,ISO,exposure,LENR,drive,shutter,RAW,scene,count,notes
+A01,stock,100,30s timed,OFF,single,mechanical,uncompressed,dark,8,reference
+A02,stock,100,30s BULB,OFF,single,mechanical,uncompressed,dark,8,negative control
+A03,stock,100,30s timed,OFF,single,mechanical,uncompressed,flat,8,fixed illumination
+A04,stock,100,30s BULB,OFF,single,mechanical,uncompressed,flat,8,same illumination
+B01,candidate,100,30s BULB,OFF,single,mechanical,uncompressed,dark,8,only after runtime release gate
+B02,candidate,100,30s BULB,OFF,single,mechanical,uncompressed,flat,8,only after runtime release gate
+B03,candidate,100,30s timed,OFF,single,mechanical,uncompressed,dark,8,regression
+B04,candidate,100,30s BULB,ON,single,mechanical,uncompressed,dark,4,LENR fallback regression
+C01,restored,100,30s BULB,OFF,single,mechanical,uncompressed,dark,8,reboot rollback
+C02,restored,100,30s BULB,OFF,single,mechanical,uncompressed,flat,8,reboot rollback
+D01,stock,800,30s timed,OFF,single,mechanical,uncompressed,dark,8,repeat at ISO800
+D02,stock,800,30s BULB,OFF,single,mechanical,uncompressed,dark,8,repeat at ISO800
+D03,candidate,800,30s BULB,OFF,single,mechanical,uncompressed,dark,8,only after runtime release gate
+E01,candidate,800,120s BULB,OFF,single,mechanical,uncompressed,dark,4,only after all 30s tests pass
