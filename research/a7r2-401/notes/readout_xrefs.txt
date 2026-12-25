@@ -1,0 +1,84 @@
+pic SetRawBitNum 0x436673a8 0x436673b0 0x43667404 0x43d796ae
+ 0x436673a8: ldr       r2, [pc, #0x58]
+ 0x436673aa: add       r0, pc
+ 0x436673ac: ldr       r3, [pc, #0x58]
+ 0x436673ae: movs      r5, #0
+ 0x436673b0: add       r2, pc
+ 0x436673b2: movs      r6, #0x10
+ 0x436673b4: add       r3, pc
+ 0x436673b6: bl        #0x43ad76b8
+ 0x436673ba: ldr       r0, [pc, #0x50]
+pic HAPI_SmoothBulb_SplitExposureSetting 0x43880f1e 0x43880f30 0x438810ac 0x43db9903
+ 0x43880f1e: ldr       r1, [pc, #0x18c]
+ 0x43880f20: add       r0, pc
+ 0x43880f22: add       r1, pc
+ 0x43880f24: bl        #0x43986b6c
+ 0x43880f28: ldr       r0, [pc, #0x184]
+ 0x43880f2a: ldr       r1, [pc, #0x188]
+ 0x43880f2c: add       r0, pc
+ 0x43880f2e: ldr       r2, [sp, #0x118]
+ 0x43880f30: add       r1, pc
+ 0x43880f32: bl        #0x43986b6c
+ 0x43880f36: ldr       r0, [pc, #0x180]
+ 0x43880f38: ldr       r1, [pc, #0x180]
+ 0x43880f3a: add       r0, pc
+pic HAPI_SmoothBulb_SplitExposureSetting 0x43880f2a 0x43880f3e 0x438810b4 0x43db9903
+ 0x43880f2a: ldr       r1, [pc, #0x188]
+ 0x43880f2c: add       r0, pc
+ 0x43880f2e: ldr       r2, [sp, #0x118]
+ 0x43880f30: add       r1, pc
+ 0x43880f32: bl        #0x43986b6c
+ 0x43880f36: ldr       r0, [pc, #0x180]
+ 0x43880f38: ldr       r1, [pc, #0x180]
+ 0x43880f3a: add       r0, pc
+ 0x43880f3c: ldr       r2, [sp, #0x11c]
+ 0x43880f3e: add       r1, pc
+ 0x43880f40: bl        #0x43986b6c
+ 0x43880f44: ldr       r0, [pc, #0x178]
+ 0x43880f46: ldr       r1, [pc, #0x17c]
+ 0x43880f48: add       r0, pc
+pic HAPI_SmoothBulb_SplitExposureSetting 0x43880f38 0x43880f4c 0x438810bc 0x43db9903
+ 0x43880f38: ldr       r1, [pc, #0x180]
+ 0x43880f3a: add       r0, pc
+ 0x43880f3c: ldr       r2, [sp, #0x11c]
+ 0x43880f3e: add       r1, pc
+ 0x43880f40: bl        #0x43986b6c
+ 0x43880f44: ldr       r0, [pc, #0x178]
+ 0x43880f46: ldr       r1, [pc, #0x17c]
+ 0x43880f48: add       r0, pc
+ 0x43880f4a: ldr       r2, [sp, #0x120]
+ 0x43880f4c: add       r1, pc
+ 0x43880f4e: bl        #0x43986b6c
+ 0x43880f52: ldr       r0, [pc, #0x174]
+ 0x43880f54: ldr       r1, [pc, #0x174]
+ 0x43880f56: add       r0, pc
+pic HAPI_SmoothBulb_SplitExposureSetting 0x43880f46 0x43880f5a 0x438810c4 0x43db9903
+ 0x43880f46: ldr       r1, [pc, #0x17c]
+ 0x43880f48: add       r0, pc
+ 0x43880f4a: ldr       r2, [sp, #0x120]
+ 0x43880f4c: add       r1, pc
+ 0x43880f4e: bl        #0x43986b6c
+ 0x43880f52: ldr       r0, [pc, #0x174]
+ 0x43880f54: ldr       r1, [pc, #0x174]
+ 0x43880f56: add       r0, pc
+ 0x43880f58: ldr       r2, [sp, #0x124]
+ 0x43880f5a: add       r1, pc
+ 0x43880f5c: bl        #0x43986b6c
+ 0x43880f60: ldrb.w    r0, [sp, #0x157]
+ 0x43880f64: add       r2, sp, #0x90
+pic HAPI_SmoothBulb_SplitExposureSetting 0x43881462 0x4388146a 0x43881478 0x43db9903
+ 0x43881462: ldr       r1, [pc, #0x14]
+ 0x43881464: strb.w    r3, [r4, #0x81]
+ 0x43881468: add       r0, pc
+ 0x4388146a: add       r1, pc
+ 0x4388146c: pop.w     {r4, lr}
+ 0x43881470: b.w       #0x43986b6c
+ 0x43881474: strh      r1, [r7, #0x28]
+pic Stage_BULB_SplitReadExecute 0x43882554 0x4388255a 0x43882620 0x43db9d65
+ 0x43882554: ldr       r1, [pc, #0xc8]
+ 0x43882556: ldrh      r3, [r3, #0x1c]
+ 0x43882558: add       r0, pc
+ 0x4388255a: add       r1, pc
+ 0x4388255c: str       r2, [sp, #0x10]
+ 0x4388255e: strh.w    r3, [sp, #0x14]
+ 0x43882562: bl        #0x43986b6c
