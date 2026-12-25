@@ -33,3 +33,10 @@ __pycache__/
 *.pem
 *.key
 .DS_Store
+
+# Private sample inventories and per-image analysis
+inventory.json
+raw_stats.csv
+pair_stats.csv
+raw_pair_stats
+persistent_hot
