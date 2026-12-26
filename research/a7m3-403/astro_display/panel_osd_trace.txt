@@ -1,0 +1,803 @@
+IMAGE SHA256 e1b0f84e8323005a34b43de6dd0083fca712d2c654f0d9716512e0a54631bbe7
+ANCHOR 63ecf274 [PNL]panel_out_set_dev = %d  | absolute occurrences: 
+ANCHOR 63ecf291 [PNL]panel_out_set_rev = %d  | absolute occurrences: 
+ANCHOR 63ecf2ae [PNL]panel_out_set_cb = %d  | absolute occurrences: 
+ANCHOR 63ed0000 ERR panel_out_set.dev(0x%x)  | absolute occurrences: 0x6472654a
+ANCHOR 63ed020d [PNL]handler_panel_lcd_cb_ERR_OK | absolute occurrences: 
+ANCHOR 63ed02c9 [PNL]handler_panel_evf_cb_ERR_OK | absolute occurrences: 
+ANCHOR 63ee36e7 VdfDisplayCmdSetOsdAlpha.cpp | absolute occurrences: 
+ANCHOR 63ee37e9 [VDF][debug] Inner SET_PANEL_OUT %d | absolute occurrences: 
+ANCHOR 63ee380d VdfDisplayCmdSetPanelOsdLuminance.cpp | absolute occurrences: 
+ANCHOR 63ee3833 VdfDisplayCmdSetPanelOutPin.cpp | absolute occurrences: 
+ANCHOR 63ee3b41 [VDF][debug] DevOnSequence SetEvfOutModeForRestoreAtLeavingIndex = [0x%x] | absolute occurrences: 
+ANCHOR 63ee3b8b [VDF]PanelOut ON Vph updateYuvErr %x | absolute occurrences: 
+ANCHOR 63ee3bb0 [VDF][debug][VdfDisplayCmdSetPanelOut::Activate] SetEvfOutModeForRestoreAtLeavingIndex = [0x%x] | absolute occurrences: 
+ANCHOR 63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp | absolute occurrences: 
+ANCHOR 63ee5546 VdfSrvcDrawOsdProcessorDoubleBuffer.cpp | absolute occurrences: 
+ANCHOR 63ee556e VdfSrvcDrawOsdProcessorQuadBuffer.cpp | absolute occurrences: 
+ANCHOR 63ee6876 VPH UpdateOsd  | absolute occurrences: 
+ANCHOR 63ee7180 N3VDF24VdfDisplayCmdSetOsdAlphaE | absolute occurrences: 0x646e6224
+ANCHOR 63ee71a1 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetOsdAlpha::Activate(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63ee720e virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetOsdAlpha::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63ee7373 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetPanelOsdLuminance::Activate(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63ee73e9 N3VDF33VdfDisplayCmdSetPanelOsdLuminanceE | absolute occurrences: 0x646e628c
+ANCHOR 63ee7413 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetPanelOsdLuminance::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63ee7bf8 VDF::VDF_ERR VDF::VdfDisplayCmdSetPanelOut::VphSetPanelOsdLuminanceCall(VDF::VDF_SEL, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eebcbe static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoNonAndFreeKegakiWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eebd53 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoFixedWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eebddd static void VDF::VdfDrawOsdProcessorBuildMapGenParam::SetCreateInfoSelectingArrow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eebe68 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::SetCreateInfoFreeWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eebeef static void VDF::VdfDrawOsdProcessorBuildMapGenParam::GetLockedAfWindowNo(VDF::SubsystemAccessorIf*, __uint32_t, __uint8_t, __uint8_t*, __uint32_t*) | absolute occurrences: 
+ANCHOR 63eebf84 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoFreeAndFreeKegakiWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eec01a static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildMapGenParam(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eec0af static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildLockedAfWindowList(VDF::SubsystemAccessorIf*, __uint8_t*, __uint32_t*) | absolute occurrences: 
+ANCHOR 63eec131 static DataflowInfra_StdYc::PIN_YC_FOCUS_AF_WINDOWS_STATE VDF::VdfDrawOsdProcessorBuildMapGenParam::GetPinYcFocusAfWindowState(__uint32_t) | absolute occurrences: 
+ANCHOR 63eec1bc static MAPGEN_CTRL_OSD_CREATE_OSD_TYPE VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildOsdType(DefStruct::FocusLockFrameInfo::WINDOW_STRUCT_IMAGE_TYPE) | absolute occurrences: 
+ANCHOR 63eec253 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoNormalAndFreeWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eec2e5 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildLockedSmallAfWindowAreaList(VDF::SubsystemAccessorIf*, __uint8_t*, __uint32_t*) | absolute occurrences: 
+ANCHOR 63eec370 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoNormalAndFreeAndFreeKegakiWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eec40f static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoFreeWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eec498 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildLockedSmallAfWindowList(VDF::SubsystemAccessorIf*, __uint8_t, const __uint32_t*, __uint8_t*, VDF::Vdf | absolute occurrences: 
+ANCHOR 63eec56e static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfo(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*) | absolute occurrences: 
+ANCHOR 63eecdd5 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorDoubleBuffer::ExecuteRcCopyComp(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eece56 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorDoubleBuffer::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eececd virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorDoubleBuffer::ExecuteRcCopy(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eecf4a N3VDF35VdfSrvcDrawOsdProcessorDoubleBufferE | absolute occurrences: 0x646e7400
+ANCHOR 63eecf76 N3VDF33VdfSrvcDrawOsdProcessorQuadBufferE | absolute occurrences: 0x646e740c
+ANCHOR 63eecfa0 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteRcCopy(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eed01b virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteDrawTaskComp(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eed09c virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eed111 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteRcCopyComp(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+ANCHOR 63eed190 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteStop(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*) | absolute occurrences: 
+PIC 0x636b80c4 0x636b80c8 0x63ecf274 [PNL]panel_out_set_dev = %d 
+    636b80c4 ldr          r0, [pc, #0x48]
+    636b80c6 ldrb         r1, [r4]
+    636b80c8 add          r0, pc
+    636b80ca bl           #0x63c21e62
+    636b80ce ldr          r0, [pc, #0x44]
+    636b80d0 ldrb         r1, [r4, #1]
+    636b80d2 add          r0, pc
+PIC 0x636b80ce 0x636b80d2 0x63ecf291 [PNL]panel_out_set_rev = %d 
+    636b80ce ldr          r0, [pc, #0x44]
+    636b80d0 ldrb         r1, [r4, #1]
+    636b80d2 add          r0, pc
+    636b80d4 bl           #0x63c21e62
+    636b80d8 ldr          r0, [pc, #0x3c]
+    636b80da ldr          r1, [sp, #0x10]
+    636b80dc add          r0, pc
+PIC 0x636b80d8 0x636b80dc 0x63ecf2ae [PNL]panel_out_set_cb = %d 
+    636b80d8 ldr          r0, [pc, #0x3c]
+    636b80da ldr          r1, [sp, #0x10]
+    636b80dc add          r0, pc
+    636b80de bl           #0x63c21e62
+    636b80e2 cbnz         r6, #0x636b80ea
+    636b80e4 mov          r0, sp
+PIC 0x636bd288 0x636bd28a 0x63ed0000 ERR panel_out_set.dev(0x%x) 
+    636bd288 ldr          r0, [pc, #0x38]
+    636bd28a add          r0, pc
+    636bd28c bl           #0x63c21e62
+    636bd290 ldr          r0, [pc, #0x34]
+    636bd292 ldrb         r1, [r4, #0x1d]
+    636bd294 add          r0, pc
+PIC 0x636be4be 0x636be4c2 0x63ed020d [PNL]handler_panel_lcd_cb_ERR_OK
+    636be4be ldr          r0, [pc, #0x68]
+    636be4c0 str          r5, [r6, #8]
+    636be4c2 add          r0, pc
+    636be4c4 bl           #0x63c21e62
+    636be4c8 movs         r0, #1
+    636be4ca ldrb         r5, [r7, #0x12]
+PIC 0x636beccc 0x636becce 0x63ed02c9 [PNL]handler_panel_evf_cb_ERR_OK
+    636beccc ldr          r0, [pc, #0xd4]
+    636becce add          r0, pc
+    636becd0 b            #0x636becd6
+    636becd2 ldr          r0, [pc, #0xd4]
+    636becd4 add          r0, pc
+    636becd6 bl           #0x63c21e62
+PIC 0x63721080 0x63721088 0x63ee36e7 VdfDisplayCmdSetOsdAlpha.cpp
+    63721080 ldr          r1, [pc, #0x70]
+    63721082 ldr          r2, [pc, #0x74]
+    63721084 add          r0, pc
+    63721086 str          r3, [sp]
+    63721088 add          r1, pc
+    6372108a add          r2, pc
+    6372108c adds         r3, #0x2e
+    6372108e bl           #0x63c21e62
+PIC 0x63721082 0x6372108a 0x63ee71a1 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetOsdAlpha::Activate(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63721082 ldr          r2, [pc, #0x74]
+    63721084 add          r0, pc
+    63721086 str          r3, [sp]
+    63721088 add          r1, pc
+    6372108a add          r2, pc
+    6372108c adds         r3, #0x2e
+    6372108e bl           #0x63c21e62
+    63721092 mov.w        r0, #-0x11111112
+PIC 0x637210b0 0x637210b8 0x63ee36e7 VdfDisplayCmdSetOsdAlpha.cpp
+    637210b0 ldr          r1, [pc, #0x4c]
+    637210b2 ldr          r2, [pc, #0x50]
+    637210b4 add          r0, pc
+    637210b6 str          r3, [sp]
+    637210b8 add          r1, pc
+    637210ba add          r2, pc
+    637210bc adds         r3, #0x35
+    637210be bl           #0x63c21e62
+    637210c2 ldr          r2, [pc, #0x20]
+PIC 0x637210b2 0x637210ba 0x63ee71a1 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetOsdAlpha::Activate(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    637210b2 ldr          r2, [pc, #0x50]
+    637210b4 add          r0, pc
+    637210b6 str          r3, [sp]
+    637210b8 add          r1, pc
+    637210ba add          r2, pc
+    637210bc adds         r3, #0x35
+    637210be bl           #0x63c21e62
+    637210c2 ldr          r2, [pc, #0x20]
+PIC 0x63721180 0x63721186 0x63ee36e7 VdfDisplayCmdSetOsdAlpha.cpp
+    63721180 ldr          r1, [pc, #0x4c]
+    63721182 ldr          r2, [pc, #0x50]
+    63721184 add          r0, pc
+    63721186 add          r1, pc
+    63721188 add          r2, pc
+    6372118a bl           #0x63c21e62
+    6372118e mov.w        r0, #-0x11111112
+PIC 0x63721182 0x63721188 0x63ee720e virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetOsdAlpha::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63721182 ldr          r2, [pc, #0x50]
+    63721184 add          r0, pc
+    63721186 add          r1, pc
+    63721188 add          r2, pc
+    6372118a bl           #0x63c21e62
+    6372118e mov.w        r0, #-0x11111112
+    63721192 uxth         r1, r4
+PIC 0x6372183a 0x6372183e 0x63ee37e9 [VDF][debug] Inner SET_PANEL_OUT %d
+    6372183a ldr          r0, [pc, #0xb0]
+    6372183c mov          r1, sl
+    6372183e add          r0, pc
+    63721840 bl           #0x63c21e62
+    63721844 bl           #0x6372d074
+    63721848 ldr          r3, [r0]
+PIC 0x63721880 0x63721884 0x63ee37e9 [VDF][debug] Inner SET_PANEL_OUT %d
+    63721880 ldr          r0, [pc, #0x6c]
+    63721882 mov          r1, r8
+    63721884 add          r0, pc
+    63721886 bl           #0x63c21e62
+    6372188a bl           #0x6372d074
+    6372188e ldr          r3, [r0]
+PIC 0x63721944 0x6372194c 0x63ee380d VdfDisplayCmdSetPanelOsdLuminance.cpp
+    63721944 ldr          r1, [pc, #0x70]
+    63721946 ldr          r2, [pc, #0x74]
+    63721948 add          r0, pc
+    6372194a str          r3, [sp]
+    6372194c add          r1, pc
+    6372194e add          r2, pc
+    63721950 adds         r3, #0x2e
+    63721952 bl           #0x63c21e62
+PIC 0x63721946 0x6372194e 0x63ee7373 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetPanelOsdLuminance::Activate(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63721946 ldr          r2, [pc, #0x74]
+    63721948 add          r0, pc
+    6372194a str          r3, [sp]
+    6372194c add          r1, pc
+    6372194e add          r2, pc
+    63721950 adds         r3, #0x2e
+    63721952 bl           #0x63c21e62
+    63721956 mov.w        r0, #-0x11111112
+PIC 0x63721974 0x6372197c 0x63ee380d VdfDisplayCmdSetPanelOsdLuminance.cpp
+    63721974 ldr          r1, [pc, #0x4c]
+    63721976 ldr          r2, [pc, #0x50]
+    63721978 add          r0, pc
+    6372197a str          r3, [sp]
+    6372197c add          r1, pc
+    6372197e add          r2, pc
+    63721980 adds         r3, #0x35
+    63721982 bl           #0x63c21e62
+    63721986 ldr          r2, [pc, #0x20]
+PIC 0x63721976 0x6372197e 0x63ee7373 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetPanelOsdLuminance::Activate(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63721976 ldr          r2, [pc, #0x50]
+    63721978 add          r0, pc
+    6372197a str          r3, [sp]
+    6372197c add          r1, pc
+    6372197e add          r2, pc
+    63721980 adds         r3, #0x35
+    63721982 bl           #0x63c21e62
+    63721986 ldr          r2, [pc, #0x20]
+PIC 0x63721a44 0x63721a4a 0x63ee380d VdfDisplayCmdSetPanelOsdLuminance.cpp
+    63721a44 ldr          r1, [pc, #0x50]
+    63721a46 ldr          r2, [pc, #0x54]
+    63721a48 add          r0, pc
+    63721a4a add          r1, pc
+    63721a4c add          r2, pc
+    63721a4e bl           #0x63c21e62
+    63721a52 mov.w        r0, #-0x11111112
+PIC 0x63721a46 0x63721a4c 0x63ee7413 virtual VDF::VDF_ERR VDF::VdfDisplayCmdSetPanelOsdLuminance::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63721a46 ldr          r2, [pc, #0x54]
+    63721a48 add          r0, pc
+    63721a4a add          r1, pc
+    63721a4c add          r2, pc
+    63721a4e bl           #0x63c21e62
+    63721a52 mov.w        r0, #-0x11111112
+    63721a56 uxth         r1, r4
+PIC 0x63721b4a 0x63721b50 0x63ee3833 VdfDisplayCmdSetPanelOutPin.cpp
+    63721b4a ldr          r1, [pc, #0x24c]
+    63721b4c ldr          r2, [pc, #0x24c]
+    63721b4e add          r0, pc
+    63721b50 add          r1, pc
+    63721b52 add          r2, pc
+    63721b54 bl           #0x63c21e62
+    63721b58 mov.w        r0, #-0x11111112
+PIC 0x63721b8a 0x63721b90 0x63ee3833 VdfDisplayCmdSetPanelOutPin.cpp
+    63721b8a ldr          r1, [pc, #0x218]
+    63721b8c ldr          r2, [pc, #0x218]
+    63721b8e add          r0, pc
+    63721b90 add          r1, pc
+    63721b92 add          r2, pc
+    63721b94 bl           #0x63c21e62
+    63721b98 ldr          r2, [pc, #0x1e8]
+PIC 0x63721c52 0x63721c58 0x63ee3833 VdfDisplayCmdSetPanelOutPin.cpp
+    63721c52 ldr          r1, [pc, #0x15c]
+    63721c54 ldr          r2, [pc, #0x15c]
+    63721c56 add          r0, pc
+    63721c58 add          r1, pc
+    63721c5a add          r2, pc
+    63721c5c bl           #0x63c21e62
+    63721c60 mov.w        r0, #-0x11111112
+PIC 0x63721c8e 0x63721c94 0x63ee3833 VdfDisplayCmdSetPanelOutPin.cpp
+    63721c8e ldr          r1, [pc, #0x12c]
+    63721c90 ldr          r2, [pc, #0x12c]
+    63721c92 add          r0, pc
+    63721c94 add          r1, pc
+    63721c96 add          r2, pc
+    63721c98 bl           #0x63c21e62
+    63721c9c ldr          r2, [pc, #0xe4]
+PIC 0x63721fec 0x63721ff2 0x63ee3833 VdfDisplayCmdSetPanelOutPin.cpp
+    63721fec ldr          r1, [pc, #0x190]
+    63721fee ldr          r2, [pc, #0x194]
+    63721ff0 add          r0, pc
+    63721ff2 add          r1, pc
+    63721ff4 add          r2, pc
+    63721ff6 bl           #0x63c21e62
+    63721ffa mov.w        r0, #-0x11111112
+PIC 0x6372202a 0x63722030 0x63ee3833 VdfDisplayCmdSetPanelOutPin.cpp
+    6372202a ldr          r1, [pc, #0x160]
+    6372202c ldr          r2, [pc, #0x160]
+    6372202e add          r0, pc
+    63722030 add          r1, pc
+    63722032 add          r2, pc
+    63722034 bl           #0x63c21e62
+    63722038 ldr          r2, [pc, #0x134]
+PIC 0x6372476c 0x63724772 0x63ee7bf8 VDF::VDF_ERR VDF::VdfDisplayCmdSetPanelOut::VphSetPanelOsdLuminanceCall(VDF::VDF_SEL, VDF::SubsystemAccessorIf*)
+    6372476c ldr          r2, [pc, #0x34]
+    6372476e add          r0, pc
+    63724770 add          r1, pc
+    63724772 add          r2, pc
+    63724774 bl           #0x63c21e62
+    63724778 mov.w        r0, #-0x11111112
+    6372477c uxth         r1, r4
+PIC 0x63725cf2 0x63725cf6 0x63ee3b41 [VDF][debug] DevOnSequence SetEvfOutModeForRestoreAtLeavingIndex = [0x%x]
+    63725cf2 ldr          r0, [pc, #0xe4]
+    63725cf4 mov          r1, fp
+    63725cf6 add          r0, pc
+    63725cf8 bl           #0x63c21e62
+    63725cfc ldr          r3, [r4]
+    63725cfe ldr.w        r3, [r3, #0x650]
+PIC 0x63725d84 0x63725d86 0x63ee3b8b [VDF]PanelOut ON Vph updateYuvErr %x
+    63725d84 ldr          r0, [pc, #0x54]
+    63725d86 add          r0, pc
+    63725d88 b            #0x63725dac
+    63725d8a ldr.w        r3, [r3, #0x52c]
+    63725d8e mov          r0, r4
+    63725d90 blx          r3
+PIC 0x63725da8 0x63725daa 0x63ee3b8b [VDF]PanelOut ON Vph updateYuvErr %x
+    63725da8 ldr          r0, [pc, #0x34]
+    63725daa add          r0, pc
+    63725dac bl           #0x63c21e62
+    63725db0 ldr          r3, [r4]
+    63725db2 mov          r0, r4
+    63725db4 movs         r1, #0
+PIC 0x63726ad4 0x63726ad8 0x63ee3bb0 [VDF][debug][VdfDisplayCmdSetPanelOut::Activate] SetEvfOutModeForRestoreAtLeavingIndex = [0x%x]
+    63726ad4 ldr          r0, [pc, #0x160]
+    63726ad6 ldrb         r1, [r6, #1]
+    63726ad8 add          r0, pc
+    63726ada bl           #0x63c21e62
+    63726ade mov          r1, r5
+    63726ae0 movs         r2, #0
+    63726ae2 mov          r0, r8
+PIC 0x637433f2 0x637433f8 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    637433f2 ldr          r1, [pc, #0x30]
+    637433f4 ldr          r2, [pc, #0x30]
+    637433f6 add          r0, pc
+    637433f8 add          r1, pc
+    637433fa add          r2, pc
+    637433fc bl           #0x63c21e62
+    63743400 mov.w        r0, #-0x11111112
+PIC 0x637433f4 0x637433fa 0x63eec1bc static MAPGEN_CTRL_OSD_CREATE_OSD_TYPE VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildOsdType(DefStruct::FocusLockFrameInfo::WINDOW_STRUCT_IMAGE_TYPE)
+    637433f4 ldr          r2, [pc, #0x30]
+    637433f6 add          r0, pc
+    637433f8 add          r1, pc
+    637433fa add          r2, pc
+    637433fc bl           #0x63c21e62
+    63743400 mov.w        r0, #-0x11111112
+    63743404 uxth         r1, r4
+PIC 0x637434f6 0x637434fc 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    637434f6 ldr          r1, [pc, #0x11c]
+    637434f8 ldr          r2, [pc, #0x11c]
+    637434fa add          r0, pc
+    637434fc add          r1, pc
+    637434fe str.w        sl, [sp]
+    63743502 add          r2, pc
+    63743504 bl           #0x63c21e62
+PIC 0x637434f8 0x63743502 0x63eebe68 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::SetCreateInfoFreeWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    637434f8 ldr          r2, [pc, #0x11c]
+    637434fa add          r0, pc
+    637434fc add          r1, pc
+    637434fe str.w        sl, [sp]
+    63743502 add          r2, pc
+    63743504 bl           #0x63c21e62
+    63743508 mov.w        r0, #-0x11111112
+PIC 0x63743652 0x6374365a 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743652 ldr          r1, [pc, #0x80]
+    63743654 ldr          r2, [pc, #0x80]
+    63743656 add          r0, pc
+    63743658 str          r3, [sp]
+    6374365a add          r1, pc
+    6374365c add          r2, pc
+    6374365e mov.w        r3, #0x114
+    63743662 bl           #0x63c21e62
+PIC 0x63743654 0x6374365c 0x63eec40f static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoFreeWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    63743654 ldr          r2, [pc, #0x80]
+    63743656 add          r0, pc
+    63743658 str          r3, [sp]
+    6374365a add          r1, pc
+    6374365c add          r2, pc
+    6374365e mov.w        r3, #0x114
+    63743662 bl           #0x63c21e62
+PIC 0x6374371c 0x63743722 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    6374371c ldr          r1, [pc, #0xa4]
+    6374371e ldr          r2, [pc, #0xa8]
+    63743720 add          r0, pc
+    63743722 add          r1, pc
+    63743724 add          r2, pc
+    63743726 bl           #0x63c21e62
+    6374372a mov.w        r0, #-0x11111112
+PIC 0x6374371e 0x63743724 0x63eebddd static void VDF::VdfDrawOsdProcessorBuildMapGenParam::SetCreateInfoSelectingArrow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    6374371e ldr          r2, [pc, #0xa8]
+    63743720 add          r0, pc
+    63743722 add          r1, pc
+    63743724 add          r2, pc
+    63743726 bl           #0x63c21e62
+    6374372a mov.w        r0, #-0x11111112
+    6374372e movs         r1, #0
+PIC 0x6374380c 0x63743814 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    6374380c ldr          r1, [pc, #0x98]
+    6374380e ldr          r2, [pc, #0x9c]
+    63743810 add          r0, pc
+    63743812 str          r3, [sp]
+    63743814 add          r1, pc
+    63743816 add          r2, pc
+    63743818 movw         r3, #0x20b
+    6374381c bl           #0x63c21e62
+PIC 0x6374380e 0x63743816 0x63eebf84 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoFreeAndFreeKegakiWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    6374380e ldr          r2, [pc, #0x9c]
+    63743810 add          r0, pc
+    63743812 str          r3, [sp]
+    63743814 add          r1, pc
+    63743816 add          r2, pc
+    63743818 movw         r3, #0x20b
+    6374381c bl           #0x63c21e62
+PIC 0x637438f0 0x637438f8 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    637438f0 ldr          r1, [pc, #0x94]
+    637438f2 ldr          r2, [pc, #0x98]
+    637438f4 add          r0, pc
+    637438f6 str          r3, [sp]
+    637438f8 add          r1, pc
+    637438fa add          r2, pc
+    637438fc mov.w        r3, #0x1b0
+    63743900 bl           #0x63c21e62
+PIC 0x637438f2 0x637438fa 0x63eebcbe static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoNonAndFreeKegakiWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    637438f2 ldr          r2, [pc, #0x98]
+    637438f4 add          r0, pc
+    637438f6 str          r3, [sp]
+    637438f8 add          r1, pc
+    637438fa add          r2, pc
+    637438fc mov.w        r3, #0x1b0
+    63743900 bl           #0x63c21e62
+PIC 0x63743a78 0x63743a7e 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743a78 ldr          r1, [pc, #0x34]
+    63743a7a ldr          r2, [pc, #0x38]
+    63743a7c add          r0, pc
+    63743a7e add          r1, pc
+    63743a80 add          r2, pc
+    63743a82 bl           #0x63c21e62
+    63743a86 mov.w        r0, #-0x11111112
+PIC 0x63743a7a 0x63743a80 0x63eec131 static DataflowInfra_StdYc::PIN_YC_FOCUS_AF_WINDOWS_STATE VDF::VdfDrawOsdProcessorBuildMapGenParam::GetPinYcFocusAfWindowState(__uint32_t)
+    63743a7a ldr          r2, [pc, #0x38]
+    63743a7c add          r0, pc
+    63743a7e add          r1, pc
+    63743a80 add          r2, pc
+    63743a82 bl           #0x63c21e62
+    63743a86 mov.w        r0, #-0x11111112
+    63743a8a uxth         r1, r4
+PIC 0x63743aec 0x63743af2 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743aec ldr          r1, [pc, #0x44]
+    63743aee ldr          r2, [pc, #0x48]
+    63743af0 add          r0, pc
+    63743af2 add          r1, pc
+    63743af4 add          r2, pc
+    63743af6 add          sp, #8
+    63743af8 pop.w        {r4, r5, r6, r7, r8, sb, sl, lr}
+PIC 0x63743aee 0x63743af4 0x63eec498 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildLockedSmallAfWindowList(VDF::SubsystemAccessorIf*, __uint8_t, const __uint32_t*, __uint8_t*, VDF::Vdf
+    63743aee ldr          r2, [pc, #0x48]
+    63743af0 add          r0, pc
+    63743af2 add          r1, pc
+    63743af4 add          r2, pc
+    63743af6 add          sp, #8
+    63743af8 pop.w        {r4, r5, r6, r7, r8, sb, sl, lr}
+    63743afc b.w          #0x63c21e62
+PIC 0x63743b64 0x63743b6a 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743b64 ldr          r1, [pc, #0x30]
+    63743b66 ldr          r2, [pc, #0x34]
+    63743b68 add          r0, pc
+    63743b6a add          r1, pc
+    63743b6c add          r2, pc
+    63743b6e bl           #0x63c21e62
+    63743b72 b            #0x63743b86
+    63743b74 ldr          r1, [r3, #0x30]
+PIC 0x63743b66 0x63743b6c 0x63eec2e5 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildLockedSmallAfWindowAreaList(VDF::SubsystemAccessorIf*, __uint8_t*, __uint32_t*)
+    63743b66 ldr          r2, [pc, #0x34]
+    63743b68 add          r0, pc
+    63743b6a add          r1, pc
+    63743b6c add          r2, pc
+    63743b6e bl           #0x63c21e62
+    63743b72 b            #0x63743b86
+    63743b74 ldr          r1, [r3, #0x30]
+    63743b76 mov          r0, r5
+PIC 0x63743c08 0x63743c10 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743c08 ldr          r1, [pc, #0x40]
+    63743c0a ldr          r2, [pc, #0x44]
+    63743c0c add          r0, pc
+    63743c0e str          r3, [sp]
+    63743c10 add          r1, pc
+    63743c12 add          r2, pc
+    63743c14 movw         r3, #0x544
+    63743c18 bl           #0x63c21e62
+PIC 0x63743c0a 0x63743c12 0x63eebeef static void VDF::VdfDrawOsdProcessorBuildMapGenParam::GetLockedAfWindowNo(VDF::SubsystemAccessorIf*, __uint32_t, __uint8_t, __uint8_t*, __uint32_t*)
+    63743c0a ldr          r2, [pc, #0x44]
+    63743c0c add          r0, pc
+    63743c0e str          r3, [sp]
+    63743c10 add          r1, pc
+    63743c12 add          r2, pc
+    63743c14 movw         r3, #0x544
+    63743c18 bl           #0x63c21e62
+PIC 0x63743c7c 0x63743c82 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743c7c ldr          r1, [pc, #0x38]
+    63743c7e ldr          r2, [pc, #0x3c]
+    63743c80 add          r0, pc
+    63743c82 add          r1, pc
+    63743c84 add          r2, pc
+    63743c86 bl           #0x63c21e62
+    63743c8a b            #0x63743ca8
+    63743c8c adds         r5, r0, #6
+PIC 0x63743c7e 0x63743c84 0x63eec0af static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildLockedAfWindowList(VDF::SubsystemAccessorIf*, __uint8_t*, __uint32_t*)
+    63743c7e ldr          r2, [pc, #0x3c]
+    63743c80 add          r0, pc
+    63743c82 add          r1, pc
+    63743c84 add          r2, pc
+    63743c86 bl           #0x63c21e62
+    63743c8a b            #0x63743ca8
+    63743c8c adds         r5, r0, #6
+    63743c8e movs         r4, #1
+PIC 0x63743d00 0x63743d08 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743d00 ldr          r1, [pc, #0xac]
+    63743d02 ldr          r2, [pc, #0xb0]
+    63743d04 add          r0, pc
+    63743d06 str          r3, [sp]
+    63743d08 add          r1, pc
+    63743d0a add          r2, pc
+    63743d0c mov.w        r3, #0x1dc
+    63743d10 bl           #0x63c21e62
+PIC 0x63743d02 0x63743d0a 0x63eec370 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoNormalAndFreeAndFreeKegakiWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    63743d02 ldr          r2, [pc, #0xb0]
+    63743d04 add          r0, pc
+    63743d06 str          r3, [sp]
+    63743d08 add          r1, pc
+    63743d0a add          r2, pc
+    63743d0c mov.w        r3, #0x1dc
+    63743d10 bl           #0x63c21e62
+PIC 0x63743df8 0x63743e00 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743df8 ldr          r1, [pc, #0x84]
+    63743dfa ldr          r2, [pc, #0x88]
+    63743dfc add          r0, pc
+    63743dfe str          r3, [sp]
+    63743e00 add          r1, pc
+    63743e02 add          r2, pc
+    63743e04 adds         r3, #0xef
+    63743e06 bl           #0x63c21e62
+PIC 0x63743dfa 0x63743e02 0x63eec253 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoNormalAndFreeWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    63743dfa ldr          r2, [pc, #0x88]
+    63743dfc add          r0, pc
+    63743dfe str          r3, [sp]
+    63743e00 add          r1, pc
+    63743e02 add          r2, pc
+    63743e04 adds         r3, #0xef
+    63743e06 bl           #0x63c21e62
+    63743e0a mov.w        r0, #-0x11111112
+PIC 0x63743ec8 0x63743ed0 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743ec8 ldr          r1, [pc, #0x80]
+    63743eca ldr          r2, [pc, #0x84]
+    63743ecc add          r0, pc
+    63743ece str          r3, [sp]
+    63743ed0 add          r1, pc
+    63743ed2 add          r2, pc
+    63743ed4 movw         r3, #0x189
+    63743ed8 bl           #0x63c21e62
+PIC 0x63743eca 0x63743ed2 0x63eebd53 static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfoFixedWindow(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    63743eca ldr          r2, [pc, #0x84]
+    63743ecc add          r0, pc
+    63743ece str          r3, [sp]
+    63743ed0 add          r1, pc
+    63743ed2 add          r2, pc
+    63743ed4 movw         r3, #0x189
+    63743ed8 bl           #0x63c21e62
+PIC 0x63743f84 0x63743f8c 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63743f84 ldr          r1, [pc, #0xf4]
+    63743f86 ldr          r2, [pc, #0xf8]
+    63743f88 add          r0, pc
+    63743f8a str          r3, [sp]
+    63743f8c add          r1, pc
+    63743f8e add          r2, pc
+    63743f90 adds         r3, #0x6d
+    63743f92 bl           #0x63c21e62
+PIC 0x63743f86 0x63743f8e 0x63eec56e static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfo(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    63743f86 ldr          r2, [pc, #0xf8]
+    63743f88 add          r0, pc
+    63743f8a str          r3, [sp]
+    63743f8c add          r1, pc
+    63743f8e add          r2, pc
+    63743f90 adds         r3, #0x6d
+    63743f92 bl           #0x63c21e62
+    63743f96 mov.w        r0, #-0x11111112
+PIC 0x6374403e 0x63744046 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    6374403e ldr          r1, [pc, #0x48]
+    63744040 ldr          r2, [pc, #0x48]
+    63744042 add          r0, pc
+    63744044 str          r3, [sp]
+    63744046 add          r1, pc
+    63744048 add          r2, pc
+    6374404a movs         r3, #0x96
+    6374404c bl           #0x63c21e62
+PIC 0x63744040 0x63744048 0x63eec56e static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildCreateInfo(VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    63744040 ldr          r2, [pc, #0x48]
+    63744042 add          r0, pc
+    63744044 str          r3, [sp]
+    63744046 add          r1, pc
+    63744048 add          r2, pc
+    6374404a movs         r3, #0x96
+    6374404c bl           #0x63c21e62
+    63744050 mov.w        r0, #-0x11111112
+PIC 0x6374410c 0x63744112 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    6374410c ldr          r1, [pc, #0xa0]
+    6374410e ldr          r2, [pc, #0xa4]
+    63744110 add          r0, pc
+    63744112 add          r1, pc
+    63744114 add          r2, pc
+    63744116 bl           #0x63c21e62
+    6374411a b            #0x6374415a
+PIC 0x6374410e 0x63744114 0x63eec01a static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildMapGenParam(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    6374410e ldr          r2, [pc, #0xa4]
+    63744110 add          r0, pc
+    63744112 add          r1, pc
+    63744114 add          r2, pc
+    63744116 bl           #0x63c21e62
+    6374411a b            #0x6374415a
+    6374411c bl           #0x637488b8
+PIC 0x63744172 0x6374417a 0x63ee4d21 VdfDrawOsdProcessorBuildMapGenParam.cpp
+    63744172 ldr          r1, [pc, #0x48]
+    63744174 ldr          r2, [pc, #0x48]
+    63744176 add          r0, pc
+    63744178 str          r3, [sp]
+    6374417a add          r1, pc
+    6374417c add          r2, pc
+    6374417e movs         r3, #0x56
+    63744180 bl           #0x63c21e62
+PIC 0x63744174 0x6374417c 0x63eec01a static void VDF::VdfDrawOsdProcessorBuildMapGenParam::BuildMapGenParam(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*, MAPGEN_CTRL_OSD_CREATE_INFO*)
+    63744174 ldr          r2, [pc, #0x48]
+    63744176 add          r0, pc
+    63744178 str          r3, [sp]
+    6374417a add          r1, pc
+    6374417c add          r2, pc
+    6374417e movs         r3, #0x56
+    63744180 bl           #0x63c21e62
+    63744184 mov.w        r0, #-0x11111112
+PIC 0x63747d2a 0x63747d32 0x63ee5546 VdfSrvcDrawOsdProcessorDoubleBuffer.cpp
+    63747d2a ldr          r1, [pc, #0x4c]
+    63747d2c ldr          r2, [pc, #0x4c]
+    63747d2e movw         r3, #0x103
+    63747d32 add          r1, pc
+    63747d34 add          r2, pc
+    63747d36 str          r0, [sp]
+    63747d38 ldr          r0, [pc, #0x44]
+    63747d3a add          r0, pc
+PIC 0x63747d2c 0x63747d34 0x63eecdd5 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorDoubleBuffer::ExecuteRcCopyComp(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63747d2c ldr          r2, [pc, #0x4c]
+    63747d2e movw         r3, #0x103
+    63747d32 add          r1, pc
+    63747d34 add          r2, pc
+    63747d36 str          r0, [sp]
+    63747d38 ldr          r0, [pc, #0x44]
+    63747d3a add          r0, pc
+    63747d3c bl           #0x63c21e62
+PIC 0x63747df6 0x63747dfc 0x63ee5546 VdfSrvcDrawOsdProcessorDoubleBuffer.cpp
+    63747df6 ldr          r1, [pc, #0x38]
+    63747df8 ldr          r2, [pc, #0x38]
+    63747dfa movs         r3, #0x86
+    63747dfc add          r1, pc
+    63747dfe add          r2, pc
+    63747e00 str          r0, [sp]
+    63747e02 ldr          r0, [pc, #0x34]
+    63747e04 add          r0, pc
+PIC 0x63747df8 0x63747dfe 0x63eece56 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorDoubleBuffer::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63747df8 ldr          r2, [pc, #0x38]
+    63747dfa movs         r3, #0x86
+    63747dfc add          r1, pc
+    63747dfe add          r2, pc
+    63747e00 str          r0, [sp]
+    63747e02 ldr          r0, [pc, #0x34]
+    63747e04 add          r0, pc
+    63747e06 bl           #0x63c21e62
+PIC 0x63747f7c 0x63747f82 0x63ee5546 VdfSrvcDrawOsdProcessorDoubleBuffer.cpp
+    63747f7c ldr          r1, [pc, #0x68]
+    63747f7e ldr          r2, [pc, #0x6c]
+    63747f80 add          r0, pc
+    63747f82 add          r1, pc
+    63747f84 add          r2, pc
+    63747f86 bl           #0x63c21e62
+    63747f8a ldr          r3, [r4]
+    63747f8c mov          r0, r4
+PIC 0x63747f7e 0x63747f84 0x63eececd virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorDoubleBuffer::ExecuteRcCopy(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63747f7e ldr          r2, [pc, #0x6c]
+    63747f80 add          r0, pc
+    63747f82 add          r1, pc
+    63747f84 add          r2, pc
+    63747f86 bl           #0x63c21e62
+    63747f8a ldr          r3, [r4]
+    63747f8c mov          r0, r4
+PIC 0x63748066 0x6374806e 0x63ee556e VdfSrvcDrawOsdProcessorQuadBuffer.cpp
+    63748066 ldr          r1, [pc, #0xa4]
+    63748068 ldr          r2, [pc, #0xa4]
+    6374806a movw         r3, #0x1bf
+    6374806e add          r1, pc
+    63748070 add          r2, pc
+    63748072 str          r0, [sp]
+    63748074 ldr          r0, [pc, #0x9c]
+    63748076 add          r0, pc
+PIC 0x63748068 0x63748070 0x63eed190 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteStop(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63748068 ldr          r2, [pc, #0xa4]
+    6374806a movw         r3, #0x1bf
+    6374806e add          r1, pc
+    63748070 add          r2, pc
+    63748072 str          r0, [sp]
+    63748074 ldr          r0, [pc, #0x9c]
+    63748076 add          r0, pc
+    63748078 bl           #0x63c21e62
+PIC 0x637480cc 0x637480d4 0x63ee556e VdfSrvcDrawOsdProcessorQuadBuffer.cpp
+    637480cc ldr          r1, [pc, #0x48]
+    637480ce ldr          r2, [pc, #0x4c]
+    637480d0 mov.w        r3, #0x1cc
+    637480d4 add          r1, pc
+    637480d6 add          r2, pc
+    637480d8 str          r0, [sp]
+    637480da ldr          r0, [pc, #0x44]
+    637480dc add          r0, pc
+PIC 0x637480ce 0x637480d6 0x63eed190 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteStop(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    637480ce ldr          r2, [pc, #0x4c]
+    637480d0 mov.w        r3, #0x1cc
+    637480d4 add          r1, pc
+    637480d6 add          r2, pc
+    637480d8 str          r0, [sp]
+    637480da ldr          r0, [pc, #0x44]
+    637480dc add          r0, pc
+    637480de bl           #0x63c21e62
+PIC 0x63748190 0x63748196 0x63ee556e VdfSrvcDrawOsdProcessorQuadBuffer.cpp
+    63748190 ldr          r1, [pc, #0x40]
+    63748192 ldr          r2, [pc, #0x44]
+    63748194 movs         r3, #0x85
+    63748196 add          r1, pc
+    63748198 add          r2, pc
+    6374819a str          r0, [sp]
+    6374819c ldr          r0, [pc, #0x3c]
+    6374819e add          r0, pc
+PIC 0x63748192 0x63748198 0x63eed09c virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::Execute(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63748192 ldr          r2, [pc, #0x44]
+    63748194 movs         r3, #0x85
+    63748196 add          r1, pc
+    63748198 add          r2, pc
+    6374819a str          r0, [sp]
+    6374819c ldr          r0, [pc, #0x3c]
+    6374819e add          r0, pc
+    637481a0 bl           #0x63c21e62
+PIC 0x63748238 0x63748240 0x63ee556e VdfSrvcDrawOsdProcessorQuadBuffer.cpp
+    63748238 ldr          r1, [pc, #0x4c]
+    6374823a ldr          r2, [pc, #0x50]
+    6374823c mov.w        r3, #0x162
+    63748240 add          r1, pc
+    63748242 add          r2, pc
+    63748244 str          r0, [sp]
+    63748246 ldr          r0, [pc, #0x48]
+    63748248 add          r0, pc
+PIC 0x6374823a 0x63748242 0x63eed01b virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteDrawTaskComp(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    6374823a ldr          r2, [pc, #0x50]
+    6374823c mov.w        r3, #0x162
+    63748240 add          r1, pc
+    63748242 add          r2, pc
+    63748244 str          r0, [sp]
+    63748246 ldr          r0, [pc, #0x48]
+    63748248 add          r0, pc
+    6374824a bl           #0x63c21e62
+PIC 0x6374837a 0x63748382 0x63ee556e VdfSrvcDrawOsdProcessorQuadBuffer.cpp
+    6374837a ldr          r1, [pc, #0x90]
+    6374837c ldr          r2, [pc, #0x90]
+    6374837e mov.w        r3, #0x104
+    63748382 add          r1, pc
+    63748384 add          r2, pc
+    63748386 str          r0, [sp]
+    63748388 ldr          r0, [pc, #0x88]
+    6374838a add          r0, pc
+PIC 0x6374837c 0x63748384 0x63eed111 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteRcCopyComp(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    6374837c ldr          r2, [pc, #0x90]
+    6374837e mov.w        r3, #0x104
+    63748382 add          r1, pc
+    63748384 add          r2, pc
+    63748386 str          r0, [sp]
+    63748388 ldr          r0, [pc, #0x88]
+    6374838a add          r0, pc
+    6374838c bl           #0x63c21e62
+PIC 0x63748512 0x63748518 0x63ee556e VdfSrvcDrawOsdProcessorQuadBuffer.cpp
+    63748512 ldr          r1, [pc, #0x58]
+    63748514 ldr          r2, [pc, #0x58]
+    63748516 add          r0, pc
+    63748518 add          r1, pc
+    6374851a add          r2, pc
+    6374851c bl           #0x63c21e62
+    63748520 ldr          r3, [r4]
+    63748522 mov          r0, r4
+PIC 0x63748514 0x6374851a 0x63eecfa0 virtual VDF::VDF_ERR VDF::VdfSrvcDrawOsdProcessorQuadBuffer::ExecuteRcCopy(VDF::MsgAccessorIf*, VDF::SubsystemAccessorIf*)
+    63748514 ldr          r2, [pc, #0x58]
+    63748516 add          r0, pc
+    63748518 add          r1, pc
+    6374851a add          r2, pc
+    6374851c bl           #0x63c21e62
+    63748520 ldr          r3, [r4]
+    63748522 mov          r0, r4
+PIC 0x63750786 0x63750788 0x63ee6876 VPH UpdateOsd 
+    63750786 ldr          r0, [pc, #0x270]
+    63750788 add          r0, pc
+    6375078a bl           #0x63c21e62
+    6375078e movs         r1, #0
+    63750790 add.w        r0, sp, #0x430
+PIC 0x63750978 0x6375097a 0x63ee6876 VPH UpdateOsd 
+    63750978 ldr          r0, [pc, #0xf0]
+    6375097a add          r0, pc
+    6375097c bl           #0x63c21e62
+    63750980 movs         r1, #0
+    63750982 movs         r2, #0x38
+PIC 0x637509be 0x637509ca 0x63ee6876 VPH UpdateOsd 
+    637509be ldr          r0, [pc, #0xb0]
+    637509c0 add          r0, pc
+    637509c2 bl           #0x63c21e62
+    637509c6 b            #0x63750c48
+    637509c8 ldr          r0, [pc, #0xa8]
+    637509ca add          r0, pc
+    637509cc b            #0x63750968
+    637509ce nop          
+    637509d0 movs         r4, r0
+    637509d2 strh         r0, [r0]
+    637509d4 lsrs         r6, r5, #0xc
+PIC 0x637557b8 0x637557ba 0x63ee3b8b [VDF]PanelOut ON Vph updateYuvErr %x
+    637557b8 ldr          r0, [pc, #0x1fc]
+    637557ba add          r0, pc
+    637557bc b            #0x63755808
+    637557be ldr.w        r3, [r3, #0x52c]
+    637557c2 mov          r0, r4
+    637557c4 blx          r3
+PIC 0x637557dc 0x637557de 0x63ee3b8b [VDF]PanelOut ON Vph updateYuvErr %x
+    637557dc ldr          r0, [pc, #0x1dc]
+    637557de add          r0, pc
+    637557e0 bl           #0x63c21e62
+    637557e4 ldr          r3, [r4]
+    637557e6 mov          r0, r4

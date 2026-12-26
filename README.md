@@ -15,7 +15,7 @@ Sony ILCE-7M3 4.03 / 4.04 astrophotography firmware research, with ILCE-7RM2 4.0
 | A7R2 4.01 14-bit BULB | 同源枚举映射已定位，控制分支不同，独立移植待研究 |
 | Minimal RAW / true RAW | 未实现 |
 | 延时测光 | M1：命令映射及原厂空闲状态探针 PASS，待实拍曝光序列 |
-| 天文红屏 | D8 正常拍摄界面/MENU 红屏 PASS；进入回放后复位，D9 稳态区分未通过；D10 补测确认正常态源复位、无红色；D11 原厂加载标记及模式切换保持 PASS；D12 完整红屏及回放/MENU/LCD-EVF 切换 PASS；D13 RAW 隔离实拍待验证 |
+| 天文红屏 | D8 正常拍摄界面/MENU 红屏 PASS；进入回放后复位，D9 稳态区分未通过；D10 补测确认正常态源复位、无红色；D11 原厂加载标记及模式切换保持 PASS；D12 完整红屏及回放/MENU/LCD-EVF 切换 PASS；D13 RAW 色彩/精度筛查通过（暗场噪声差异待解释）；D14 休眠/放大及 LCD/EVF 独立研究 |
 | 定时长曝光 | 待研究，独立任务 |
 
 **不是可安装的补丁或可刷写固件。** 不要向相机写入 R0 清单中的数据。实机映射、长曝降噪回退与 RTOS 同步均未验证。原厂基线采集可以先进行。
@@ -37,6 +37,8 @@ Sony ILCE-7M3 4.03 / 4.04 astrophotography firmware research, with ILCE-7RM2 4.0
 - [跨机型 BULB14 分析](research/cross-model/BULB14_RESEARCH.md)
 - [4.03 S2 吃星只读测试手册](docs/A7M3_403_S2_STAR_EATER_TEST.md)
 - [4.03 独立空间滤波研究](research/a7m3-403/star_eater/README.md)
+- [D13 实拍数据分析结果](research/a7m3-403/d13_raw/README.md)
+- [D14 休眠及显示设备状态验证](docs/A7M3_403_D14_DISPLAY_SPLIT_TEST.md)
 - [D13 红屏实拍数据隔离验证](docs/A7M3_403_D13_CAPTURE_ISOLATION_TEST.md)
 - [D12 完整原厂红屏验证](docs/A7M3_403_D12_NATIVE_RED_TEST.md)
 - [D11 原厂显示加载标记](docs/A7M3_403_D11_NATIVE_MARKER_TEST.md)
