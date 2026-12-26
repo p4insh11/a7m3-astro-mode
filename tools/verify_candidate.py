@@ -48,7 +48,8 @@ def apply_block(block, enable):
         struct.pack_into("<H",result,off,replacement)
     return bytes(result)
 
-def verify(image, r3):
+def verify(image, r3, firmware="4.04"):
+    need(firmware in ("4.03", "4.04"), "Unsupported provenance label")
     need(len(image)==EXPECTED_SIZE, "Wrong RTOS image length")
     need(digest(image)==STOCK_SHA, "Wrong RTOS SHA256; no override")
     orig, ref_patch = r3
@@ -75,7 +76,7 @@ def verify(image, r3):
     memory[OFF:OFF+96]=block
     need(digest(memory)==STOCK_SHA,"Full image round trip failed")
     return {"status":"OFFLINE_ONLY_NOT_AUTHORIZED_FOR_CAMERA_LOAD",
-            "model":"ILCE-7M3","firmware":"4.04","stock_image_sha256":STOCK_SHA,
+            "model":"ILCE-7M3","firmware":firmware,"stock_image_sha256":STOCK_SHA,
             "reference_diff_byte_indices":diffs,"candidate_va":hex(VA),
             "file_offset":hex(OFF),"original_block_sha256":digest(block),
             "candidate_block_sha256":digest(candidate),
@@ -87,8 +88,8 @@ def verify(image, r3):
             "static_round_trip":"PASS","runtime_preflight":"NOT_RUN",
             "adc_raw_validation":"NOT_RUN"}
 
-def selftest(image, r3):
-    manifest=verify(image,r3)
+def selftest(image, r3, firmware="4.04"):
+    manifest=verify(image,r3,firmware)
     wrong=bytearray(image);wrong[OFF]^=1
     try: verify(wrong,r3)
     except ValueError: pass
@@ -106,10 +107,12 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("av_cam",type=Path)
     ap.add_argument("r3_header",type=Path)
+    ap.add_argument("--firmware", choices=("4.03", "4.04"), default="4.04",
+                    help="Provenance label from camera/update metadata; identical RTOS hash for both versions")
     ap.add_argument("--json",type=Path,help="Create a new audit report (never overwrite)")
     args=ap.parse_args()
     try:
-        report=selftest(args.av_cam.read_bytes(),r3_arrays(args.r3_header))
+        report=selftest(args.av_cam.read_bytes(),r3_arrays(args.r3_header),args.firmware)
     except (ValueError,OSError) as e:
         ap.exit(1,"STOP: "+str(e)+"\n")
     report["negative_tests"]="PASS: modified source, truncated source, changed reference rejected"

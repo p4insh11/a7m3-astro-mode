@@ -1,0 +1,321 @@
+ANCHOR 00e56770 Err (pvt_SetParamIntervalRecAEMode)
+ANCHOR 00e621de pvt_SetParamIntervalRecAEMode
+ANCHOR 00ecac2d Err aeTrackingSensibility
+ANCHOR 00ecfd76 pvt_IntervalRecStartCmd
+ANCHOR 00f864e4 SeqIntervalRecStart) ##### [%d] PinMsgSend Error pinErrCd:[0x%04x] #####
+ANCHOR 00f9607f VALUEID_INTERVAL_REC_AE_MODE_AE_LOCK
+ANCHOR 00f960a4 VALUEID_INTERVAL_REC_AE_MODE_AE_TRACKING
+ANCHOR 00fde49d SeqIntervalRecStart) Sgate1 End Judge %X, %X, %X, %X %X
+ANCHOR 00fde4d5 SeqIntervalRecStart) Sgate1 End Judge : WAIT LOCK_COMP
+ANCHOR 00fde50c SeqIntervalRecStart) ##### [%d] SEND MSG ERROR #####
+ANCHOR 00ff67a8 CamMsgConv) ##### ERROR!!!  SetIntervalRecAEModeForLiro NON SUPPORTED MsgID[0x%04x]#####
+ANCHOR 0101511e SeqSetIntervalRecAEMode) ##### [%d] SEND MSG ERROR #####
+ANCHOR 01018886 m_IsIntervalRecStartLockWait:%s
+ANCHOR 010188a6 m_IsIntervalRecStartReleaseStateWait:%s
+PIC 004abf4e ADD_PC 004abf54 -> 00e56770 Err (pvt_SetParamIntervalRecAEMode)
+ 004abf4e ldr          r1, [pc, #0xac]
+ 004abf50 add.w        r0, r7, #0x18
+ 004abf54 add          r1, pc
+ 004abf56 bl           #0x4d0182
+ 004abf5a b            #0x4abfb0
+ 004abf5c movs         r0, #8
+PIC 004ebdb4 ADD_PC 004ebdbc -> 00e621de pvt_SetParamIntervalRecAEMode
+ 004ebdb4 ldr          r1, [pc, #0xbc]
+ 004ebdb6 movs         r5, #0
+ 004ebdb8 add          r7, sp, #0x10
+ 004ebdba mov          r6, r2
+ 004ebdbc add          r1, pc
+ 004ebdbe mov          r2, r5
+ 004ebdc0 mov          r4, r0
+ 004ebdc2 mov          r8, r3
+ 004ebdc4 mov          r0, r7
+ 004ebdc6 mov          r3, r5
+PIC 0070b9ba ADD_PC 0070b9c2 -> 00ecac2d Err aeTrackingSensibility
+ 0070b9ba ldr          r2, [pc, #0x1ec]
+ 0070b9bc movw         r1, #0x17ae
+ 0070b9c0 str          r3, [sp]
+ 0070b9c2 add          r2, pc
+ 0070b9c4 mov          r3, r5
+ 0070b9c6 b            #0x70b9f6
+ 0070b9c8 mov          r0, r4
+ 0070b9ca ldr.w        r1, [r7, #0x90]
+PIC 0070b9e4 ADD_PC 0070b9f4 -> 00ecac2d Err aeTrackingSensibility
+ 0070b9e4 ldr          r2, [pc, #0x1c8]
+ 0070b9e6 movs         r3, #0
+ 0070b9e8 str          r3, [sp]
+ 0070b9ea mov          r0, r4
+ 0070b9ec ldr.w        r3, [r7, #0x90]
+ 0070b9f0 movw         r1, #0x17b5
+ 0070b9f4 add          r2, pc
+ 0070b9f6 bl           #0x71e1ca
+ 0070b9fa b            #0x70ba28
+ 0070b9fc ldr.w        r0, [r4, #0x7a8]
+PIC 0072363c ADD_PC 00723642 -> 00ecfd76 pvt_IntervalRecStartCmd
+ 0072363c ldr          r1, [pc, #0xbc]
+ 0072363e movs         r2, #0
+ 00723640 add          r7, sp, #8
+ 00723642 add          r1, pc
+ 00723644 mov          r3, r2
+ 00723646 mov          r4, r0
+ 00723648 add.w        r0, r7, #0x10
+ 0072364c str          r2, [sp]
+PIC 00a30682 ADD_PC 00a30686 -> 00f864e4 SeqIntervalRecStart) ##### [%d] PinMsgSend Error pinErrCd:[0x%04x] #####
+ 00a30682 ldr          r0, [pc, #0x38]
+ 00a30684 mov          r2, r4
+ 00a30686 add          r0, pc
+ 00a30688 bl           #0xa8d390
+ 00a3068c movs         r0, #0xb
+ 00a3068e add.w        r1, r7, #8
+PIC 00a3812e ADD_PC 00a38132 -> 00f864e4 SeqIntervalRecStart) ##### [%d] PinMsgSend Error pinErrCd:[0x%04x] #####
+ 00a3812e ldr          r0, [pc, #0x38]
+ 00a38130 mov          r2, r4
+ 00a38132 add          r0, pc
+ 00a38134 bl           #0xa8d390
+ 00a38138 movs         r0, #0xb
+ 00a3813a add.w        r1, r7, #8
+PIC 00a381ce ADD_PC 00a381d0 -> 00fde49d SeqIntervalRecStart) Sgate1 End Judge %X, %X, %X, %X %X
+ 00a381ce ldr          r0, [pc, #0xac]
+ 00a381d0 add          r0, pc
+ 00a381d2 bl           #0xa8d390
+ 00a381d6 ldrb.w       r3, [r5, #0x34]
+ 00a381da cmp          r3, #0
+PIC 00a3825c ADD_PC 00a3825e -> 00fde4d5 SeqIntervalRecStart) Sgate1 End Judge : WAIT LOCK_COMP
+ 00a3825c ldr          r0, [pc, #0x20]
+ 00a3825e add          r0, pc
+ 00a38260 bl           #0xa8d390
+ 00a38264 mov          r0, r4
+ 00a38266 movs         r1, #1
+PIC 00a382be ADD_PC 00a382c0 -> 00fde50c SeqIntervalRecStart) ##### [%d] SEND MSG ERROR #####
+ 00a382be ldr          r0, [pc, #0x30]
+ 00a382c0 add          r0, pc
+ 00a382c2 bl           #0xa8d390
+ 00a382c6 mov          r0, r4
+ 00a382c8 bl           #0xa380a4
+PIC 00a3837e ADD_PC 00a38382 -> 00f864e4 SeqIntervalRecStart) ##### [%d] PinMsgSend Error pinErrCd:[0x%04x] #####
+ 00a3837e ldr          r0, [pc, #0x38]
+ 00a38380 mov          r2, r4
+ 00a38382 add          r0, pc
+ 00a38384 bl           #0xa8d390
+ 00a38388 movs         r0, #0xb
+ 00a3838a add.w        r1, r7, #8
+PIC 00ab5a9e ADD_PC 00ab5aa0 -> 00ff67a8 CamMsgConv) ##### ERROR!!!  SetIntervalRecAEModeForLiro NON SUPPORTED MsgID[0x%04x]#####
+ 00ab5a9e ldr          r0, [pc, #0x7c]
+ 00ab5aa0 add          r0, pc
+ 00ab5aa2 b            #0xab5acc
+ 00ab5aa4 blx          #0x102e34
+ 00ab5aa8 movw         r3, #0x59a
+PIC 00ae6852 ADD_PC 00ae6854 -> 0101511e SeqSetIntervalRecAEMode) ##### [%d] SEND MSG ERROR #####
+ 00ae6852 ldr          r0, [pc, #0x110]
+ 00ae6854 add          r0, pc
+ 00ae6856 bl           #0xa8d390
+ 00ae685a mov          r0, r4
+ 00ae685c ldr          r1, [r4, #0x18]
+PIC 00b0a31a ADD_PC 00b0a31c -> 01018886 m_IsIntervalRecStartLockWait:%s
+ 00b0a31a ldr          r0, [pc, #0x368]
+ 00b0a31c add          r0, pc
+ 00b0a31e bl           #0xa8d390
+ 00b0a322 ldrb.w       r3, [r4, #0x1dc]
+ 00b0a326 cbz          r3, #0xb0a32e
+PIC 00b0a332 ADD_PC 00b0a334 -> 010188a6 m_IsIntervalRecStartReleaseStateWait:%s
+ 00b0a332 ldr          r0, [pc, #0x35c]
+ 00b0a334 add          r0, pc
+ 00b0a336 bl           #0xa8d390
+ 00b0a33a ldrb.w       r3, [r4, #0x1fc]
+ 00b0a33e cbz          r3, #0xb0a346
+=== AE tracking parameter conversion 0070b978-0070ba20
+ 0070b978 add.w        r0, r7, #0x6c
+ 0070b97c movw         r1, #0x401e
+ 0070b980 add.w        r2, r7, #0xc
+ 0070b984 blx          #0x104e18
+ 0070b988 add.w        r0, r7, #0xc
+ 0070b98c blx          #0x102190
+ 0070b990 add.w        r0, r7, #0x74
+ 0070b994 movw         r1, #0x30a
+ 0070b998 add.w        r2, r7, #0x90
+ 0070b99c bl           #0x3ff18c
+ 0070b9a0 mov          r5, r0
+ 0070b9a2 cbz          r0, #0x70b9c8
+ 0070b9a4 ldr          r1, [pc, #0x1fc]
+ 0070b9a6 add.w        r0, r7, #0x7c
+ 0070b9aa movw         r2, #0x30a
+ 0070b9ae add          r1, pc
+ 0070b9b0 bl           #0x6f0162
+ 0070b9b4 ldr.w        r3, [r7, #0x90]
+ 0070b9b8 mov          r0, r4
+ 0070b9ba ldr          r2, [pc, #0x1ec]
+ 0070b9bc movw         r1, #0x17ae
+ 0070b9c0 str          r3, [sp]
+ 0070b9c2 add          r2, pc
+ 0070b9c4 mov          r3, r5
+ 0070b9c6 b            #0x70b9f6
+ 0070b9c8 mov          r0, r4
+ 0070b9ca ldr.w        r1, [r7, #0x90]
+ 0070b9ce add.w        r2, r7, #0x84
+ 0070b9d2 bl           #0x6f3a92
+ 0070b9d6 cbnz         r0, #0x70b9fc
+ 0070b9d8 ldr          r1, [pc, #0x1d0]
+ 0070b9da add.w        r0, r7, #0x7c
+ 0070b9de add          r1, pc
+ 0070b9e0 bl           #0x6f00e2
+ 0070b9e4 ldr          r2, [pc, #0x1c8]
+ 0070b9e6 movs         r3, #0
+ 0070b9e8 str          r3, [sp]
+ 0070b9ea mov          r0, r4
+ 0070b9ec ldr.w        r3, [r7, #0x90]
+ 0070b9f0 movw         r1, #0x17b5
+ 0070b9f4 add          r2, pc
+ 0070b9f6 bl           #0x71e1ca
+ 0070b9fa b            #0x70ba28
+ 0070b9fc ldr.w        r0, [r4, #0x7a8]
+ 0070ba00 movs         r1, #2
+ 0070ba02 ldr.w        r2, [r7, #0x90]
+ 0070ba06 bl           #0x71ee96
+ 0070ba0a adds         r0, r7, #4
+ 0070ba0c ldr.w        r1, [r7, #0x84]
+ 0070ba10 blx          #0x103b94
+ 0070ba14 add.w        r0, r7, #0x6c
+ 0070ba18 movw         r1, #0x4021
+ 0070ba1c adds         r2, r7, #4
+=== Interval start gate excerpt 00a381ce-00a38278
+ 00a381ce ldr          r0, [pc, #0xac]
+ 00a381d0 add          r0, pc
+ 00a381d2 bl           #0xa8d390
+ 00a381d6 ldrb.w       r3, [r5, #0x34]
+ 00a381da cmp          r3, #0
+ 00a381dc beq          #0xa3826c
+ 00a381de mov          r0, r4
+ 00a381e0 bl           #0xb0a6dc
+ 00a381e4 cmp          r0, #0
+ 00a381e6 beq          #0xa3825c
+ 00a381e8 mov          r0, r4
+ 00a381ea movs         r1, #0
+ 00a381ec bl           #0xb0aa76
+ 00a381f0 mov          r0, r4
+ 00a381f2 bl           #0xb0aad8
+ 00a381f6 cbz          r0, #0xa38252
+ 00a381f8 mov          r0, r4
+ 00a381fa movs         r1, #0
+ 00a381fc bl           #0xb0aab6
+ 00a38200 movs         r1, #0
+ 00a38202 movs         r2, #0xc
+ 00a38204 adds         r0, r7, #4
+ 00a38206 blx          #0x102e50
+ 00a3820a movs         r3, #5
+ 00a3820c strb         r3, [r7, #4]
+ 00a3820e movw         r3, #0x404c
+ 00a38212 strh         r3, [r7, #6]
+ 00a38214 mov          r0, r5
+ 00a38216 ldr          r3, [pc, #0x60]
+ 00a38218 str          r3, [r7, #0xc]
+ 00a3821a ldr          r3, [r5, #0x10]
+ 00a3821c str          r3, [r7, #8]
+ 00a3821e bl           #0xae336c
+ 00a38222 movs         r3, #0
+ 00a38224 adds         r1, r7, #4
+ 00a38226 movs         r2, #0xc
+ 00a38228 str          r3, [sp]
+ 00a3822a bl           #0xb10c84
+ 00a3822e cbz          r0, #0xa3823c
+ 00a38230 mov          r0, r5
+ 00a38232 bl           #0xa380a4
+ 00a38236 movw         r0, #0xffff
+ 00a3823a b            #0xa3826e
+ 00a3823c ldrb         r3, [r7, #0xc]
+ 00a3823e movs         r2, #0xff
+ 00a38240 movs         r0, #7
+ 00a38242 adds         r1, r7, #4
+ 00a38244 str          r2, [sp]
+ 00a38246 str          r3, [sp, #4]
+ 00a38248 mov          r3, r2
+ 00a3824a bl           #0xa8d2b8
+ 00a3824e movs         r0, #1
+ 00a38250 b            #0xa3826e
+ 00a38252 mov          r0, r4
+ 00a38254 movs         r1, #1
+ 00a38256 bl           #0xb0aab6
+ 00a3825a b            #0xa3826c
+ 00a3825c ldr          r0, [pc, #0x20]
+ 00a3825e add          r0, pc
+ 00a38260 bl           #0xa8d390
+ 00a38264 mov          r0, r4
+ 00a38266 movs         r1, #1
+ 00a38268 bl           #0xb0aa76
+ 00a3826c movs         r0, #2
+ 00a3826e add.w        r7, r7, #0x10
+ 00a38272 mov          sp, r7
+ 00a38274 pop.w        {r4, r5, r6, r7, r8, sb, sl, pc}
+=== Gate state getters/setters 00b0a6dc-00b0a6f8
+ 00b0a6dc push         {r4, r5, r7, lr}
+ 00b0a6de add.w        r4, r0, #0x1c
+ 00b0a6e2 mov          r5, r0
+ 00b0a6e4 add          r7, sp, #0
+ 00b0a6e6 mov          r0, r4
+ 00b0a6e8 bl           #0x1a0698
+ 00b0a6ec ldrb         r5, [r5, #0x18]
+ 00b0a6ee mov          r0, r4
+ 00b0a6f0 bl           #0x1a06a6
+ 00b0a6f4 mov          r0, r5
+ 00b0a6f6 pop          {r4, r5, r7, pc}
+=== Gate flag writers and reader 00b0aa76-00b0aaf6
+ 00b0aa76 push.w       {r4, r5, r6, r7, r8, lr}
+ 00b0aa7a add.w        r5, r0, #0x1c0
+ 00b0aa7e mov          r4, r0
+ 00b0aa80 add          r7, sp, #0
+ 00b0aa82 mov          r0, r5
+ 00b0aa84 mov          r6, r1
+ 00b0aa86 bl           #0x1a0698
+ 00b0aa8a strb.w       r6, [r4, #0x1bc]
+ 00b0aa8e mov          r0, r5
+ 00b0aa90 pop.w        {r4, r5, r6, r7, r8, lr}
+ 00b0aa94 b.w          #0x1a06a6
+ 00b0aa98 push         {r4, r5, r7, lr}
+ 00b0aa9a add.w        r4, r0, #0x1e0
+ 00b0aa9e mov          r5, r0
+ 00b0aaa0 add          r7, sp, #0
+ 00b0aaa2 mov          r0, r4
+ 00b0aaa4 bl           #0x1a0698
+ 00b0aaa8 ldrb.w       r5, [r5, #0x1dc]
+ 00b0aaac mov          r0, r4
+ 00b0aaae bl           #0x1a06a6
+ 00b0aab2 mov          r0, r5
+ 00b0aab4 pop          {r4, r5, r7, pc}
+ 00b0aab6 push.w       {r4, r5, r6, r7, r8, lr}
+ 00b0aaba add.w        r5, r0, #0x1e0
+ 00b0aabe mov          r4, r0
+ 00b0aac0 add          r7, sp, #0
+ 00b0aac2 mov          r0, r5
+ 00b0aac4 mov          r6, r1
+ 00b0aac6 bl           #0x1a0698
+ 00b0aaca strb.w       r6, [r4, #0x1dc]
+ 00b0aace mov          r0, r5
+ 00b0aad0 pop.w        {r4, r5, r6, r7, r8, lr}
+ 00b0aad4 b.w          #0x1a06a6
+ 00b0aad8 push         {r4, r5, r7, lr}
+ 00b0aada add.w        r4, r0, #0x200
+ 00b0aade mov          r5, r0
+ 00b0aae0 add          r7, sp, #0
+ 00b0aae2 mov          r0, r4
+ 00b0aae4 bl           #0x1a0698
+ 00b0aae8 ldrb.w       r5, [r5, #0x1fc]
+ 00b0aaec mov          r0, r4
+ 00b0aaee bl           #0x1a06a6
+ 00b0aaf2 mov          r0, r5
+ 00b0aaf4 pop          {r4, r5, r7, pc}
+=== AE-mode message preparation 00ae6820-00ae684c
+ 00ae6820 mov          r1, r6
+ 00ae6822 movs         r2, #9
+ 00ae6824 adds         r0, r7, #4
+ 00ae6826 blx          #0x102e50
+ 00ae682a ldr          r1, [r4, #0x18]
+ 00ae682c adds         r2, r7, #4
+ 00ae682e ldr          r3, [r4, #0x10]
+ 00ae6830 movw         r0, #0x410f
+ 00ae6834 bl           #0xaced80
+ 00ae6838 mov          r0, r4
+ 00ae683a bl           #0xae3362
+ 00ae683e adds         r1, r7, #4
+ 00ae6840 movs         r2, #9
+ 00ae6842 mov          r3, r6
+ 00ae6844 str          r6, [sp]
+ 00ae6846 bl           #0xb10c84
+ 00ae684a cbz          r0, #0xae686c

@@ -1,0 +1,473 @@
+{
+  "DFENR OFF 30s": {
+    "frames": 8,
+    "phases": {
+      "0": {
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 464877,
+          "eq": 1867948,
+          "gt4": 932,
+          "bright8": 981,
+          "bright8gt": 491,
+          "bright8eq": 490,
+          "bright16": 202,
+          "bright16gt": 96,
+          "bright16eq": 106
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 91,
+          "eq": 1775977,
+          "gt4": 0,
+          "bright8": 981,
+          "bright8gt": 0,
+          "bright8eq": 981,
+          "bright16": 202,
+          "bright16gt": 0,
+          "bright16eq": 202
+        }
+      },
+      "1": {
+        "green_cross_12": {
+          "n": 6291456,
+          "gt": 27,
+          "eq": 1405928,
+          "gt4": 2,
+          "bright8": 879,
+          "bright8gt": 2,
+          "bright8eq": 875,
+          "bright16": 118,
+          "bright16gt": 0,
+          "bright16eq": 118
+        },
+        "green_cross_8": {
+          "n": 6291456,
+          "gt": 30,
+          "eq": 1761916,
+          "gt4": 2,
+          "bright8": 879,
+          "bright8gt": 2,
+          "bright8eq": 875,
+          "bright16": 118,
+          "bright16gt": 0,
+          "bright16eq": 118
+        },
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 458446,
+          "eq": 1755049,
+          "gt4": 860,
+          "bright8": 879,
+          "bright8gt": 392,
+          "bright8eq": 486,
+          "bright16": 118,
+          "bright16gt": 56,
+          "bright16eq": 62
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 197185,
+          "eq": 1364026,
+          "gt4": 686,
+          "bright8": 879,
+          "bright8gt": 392,
+          "bright8eq": 486,
+          "bright16": 118,
+          "bright16gt": 56,
+          "bright16eq": 62
+        }
+      },
+      "2": {
+        "green_cross_12": {
+          "n": 6291456,
+          "gt": 45,
+          "eq": 1384532,
+          "gt4": 11,
+          "bright8": 714,
+          "bright8gt": 8,
+          "bright8eq": 706,
+          "bright16": 146,
+          "bright16gt": 0,
+          "bright16eq": 146
+        },
+        "green_cross_8": {
+          "n": 6291456,
+          "gt": 55,
+          "eq": 1730702,
+          "gt4": 12,
+          "bright8": 714,
+          "bright8gt": 8,
+          "bright8eq": 706,
+          "bright16": 146,
+          "bright16gt": 0,
+          "bright16eq": 146
+        },
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 471914,
+          "eq": 1738196,
+          "gt4": 880,
+          "bright8": 714,
+          "bright8gt": 398,
+          "bright8eq": 316,
+          "bright16": 146,
+          "bright16gt": 56,
+          "bright16eq": 90
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 203724,
+          "eq": 1350927,
+          "gt4": 690,
+          "bright8": 714,
+          "bright8gt": 398,
+          "bright8eq": 316,
+          "bright16": 146,
+          "bright16gt": 56,
+          "bright16eq": 90
+        }
+      },
+      "3": {
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 410548,
+          "eq": 1980533,
+          "gt4": 846,
+          "bright8": 856,
+          "bright8gt": 469,
+          "bright8eq": 384,
+          "bright16": 176,
+          "bright16gt": 84,
+          "bright16eq": 92
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 37621,
+          "eq": 1764093,
+          "gt4": 72,
+          "bright8": 856,
+          "bright8gt": 41,
+          "bright8eq": 800,
+          "bright16": 176,
+          "bright16gt": 0,
+          "bright16eq": 176
+        }
+      }
+    }
+  },
+  "DFENR OFF 4s": {
+    "frames": 8,
+    "phases": {
+      "0": {
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 430036,
+          "eq": 1992971,
+          "gt4": 42,
+          "bright8": 8,
+          "bright8gt": 4,
+          "bright8eq": 4,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 57,
+          "eq": 1875938,
+          "gt4": 0,
+          "bright8": 8,
+          "bright8gt": 0,
+          "bright8eq": 8,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        }
+      },
+      "1": {
+        "green_cross_12": {
+          "n": 6291456,
+          "gt": 3,
+          "eq": 1498260,
+          "gt4": 0,
+          "bright8": 14,
+          "bright8gt": 0,
+          "bright8eq": 14,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        },
+        "green_cross_8": {
+          "n": 6291456,
+          "gt": 7,
+          "eq": 1845712,
+          "gt4": 0,
+          "bright8": 14,
+          "bright8gt": 0,
+          "bright8eq": 14,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        },
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 434959,
+          "eq": 1882092,
+          "gt4": 57,
+          "bright8": 14,
+          "bright8gt": 10,
+          "bright8eq": 4,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 182613,
+          "eq": 1484346,
+          "gt4": 34,
+          "bright8": 14,
+          "bright8gt": 10,
+          "bright8eq": 4,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        }
+      },
+      "2": {
+        "green_cross_12": {
+          "n": 6291456,
+          "gt": 5,
+          "eq": 1506602,
+          "gt4": 0,
+          "bright8": 16,
+          "bright8gt": 0,
+          "bright8eq": 16,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        },
+        "green_cross_8": {
+          "n": 6291456,
+          "gt": 9,
+          "eq": 1858891,
+          "gt4": 0,
+          "bright8": 16,
+          "bright8gt": 0,
+          "bright8eq": 16,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        },
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 431492,
+          "eq": 1886941,
+          "gt4": 48,
+          "bright8": 16,
+          "bright8gt": 10,
+          "bright8eq": 6,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 180563,
+          "eq": 1488084,
+          "gt4": 31,
+          "bright8": 16,
+          "bright8gt": 10,
+          "bright8eq": 6,
+          "bright16": 0,
+          "bright16gt": 0,
+          "bright16eq": 0
+        }
+      },
+      "3": {
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 376013,
+          "eq": 2115038,
+          "gt4": 45,
+          "bright8": 44,
+          "bright8gt": 8,
+          "bright8eq": 36,
+          "bright16": 16,
+          "bright16gt": 0,
+          "bright16eq": 16
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 33348,
+          "eq": 1882976,
+          "gt4": 1,
+          "bright8": 44,
+          "bright8gt": 0,
+          "bright8eq": 44,
+          "bright16": 16,
+          "bright16gt": 0,
+          "bright16eq": 16
+        }
+      }
+    }
+  },
+  "DFENR OFF bulb": {
+    "frames": 8,
+    "phases": {
+      "0": {
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 32254,
+          "eq": 4616016,
+          "gt4": 516,
+          "bright8": 986,
+          "bright8gt": 511,
+          "bright8eq": 475,
+          "bright16": 192,
+          "bright16gt": 92,
+          "bright16eq": 100
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 4,
+          "eq": 4583286,
+          "gt4": 0,
+          "bright8": 986,
+          "bright8gt": 0,
+          "bright8eq": 986,
+          "bright16": 192,
+          "bright16gt": 0,
+          "bright16eq": 192
+        }
+      },
+      "1": {
+        "green_cross_12": {
+          "n": 6291456,
+          "gt": 13,
+          "eq": 4381728,
+          "gt4": 3,
+          "bright8": 918,
+          "bright8gt": 3,
+          "bright8eq": 914,
+          "bright16": 141,
+          "bright16gt": 0,
+          "bright16eq": 141
+        },
+        "green_cross_8": {
+          "n": 6291456,
+          "gt": 15,
+          "eq": 4465156,
+          "gt4": 3,
+          "bright8": 918,
+          "bright8gt": 3,
+          "bright8eq": 914,
+          "bright16": 141,
+          "bright16gt": 0,
+          "bright16eq": 141
+        },
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 26702,
+          "eq": 4558836,
+          "gt4": 398,
+          "bright8": 918,
+          "bright8gt": 400,
+          "bright8eq": 517,
+          "bright16": 141,
+          "bright16gt": 65,
+          "bright16eq": 76
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 9801,
+          "eq": 4464422,
+          "gt4": 365,
+          "bright8": 918,
+          "bright8gt": 398,
+          "bright8eq": 519,
+          "bright16": 141,
+          "bright16gt": 65,
+          "bright16eq": 76
+        }
+      },
+      "2": {
+        "green_cross_12": {
+          "n": 6291456,
+          "gt": 19,
+          "eq": 4396476,
+          "gt4": 2,
+          "bright8": 796,
+          "bright8gt": 3,
+          "bright8eq": 792,
+          "bright16": 155,
+          "bright16gt": 0,
+          "bright16eq": 155
+        },
+        "green_cross_8": {
+          "n": 6291456,
+          "gt": 19,
+          "eq": 4481583,
+          "gt4": 3,
+          "bright8": 796,
+          "bright8gt": 3,
+          "bright8eq": 792,
+          "bright16": 155,
+          "bright16gt": 0,
+          "bright16eq": 155
+        },
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 26203,
+          "eq": 4574127,
+          "gt4": 404,
+          "bright8": 796,
+          "bright8gt": 399,
+          "bright8eq": 396,
+          "bright16": 155,
+          "bright16gt": 65,
+          "bright16eq": 90
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 9736,
+          "eq": 4478120,
+          "gt4": 362,
+          "bright8": 796,
+          "bright8gt": 397,
+          "bright8eq": 398,
+          "bright16": 155,
+          "bright16gt": 65,
+          "bright16eq": 90
+        }
+      },
+      "3": {
+        "same_phase_4": {
+          "n": 6291456,
+          "gt": 30631,
+          "eq": 4709443,
+          "gt4": 450,
+          "bright8": 846,
+          "bright8gt": 463,
+          "bright8eq": 383,
+          "bright16": 178,
+          "bright16gt": 94,
+          "bright16eq": 84
+        },
+        "same_phase_8": {
+          "n": 6291456,
+          "gt": 1257,
+          "eq": 4671531,
+          "gt4": 39,
+          "bright8": 846,
+          "bright8gt": 45,
+          "bright8eq": 794,
+          "bright16": 178,
+          "bright16gt": 0,
+          "bright16eq": 178
+        }
+      }
+    }
+  }
+}

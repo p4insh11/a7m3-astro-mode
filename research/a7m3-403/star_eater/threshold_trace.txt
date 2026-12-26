@@ -1,0 +1,219 @@
+A: slot=6475957c ptr=6404d460 field=6404d49a static_value=0000
+B: slot=6475957c ptr=6404d460 field=6404d4fe static_value=0000
+C: slot=64758228 ptr=6404d560 field=6404d56e static_value=0000
+=== threshold A 637b5208-637b5222
+637b5208 ldrb.w     r2, [r0, #0x274]
+637b520c ldr        r3, [pc, #0x14]
+637b520e cmp        r2, #1
+637b5210 add        r3, pc
+637b5212 beq        #0x637b521c
+637b5214 ldr        r2, [pc, #0x10]
+637b5216 ldr        r3, [r3, r2]
+637b5218 ldrh       r0, [r3, #0x3a]
+637b521a bx         lr
+637b521c movw       r0, #0xffff
+637b5220 bx         lr
+=== threshold B 637b522c-637b523a
+637b522c ldr        r3, [pc, #0xc]
+637b522e ldr        r2, [pc, #0x10]
+637b5230 add        r3, pc
+637b5232 ldr        r3, [r3, r2]
+637b5234 ldrh.w     r0, [r3, #0x9e]
+637b5238 bx         lr
+=== threshold C 637b56f8-637b5704
+637b56f8 ldr        r3, [pc, #8]
+637b56fa ldr        r2, [pc, #0xc]
+637b56fc add        r3, pc
+637b56fe ldr        r3, [r3, r2]
+637b5700 ldrh       r0, [r3, #0xe]
+637b5702 bx         lr
+=== comparison A 63906b70-63906be2
+63906b70 push       {r4, r5, r6, lr}
+63906b72 mov        r5, r0
+63906b74 add.w      r4, r0, #0x6700
+63906b78 cbz        r3, #0x63906b7e
+63906b7a movs       r3, #1
+63906b7c b          #0x63906bb2
+63906b7e ldrb.w     r6, [r0, #0x825]
+63906b82 cbnz       r6, #0x63906bb2
+63906b84 bl         #0x637bc620
+63906b88 cmp        r0, #2
+63906b8a beq        #0x63906b94
+63906b8c bl         #0x637bc620
+63906b90 cmp        r0, #3
+63906b92 bne        #0x63906bce
+63906b94 add.w      r5, r5, #0x6700
+63906b98 movs       r3, #0
+63906b9a str        r3, [r5, #0x40]
+63906b9c pop        {r4, r5, r6, pc}
+63906b9e add.w      r3, r5, #0x1e00
+63906ba2 ldrh       r3, [r3]
+63906ba4 cmp        r3, r0
+63906ba6 bhi        #0x63906bca
+63906ba8 add.w      r3, r5, #0x1f40
+63906bac ldrb.w     r3, [r3, #0x22]
+63906bb0 cbnz       r3, #0x63906bb6
+63906bb2 str        r3, [r4, #0x40]
+63906bb4 pop        {r4, r5, r6, pc}
+63906bb6 movs       r3, #1
+63906bb8 str        r3, [r4, #0x40]
+63906bba ldr.w      r3, [r5, #0x774]
+63906bbe cmp        r3, #7
+63906bc0 bne        #0x63906be0
+63906bc2 ldr        r0, [pc, #0x20]
+63906bc4 add        r0, pc
+63906bc6 bl         #0x6396abc0
+63906bca str        r6, [r4, #0x40]
+63906bcc pop        {r4, r5, r6, pc}
+63906bce bl         #0x637b2374
+63906bd2 bl         #0x63cec9fe
+63906bd6 movw       r3, #0xffff
+63906bda cmp        r0, r3
+63906bdc bne        #0x63906b9e
+63906bde b          #0x63906bca
+63906be0 pop        {r4, r5, r6, pc}
+=== comparison B excerpt 639099a4-63909a0a
+639099a4 bl         #0x637b2374
+639099a8 bl         #0x63ceca04
+639099ac movw       r3, #0xffff
+639099b0 cmp        r0, r3
+639099b2 bne        #0x639099bc
+639099b4 movs       r3, #0
+639099b6 strb.w     r3, [r4, #0x45]
+639099ba b          #0x63909a0a
+639099bc add.w      r3, r5, #0x1e00
+639099c0 ldrh       r3, [r3]
+639099c2 cmp        r3, r0
+639099c4 bhi        #0x639099e6
+639099c6 ldr.w      r3, [r5, #0x770]
+639099ca cmp        r3, #1
+639099cc bne        #0x639099e6
+639099ce ldr.w      r3, [r5, #0x774]
+639099d2 cmp        r3, #1
+639099d4 beq        #0x639099da
+639099d6 cmp        r3, #5
+639099d8 bne        #0x639099e6
+639099da add.w      r3, r5, #0x6700
+639099de movs       r2, #1
+639099e0 strb.w     r2, [r3, #0x45]
+639099e4 b          #0x639099ec
+639099e6 movs       r3, #0
+639099e8 strb.w     r3, [r4, #0x45]
+639099ec add.w      r3, r5, #0x6700
+639099f0 ldrb.w     r3, [r3, #0x45]
+639099f4 cbz        r3, #0x63909a0a
+639099f6 ldr        r3, [pc, #0xfc]
+639099f8 ldr        r0, [r6, r3]
+639099fa bl         #0x63becadc
+639099fe mov.w      r0, #0x8000000
+63909a02 mov.w      r1, #-1
+63909a06 bl         #0x63d3be8e
+=== comparison C 63909556-639095ac
+63909556 bl         #0x637b2374
+6390955a bl         #0x63ceca0a
+6390955e movw       r3, #0xffff
+63909562 cmp        r0, r3
+63909564 beq        #0x6390956c
+63909566 ldrb.w     r2, [r8, #0x6e]
+6390956a cbz        r2, #0x63909570
+6390956c movs       r3, #0
+6390956e b          #0x639095a2
+63909570 ldrb.w     r3, [r4, #0x825]
+63909574 cbz        r3, #0x6390957e
+63909576 str.w      r2, [r4, #0x814]
+6390957a mov        r4, r2
+6390957c b          #0x639095ac
+6390957e add.w      r2, r4, #0x1e00
+63909582 ldrh       r2, [r2]
+63909584 cmp        r2, r0
+63909586 bhi        #0x639095a2
+63909588 bl         #0x63cee64a
+6390958c cbz        r0, #0x63909598
+6390958e movs       r3, #1
+63909590 str.w      r3, [r4, #0x814]
+63909594 movs       r4, #0
+63909596 b          #0x639095ac
+63909598 movs       r3, #2
+6390959a str.w      r3, [r4, #0x814]
+6390959e mov        r4, r0
+639095a0 b          #0x639095ac
+639095a2 str.w      r3, [r4, #0x814]
+639095a6 mov        r4, r3
+639095a8 b          #0x639095ac
+639095aa movs       r4, #2
+=== exposure-like scaling 63d3d5c4-63d3d618
+63d3d5c4 add.w      r3, r0, #0x6800
+63d3d5c8 movs       r2, #0
+63d3d5ca push       {r4, lr}
+63d3d5cc strb.w     r2, [r3, #0x58]
+63d3d5d0 add.w      r3, r0, #0x1e00
+63d3d5d4 ldrh       r3, [r3]
+63d3d5d6 cmp.w      r3, #0x1000
+63d3d5da bls        #0x63d3d616
+63d3d5dc sub.w      r3, r3, #0x1000
+63d3d5e0 mov.w      r4, #0x3e8
+63d3d5e4 ldr.w      r2, [r0, #0x82c]
+63d3d5e8 asrs       r3, r3, #8
+63d3d5ea ldr.w      r1, [r0, #0x7e4]
+63d3d5ee asrs       r4, r3
+63d3d5f0 adds       r2, #1
+63d3d5f2 movs       r3, #0x14
+63d3d5f4 muls       r2, r3, r2
+63d3d5f6 uxth       r2, r2
+63d3d5f8 uxth       r4, r4
+63d3d5fa cmp        r1, r2
+63d3d5fc itte       hi
+63d3d5fe rsbhi      r3, r2, r1
+63d3d602 uxthhi     r3, r3
+63d3d604 movls      r3, #0x64
+63d3d606 adds       r3, r3, r4
+63d3d608 cmp        r3, #0x95
+63d3d60a bgt        #0x63d3d616
+63d3d60c add.w      r0, r0, #0x6800
+63d3d610 movs       r3, #0x10
+63d3d612 strb.w     r3, [r0, #0x58]
+63d3d616 pop        {r4, pc}
+=== copy of capture value 6391d89c-6391d8a6
+6391d89c add.w      r3, r4, #0x1e00
+6391d8a0 ldrh       r0, [r3]
+6391d8a2 bl         #0x638753ec
+=== R2 4.01 homolog C getter 437186d0-437186dc
+437186d0 ldr        r3, [pc, #8]
+437186d2 ldr        r2, [pc, #0xc]
+437186d4 add        r3, pc
+437186d6 ldr        r3, [r3, r2]
+437186d8 ldrh       r0, [r3, #0xe]
+437186da bx         lr
+=== R2 4.01 homolog C comparison 43882ea8-43882efc
+43882ea8 bl         #0x437145dc
+43882eac bl         #0x43b8b278
+43882eb0 movw       r3, #0xffff
+43882eb4 cmp        r0, r3
+43882eb6 beq        #0x43882ebe
+43882eb8 ldrb.w     r3, [r8, #0x6e]
+43882ebc cbz        r3, #0x43882ec2
+43882ebe movs       r3, #0
+43882ec0 b          #0x43882ee6
+43882ec2 add.w      r2, r4, #0x1400
+43882ec6 ldrh       r2, [r2, #0x14]
+43882ec8 cmp        r2, r0
+43882eca bhi        #0x43882ee6
+43882ecc bl         #0x43b8c2be
+43882ed0 cbz        r0, #0x43882edc
+43882ed2 movs       r3, #1
+43882ed4 str.w      r3, [r4, #0x7b8]
+43882ed8 movs       r4, #0
+43882eda b          #0x43882ef0
+43882edc movs       r3, #2
+43882ede str.w      r3, [r4, #0x7b8]
+43882ee2 mov        r4, r0
+43882ee4 b          #0x43882ef0
+43882ee6 str.w      r3, [r4, #0x7b8]
+43882eea mov        r4, r3
+43882eec b          #0x43882ef0
+43882eee movs       r4, #2
+43882ef0 add        r0, sp, #0x14
+43882ef2 bl         #0x437ef0d0
+43882ef6 mov        r0, r4
+43882ef8 add        sp, #0xd4
+43882efa .byte      0xbd, 0xe8

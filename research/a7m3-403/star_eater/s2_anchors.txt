@@ -1,0 +1,599 @@
+IMAGE SHA256 e1b0f84e8323005a34b43de6dd0083fca712d2c654f0d9716512e0a54631bbe7
+ANCHOR 63ef72bf [NSX_OPD]: [rcraw_spatial_equal]Invalid idx:%d | absolute occurrences: 
+ANCHOR 63f00252 ERROR: Defect Correction SA Execute %x | absolute occurrences: 
+ANCHOR 63f0210a ZIT_releaseDefectCorrectionData: Free_WorkBuffer Error | absolute occurrences: 
+ANCHOR 63f02141 buildLongExpCapData_DDC: index%d bank%d is not DDC data. | absolute occurrences: 
+ANCHOR 63f0217a buildLongExpCapData_DDC: Alloc_WorkMemory Error. | absolute occurrences: 
+ANCHOR 63f021ab buildLongExpCapData_DDC:Copy Adj Error | absolute occurrences: 
+ANCHOR 63f021d2 buildLongExpCapData_DDC:Copy Usr Error | absolute occurrences: 
+ANCHOR 63f021f9 buildLongExpCapData_DDC:Error mergeSA %d adj + usr | absolute occurrences: 
+ANCHOR 63f0222c buildLongExpCapData_DDC:Error convDdcSA %d adj + usr | absolute occurrences: 
+ANCHOR 63f02261 buildLongExpCapData_DDC:Copy adjSlow Error | absolute occurrences: 
+ANCHOR 63f0228c buildLongExpCapData_DDC:Error convDdcSA %d slowAdj | absolute occurrences: 
+ANCHOR 63f0fd61 AllocMem_BFNROutRaw Err: unit_type[0x%08x], err[%d] | absolute occurrences: 
+ANCHOR 63f132c6 ## Error : sa_func_BFNR_acquire() : %d | absolute occurrences: 
+ANCHOR 63f132ed ## Error : job_YC_Set_param_bfnr() : %d | absolute occurrences: 
+ANCHOR 63f13315 ## Error : sa_func_BFNR_start() : %d | absolute occurrences: 
+ANCHOR 63f1334e %s: bfnr_start_mbx.cha_mbx0 = 0x%x | absolute occurrences: 
+ANCHOR 63f13371 %s: bfnr_start_mbx.cha_mbx1 = 0x%x | absolute occurrences: 
+ANCHOR 63f13394 %s: bfnr_start_mbx.cha_mbx2 = 0x%08x | absolute occurrences: 
+ANCHOR 63f133b9 %s: bfnr_start_mbx.cha_mbx3 = 0x%x | absolute occurrences: 
+ANCHOR 63f133dc ## Error : sa_func_BFNR_release() : %d | absolute occurrences: 
+ANCHOR 63f13bb6 LongExpDefectPixMerge ERROR! %x | absolute occurrences: 
+ANCHOR 63f13bd6 CorrectLongExpDefect_SA ERROR! %x | absolute occurrences: 
+ANCHOR 63f1446f ImagerSleep not available on BOL2G. force replace DISABLE | absolute occurrences: 
+ANCHOR 63f1468c LongExpDefectCorr Mode Error: %d | absolute occurrences: 
+ANCHOR 63f15309 CamCore nrParamSet Error!: %08x | absolute occurrences: 
+ANCHOR 63f23526 Stage_BFNR | absolute occurrences: 
+ANCHOR 63f23854 Stage_DfeRawTransSnrBranch | absolute occurrences: 
+ANCHOR 63f2387f Stage_DfeRawTrans | absolute occurrences: 
+ANCHOR 63f238aa Stage_Branch_LoadLongExpDefCorData | absolute occurrences: 
+ANCHOR 63f27d11 DDC OFFSET %x | absolute occurrences: 
+ANCHOR 63f2c157 SetNrOnOff: ApiIdx = 0x%x | absolute occurrences: 
+ANCHOR 63f2c171 SetNrOnOff: pbxh_on = 0x%x, pbxh_null = 0x%x | absolute occurrences: 
+ANCHOR 63f2c280 CAMNRSTL::job_YC_CalcParam: CamNrOnOff = 0x%x | absolute occurrences: 
+ANCHOR 63f2c38e IsCamNrStlDisabled: CamNrOnOff = 0x%x | absolute occurrences: 
+ANCHOR 63f2c3b4 GetDfeNrSyncMode: ClkVdFrate = 0x%x | absolute occurrences: 
+ANCHOR 63f2c3d8 GetDfeNrSyncMode: MovSize = 0x%x | absolute occurrences: 
+ANCHOR 63f2c3f9 GetDfeNrSyncMode: MovMode = 0x%x | absolute occurrences: 
+ANCHOR 63f2c41a CalcNrOnOff: ApiIdx = 0x%x | absolute occurrences: 
+ANCHOR 63f2c435 IsDfeNrDisabled: DfeNrOnOff = 0x%x | absolute occurrences: 
+ANCHOR 63f2c458 DFENR::job_YC_IsCapPbxOn: 0x%x | absolute occurrences: 
+ANCHOR 63f2c477 DFENR::job_YC_IsCapLfnrOn: 0x%x | absolute occurrences: 
+ANCHOR 63f2c497 DFENR::GetExtInfo = 0x%x | absolute occurrences: 
+ANCHOR 63f2c4b0 GetExNrAnkDiff: DFENR_CAP_ank_diff_mode = 0x%x | absolute occurrences: 
+ANCHOR 63f2c4fd DFENR::job_YC_CalcParam: CoarseInternalCapMode = 0x%x | absolute occurrences: 
+ANCHOR 63f2c533 DFENR::job_YC_CalcParam: DfeNrOnOff = 0x%x | absolute occurrences: 
+ANCHOR 63f2c817 CAMNRMOV::job_YC_CalcParam: CamNrOnOff = 0x%x | absolute occurrences: 
+ANCHOR 63f2c967 CAMNRMOV::job_YC_SetParam: CamNrOnOff = 0x%x | absolute occurrences: 
+ANCHOR 63f30f2d job_CapSnrModejudge() ParamErr [L:%d] | absolute occurrences: 
+ANCHOR 63f7a153 S_CAMNR_ONOFF = %x | absolute occurrences: 
+ANCHOR 63f7a166 S_DFENR_ONOFF = %x | absolute occurrences: 
+ANCHOR 63f7c42d %s: `sa_func_BFNR_release' error | absolute occurrences: 
+ANCHOR 63f7dd6c Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_release(__uint8_t, __uint16_t, Camera::SaFuncDrv::BFNR_START_PARAM*) | absolute occurrences: 
+ANCHOR 63f7ddf3 Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_init(Camera::SaFuncDrv::SaFuncDrvCmn*, Camera::SaFuncDrv::BFNR_START_PARAM*, Camera::SaFuncDrv | absolute occurrences: 
+ANCHOR 63f94c6a IM::CaptureSetPowerSaveOn Double Set | absolute occurrences: 
+ANCHOR 63f94c8f IM::CaptureSetPowerSaveOn CallBack is NULL. | absolute occurrences: 
+ANCHOR 63f94cbb IM::CaptureSetPowerSaveOff Double Set | absolute occurrences: 
+ANCHOR 63f94ce1 IM::CaptureSetPowerSaveOff CallBack is NULL. | absolute occurrences: 
+ANCHOR 63f94df3 ExecDefectCorrection:: Task Err | absolute occurrences: 
+ANCHOR 63f94eee IM::CaptureSetPowerSaveOn CallBack Double Set | absolute occurrences: 
+ANCHOR 63f94f1c IM::CaptureSetPowerSaveOn Task Switch Error | absolute occurrences: 
+ANCHOR 63f94fe4 IM::CaptureSetPowerSaveOff CallBack Double Set | absolute occurrences: 
+ANCHOR 63f95598 DefectCorrection_Main offset error: v_adjust=%d | absolute occurrences: 
+ANCHOR 63f955c8 DefectCorrection_Main offset error: h_adjust=%d | absolute occurrences: 
+PIC 0x6378c14c 0x6378c150 0x63ef72bf [NSX_OPD]: [rcraw_spatial_equal]Invalid idx:%d
+    6378c14c ldr          r0, [pc, #0xe4]
+    6378c14e mov          r1, r7
+    6378c150 add          r0, pc
+    6378c152 bl           #0x63788d54
+    6378c156 add          r2, sp, #8
+    6378c158 mov          sl, r7
+PIC 0x637b1642 0x637b1646 0x63f00252 ERROR: Defect Correction SA Execute %x
+    637b1642 ldr          r0, [pc, #0x24]
+    637b1644 mov          r1, r5
+    637b1646 add          r0, pc
+    637b1648 bl           #0x6396abc0
+    637b164c b            #0x637b1650
+    637b164e mov          r5, r0
+    637b1650 mov          r0, r5
+PIC 0x637bbdd8 0x637bbdda 0x63f0210a ZIT_releaseDefectCorrectionData: Free_WorkBuffer Error
+    637bbdd8 ldr          r0, [pc, #8]
+    637bbdda add          r0, pc
+    637bbddc bl           #0x6396abc0
+    637bbde0 pop          {r1, r2, r3, pc}
+    637bbde2 nop          
+    637bbde4 str          r4, [r5, #0x30]
+PIC 0x637bc028 0x637bc02e 0x63f02141 buildLongExpCapData_DDC: index%d bank%d is not DDC data.
+    637bc028 ldr          r0, [pc, #0x35c]
+    637bc02a mov          r1, sl
+    637bc02c mov          r2, r5
+    637bc02e add          r0, pc
+    637bc030 bl           #0x6396abc0
+    637bc034 b            #0x637bc30a
+    637bc036 adds         r5, #1
+    637bc038 cmp          r5, #3
+PIC 0x637bc0bc 0x637bc0be 0x63f0217a buildLongExpCapData_DDC: Alloc_WorkMemory Error.
+    637bc0bc ldr          r0, [pc, #0x2cc]
+    637bc0be add          r0, pc
+    637bc0c0 bl           #0x6396abc0
+    637bc0c4 b            #0x637bc30a
+    637bc0c6 movs         r0, #0x40
+PIC 0x637bc17c 0x637bc182 0x63f021ab buildLongExpCapData_DDC:Copy Adj Error
+    637bc17c ldr          r0, [pc, #0x218]
+    637bc17e mov.w        sb, #0
+    637bc182 add          r0, pc
+    637bc184 bl           #0x6396abc0
+    637bc188 ldrh.w       r5, [sp, #0x9c]
+    637bc18c b            #0x637bc1b4
+PIC 0x637bc1a6 0x637bc1aa 0x63f021d2 buildLongExpCapData_DDC:Copy Usr Error
+    637bc1a6 ldr          r0, [pc, #0x1f4]
+    637bc1a8 mov          sb, sl
+    637bc1aa add          r0, pc
+    637bc1ac bl           #0x6396abc0
+    637bc1b0 ldrh.w       r5, [sp, #0x9c]
+    637bc1b4 mov          r3, sb
+PIC 0x637bc1f0 0x637bc1f4 0x63f021f9 buildLongExpCapData_DDC:Error mergeSA %d adj + usr
+    637bc1f0 ldr          r0, [pc, #0x1b0]
+    637bc1f2 mov          r1, fp
+    637bc1f4 add          r0, pc
+    637bc1f6 bl           #0x6396abc0
+    637bc1fa b            #0x637bc266
+    637bc1fc mov          r0, r5
+PIC 0x637bc224 0x637bc22a 0x63f0222c buildLongExpCapData_DDC:Error convDdcSA %d adj + usr
+    637bc224 ldr          r0, [pc, #0x180]
+    637bc226 mov          r1, r3
+    637bc228 mov          sb, fp
+    637bc22a add          r0, pc
+    637bc22c bl           #0x6396abc0
+    637bc230 ldrh.w       r5, [sp, #0x9c]
+    637bc234 b            #0x637bc1b4
+PIC 0x637bc25e 0x637bc260 0x63f02261 buildLongExpCapData_DDC:Copy adjSlow Error
+    637bc25e ldr          r0, [pc, #0x14c]
+    637bc260 add          r0, pc
+    637bc262 bl           #0x6396abc0
+    637bc266 ldr          r3, [sp, #0xc]
+    637bc268 ldrh.w       r5, [sp, #0x9c]
+PIC 0x637bc294 0x637bc296 0x63f0228c buildLongExpCapData_DDC:Error convDdcSA %d slowAdj
+    637bc294 ldr          r0, [pc, #0x118]
+    637bc296 add          r0, pc
+    637bc298 bl           #0x6396abc0
+    637bc29c ldrh.w       r5, [sp, #0x9c]
+    637bc2a0 b            #0x637bc1b4
+PIC 0x638eceb6 0x638ecebc 0x63f0fd61 AllocMem_BFNROutRaw Err: unit_type[0x%08x], err[%d]
+    638eceb6 ldr          r0, [pc, #0x38]
+    638eceb8 movw         r1, #0x3ca
+    638ecebc add          r0, pc
+    638ecebe bl           #0x6396abc0
+    638ecec2 b            #0x638ecee8
+    638ecec4 add.w        r3, r5, #0x6680
+PIC 0x639000ee 0x639000f2 0x63f132c6 ## Error : sa_func_BFNR_acquire() : %d
+    639000ee ldr          r0, [pc, #0x174]
+    639000f0 mov          r1, r5
+    639000f2 add          r0, pc
+    639000f4 bl           #0x6396abc0
+    639000f8 b            #0x6390025c
+    639000fa mov          r0, r4
+PIC 0x63900184 0x63900186 0x63f132ed ## Error : job_YC_Set_param_bfnr() : %d
+    63900184 ldr          r0, [pc, #0xe0]
+    63900186 add          r0, pc
+    63900188 b            #0x639001a8
+    6390018a ldrh.w       r1, [sp, #0xac]
+    6390018e add.w        r3, sp, #0xae
+PIC 0x639001a4 0x639001a6 0x63f13315 ## Error : sa_func_BFNR_start() : %d
+    639001a4 ldr          r0, [pc, #0xc4]
+    639001a6 add          r0, pc
+    639001a8 bl           #0x6396abc0
+    639001ac b            #0x639001f4
+    639001ae ldrb.w       r2, [sp, #0xae]
+PIC 0x639001b6 0x639001ba 0x63f23526 Stage_BFNR
+    639001b6 ldr          r4, [pc, #0xb8]
+    639001b8 ldr          r0, [pc, #0xb8]
+    639001ba add          r4, pc
+    639001bc add          r0, pc
+    639001be mov          r1, r4
+    639001c0 bl           #0x6396abc0
+    639001c4 ldr          r0, [pc, #0xb0]
+PIC 0x639001c4 0x639001ca 0x63f1334e %s: bfnr_start_mbx.cha_mbx0 = 0x%x
+    639001c4 ldr          r0, [pc, #0xb0]
+    639001c6 mov          r1, r4
+    639001c8 ldr          r2, [sp, #0x9c]
+    639001ca add          r0, pc
+    639001cc bl           #0x6396abc0
+    639001d0 ldr          r0, [pc, #0xa8]
+    639001d2 mov          r1, r4
+    639001d4 ldr          r2, [sp, #0xa0]
+PIC 0x639001d0 0x639001d6 0x63f13371 %s: bfnr_start_mbx.cha_mbx1 = 0x%x
+    639001d0 ldr          r0, [pc, #0xa8]
+    639001d2 mov          r1, r4
+    639001d4 ldr          r2, [sp, #0xa0]
+    639001d6 add          r0, pc
+    639001d8 bl           #0x6396abc0
+    639001dc ldr          r0, [pc, #0xa0]
+    639001de mov          r1, r4
+    639001e0 ldr          r2, [sp, #0xa4]
+PIC 0x639001dc 0x639001e2 0x63f13394 %s: bfnr_start_mbx.cha_mbx2 = 0x%08x
+    639001dc ldr          r0, [pc, #0xa0]
+    639001de mov          r1, r4
+    639001e0 ldr          r2, [sp, #0xa4]
+    639001e2 add          r0, pc
+    639001e4 bl           #0x6396abc0
+    639001e8 ldr          r0, [pc, #0x98]
+    639001ea mov          r1, r4
+    639001ec ldr          r2, [sp, #0xa8]
+PIC 0x639001e8 0x639001ee 0x63f133b9 %s: bfnr_start_mbx.cha_mbx3 = 0x%x
+    639001e8 ldr          r0, [pc, #0x98]
+    639001ea mov          r1, r4
+    639001ec ldr          r2, [sp, #0xa8]
+    639001ee add          r0, pc
+    639001f0 bl           #0x6396abc0
+    639001f4 movs         r0, #5
+    639001f6 b            #0x6390025e
+PIC 0x6390020a 0x6390020c 0x63f133dc ## Error : sa_func_BFNR_release() : %d
+    6390020a ldr          r0, [pc, #0x7c]
+    6390020c add          r0, pc
+    6390020e bl           #0x6396abc0
+    63900212 mov          r0, r4
+    63900214 movs         r1, #1
+PIC 0x63902d5e 0x63902d60 0x63f13bb6 LongExpDefectPixMerge ERROR! %x
+    63902d5e ldr          r0, [pc, #0x110]
+    63902d60 add          r0, pc
+    63902d62 bl           #0x6396abc0
+    63902d66 ldr          r3, [r5, #0x74]
+    63902d68 add          r0, sp, #0x3c
+    63902d6a ldr          r2, [r5, #0x6c]
+PIC 0x63902e5c 0x63902e5e 0x63f13bd6 CorrectLongExpDefect_SA ERROR! %x
+    63902e5c ldr          r0, [pc, #0x14]
+    63902e5e add          r0, pc
+    63902e60 bl           #0x6396abc0
+    63902e64 movs         r0, #0
+    63902e66 add          sp, #0x54
+    63902e68 pop          {r4, r5, pc}
+PIC 0x63906bc2 0x63906bc4 0x63f1446f ImagerSleep not available on BOL2G. force replace DISABLE
+    63906bc2 ldr          r0, [pc, #0x20]
+    63906bc4 add          r0, pc
+    63906bc6 bl           #0x6396abc0
+    63906bca str          r6, [r4, #0x40]
+    63906bcc pop          {r4, r5, r6, pc}
+PIC 0x63907fa2 0x63907fa4 0x63f1468c LongExpDefectCorr Mode Error: %d
+    63907fa2 ldr          r0, [pc, #0x2d4]
+    63907fa4 add          r0, pc
+    63907fa6 bl           #0x6396abc0
+    63907faa add.w        r1, r4, #0x4f0
+PIC 0x63908986 0x6390898a 0x63f2387f Stage_DfeRawTrans
+    63908986 ldr          r1, [pc, #0x24c]
+    63908988 add          r0, pc
+    6390898a add          r1, pc
+    6390898c bl           #0x6396abc0
+    63908990 movs         r0, #5
+    63908992 b            #0x63908bc6
+PIC 0x6390a0e2 0x6390a0e8 0x63f23854 Stage_DfeRawTransSnrBranch
+    6390a0e2 ldr          r1, [pc, #0x154]
+    6390a0e4 ldr          r2, [r3, #0x70]
+    6390a0e6 add          r0, pc
+    6390a0e8 add          r1, pc
+    6390a0ea ldr.w        r3, [r5, #0x1f8]
+    6390a0ee bl           #0x6396abc0
+    6390a0f2 b            #0x6390a20e
+PIC 0x6390a2b0 0x6390a2b6 0x63f238aa Stage_Branch_LoadLongExpDefCorData
+    6390a2b0 ldr          r1, [pc, #0x90]
+    6390a2b2 ldr          r2, [r3, #0x70]
+    6390a2b4 add          r0, pc
+    6390a2b6 add          r1, pc
+    6390a2b8 ldr.w        r3, [r4, #0x1f8]
+    6390a2bc bl           #0x6396abc0
+    6390a2c0 b            #0x6390a31a
+PIC 0x6390d47c 0x6390d484 0x63f15309 CamCore nrParamSet Error!: %08x
+    6390d47c ldr          r0, [pc, #0xac]
+    6390d47e mov          r1, fp
+    6390d480 and          r4, fp, #0xff
+    6390d484 add          r0, pc
+    6390d486 cmp          r4, #1
+    6390d488 ite          ne
+    6390d48a movne        r4, #5
+    6390d48c moveq        r4, #3
+PIC 0x6397c2bc 0x6397c2c0 0x63f27d11 DDC OFFSET %x
+    6397c2bc ldr          r0, [pc, #0x100]
+    6397c2be ldr          r1, [r3]
+    6397c2c0 add          r0, pc
+    6397c2c2 bl           #0x6396abc0
+    6397c2c6 ldr          r3, [pc, #0xa8]
+    6397c2c8 ldr          r0, [pc, #0xf8]
+    6397c2ca ldr          r1, [r3]
+PIC 0x6397d39c 0x6397d3a0 0x63f27d11 DDC OFFSET %x
+    6397d39c ldr          r0, [pc, #0x78]
+    6397d39e ldr          r1, [r3]
+    6397d3a0 add          r0, pc
+    6397d3a2 bl           #0x6396abc0
+    6397d3a6 ldr          r3, [pc, #0x4c]
+    6397d3a8 ldr          r0, [pc, #0x70]
+    6397d3aa ldr          r1, [r3]
+PIC 0x6399edf2 0x6399edf6 0x63f2c157 SetNrOnOff: ApiIdx = 0x%x
+    6399edf2 ldr          r0, [pc, #0x6c]
+    6399edf4 uxtb         r1, r3
+    6399edf6 add          r0, pc
+    6399edf8 bl           #0x6396abc0
+    6399edfc b            #0x6399ee46
+    6399edfe ldrb         r3, [r1, #2]
+    6399ee00 cbz          r3, #0x6399ee04
+PIC 0x6399ee32 0x6399ee36 0x63f2c171 SetNrOnOff: pbxh_on = 0x%x, pbxh_null = 0x%x
+    6399ee32 ldr          r0, [pc, #0x30]
+    6399ee34 ldrb         r1, [r5, #3]
+    6399ee36 add          r0, pc
+    6399ee38 bl           #0x6396abc0
+    6399ee3c strb         r6, [r4, #4]
+    6399ee3e ldrb         r3, [r5, #1]
+    6399ee40 cbz          r3, #0x6399ee52
+PIC 0x639a12e6 0x639a12e8 0x63f2c280 CAMNRSTL::job_YC_CalcParam: CamNrOnOff = 0x%x
+    639a12e6 ldr          r0, [pc, #0x80]
+    639a12e8 add          r0, pc
+    639a12ea bl           #0x6396abc0
+    639a12ee ldrb         r3, [r4, #9]
+    639a12f0 add.w        r1, r4, #0x22
+PIC 0x639a2b6a 0x639a2b6c 0x63f2c38e IsCamNrStlDisabled: CamNrOnOff = 0x%x
+    639a2b6a ldr          r0, [pc, #0x20]
+    639a2b6c add          r0, pc
+    639a2b6e bl           #0x6396abc0
+    639a2b72 ldrb         r3, [r6]
+    639a2b74 cbz          r3, #0x639a2b80
+    639a2b76 mov          r0, r5
+PIC 0x639a2c36 0x639a2c38 0x63f2c3b4 GetDfeNrSyncMode: ClkVdFrate = 0x%x
+    639a2c36 ldr          r0, [pc, #0x44]
+    639a2c38 add          r0, pc
+    639a2c3a b            #0x639a2c46
+    639a2c3c ldr          r0, [pc, #0x40]
+    639a2c3e add          r0, pc
+    639a2c40 b            #0x639a2c46
+    639a2c42 ldr          r0, [pc, #0x40]
+PIC 0x639a2c3c 0x639a2c3e 0x63f2c3d8 GetDfeNrSyncMode: MovSize = 0x%x
+    639a2c3c ldr          r0, [pc, #0x40]
+    639a2c3e add          r0, pc
+    639a2c40 b            #0x639a2c46
+    639a2c42 ldr          r0, [pc, #0x40]
+    639a2c44 add          r0, pc
+    639a2c46 mov          r1, r3
+PIC 0x639a2c42 0x639a2c44 0x63f2c3f9 GetDfeNrSyncMode: MovMode = 0x%x
+    639a2c42 ldr          r0, [pc, #0x40]
+    639a2c44 add          r0, pc
+    639a2c46 mov          r1, r3
+    639a2c48 bl           #0x6396abc0
+    639a2c4c movs         r0, #0
+    639a2c4e pop          {r3, r4, r5, pc}
+PIC 0x639a2de2 0x639a2de6 0x63f2c41a CalcNrOnOff: ApiIdx = 0x%x
+    639a2de2 ldr          r0, [pc, #0x18]
+    639a2de4 uxtb         r1, r1
+    639a2de6 add          r0, pc
+    639a2de8 pop.w        {r4, r5, r6, r7, r8, lr}
+    639a2dec b.w          #0x6396abc0
+    639a2df0 lsrs         r0, r3, #0x10
+PIC 0x639a2e28 0x639a2e2c 0x63f2c157 SetNrOnOff: ApiIdx = 0x%x
+    639a2e28 ldr          r0, [pc, #0x68]
+    639a2e2a uxtb         r1, r3
+    639a2e2c add          r0, pc
+    639a2e2e bl           #0x6396abc0
+    639a2e32 b            #0x639a2e7c
+    639a2e34 ldrb         r3, [r1, #6]
+    639a2e36 cbz          r3, #0x639a2e3a
+PIC 0x639a2e68 0x639a2e6c 0x63f2c171 SetNrOnOff: pbxh_on = 0x%x, pbxh_null = 0x%x
+    639a2e68 ldr          r0, [pc, #0x2c]
+    639a2e6a ldrb         r1, [r5]
+    639a2e6c add          r0, pc
+    639a2e6e bl           #0x6396abc0
+    639a2e72 strb         r6, [r4, #4]
+    639a2e74 ldrb         r3, [r5, #3]
+    639a2e76 cbz          r3, #0x639a2e88
+PIC 0x639a2f74 0x639a2f76 0x63f2c435 IsDfeNrDisabled: DfeNrOnOff = 0x%x
+    639a2f74 ldr          r0, [pc, #0x18]
+    639a2f76 add          r0, pc
+    639a2f78 bl           #0x6396abc0
+    639a2f7c movs         r0, #1
+    639a2f7e pop          {r3, pc}
+    639a2f80 movs         r0, #0
+PIC 0x639a3060 0x639a3062 0x63f2c497 DFENR::GetExtInfo = 0x%x
+    639a3060 ldr          r0, [pc, #0x1c8]
+    639a3062 add          r0, pc
+    639a3064 b            #0x639a306a
+    639a3066 ldr          r0, [pc, #0x1c8]
+    639a3068 add          r0, pc
+    639a306a uxtb         r1, r1
+PIC 0x639a3066 0x639a3068 0x63f2c497 DFENR::GetExtInfo = 0x%x
+    639a3066 ldr          r0, [pc, #0x1c8]
+    639a3068 add          r0, pc
+    639a306a uxtb         r1, r1
+    639a306c bl           #0x6396abc0
+    639a3070 movs         r3, #0
+PIC 0x639a327e 0x639a3280 0x63f2c4b0 GetExNrAnkDiff: DFENR_CAP_ank_diff_mode = 0x%x
+    639a327e ldr          r0, [pc, #0x154]
+    639a3280 add          r0, pc
+    639a3282 bl           #0x6396abc0
+    639a3286 movs         r2, #0
+    639a3288 strh         r2, [r4]
+PIC 0x639a39cc 0x639a39d0 0x63f2c41a CalcNrOnOff: ApiIdx = 0x%x
+    639a39cc ldr          r0, [pc, #0x1c]
+    639a39ce uxtb         r1, r1
+    639a39d0 add          r0, pc
+    639a39d2 bl           #0x6396abc0
+    639a39d6 add          sp, #0x7c
+    639a39d8 pop.w        {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+PIC 0x639a400a 0x639a400e 0x63f2c41a CalcNrOnOff: ApiIdx = 0x%x
+    639a400a ldr          r0, [pc, #0x18]
+    639a400c uxtb         r1, r1
+    639a400e add          r0, pc
+    639a4010 bl           #0x6396abc0
+    639a4014 add          sp, #0x5c
+    639a4016 pop.w        {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+PIC 0x639a4238 0x639a423c 0x63f2c41a CalcNrOnOff: ApiIdx = 0x%x
+    639a4238 ldr          r0, [pc, #0x1c]
+    639a423a uxtb         r1, r1
+    639a423c add          r0, pc
+    639a423e bl           #0x6396abc0
+    639a4242 add          sp, #0x28
+    639a4244 pop          {r4, r5, r6, pc}
+    639a4246 nop          
+PIC 0x639a4b0c 0x639a4b10 0x63f2c41a CalcNrOnOff: ApiIdx = 0x%x
+    639a4b0c ldr          r0, [pc, #0x1c]
+    639a4b0e uxtb         r1, r1
+    639a4b10 add          r0, pc
+    639a4b12 bl           #0x6396abc0
+    639a4b16 add          sp, #0x3c
+    639a4b18 pop.w        {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+PIC 0x639a4cc8 0x639a4ccc 0x63f2c41a CalcNrOnOff: ApiIdx = 0x%x
+    639a4cc8 ldr          r0, [pc, #0x1c]
+    639a4cca uxtb         r1, r1
+    639a4ccc add          r0, pc
+    639a4cce bl           #0x6396abc0
+    639a4cd2 add          sp, #0x2c
+    639a4cd4 pop.w        {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+PIC 0x639a4dd8 0x639a4ddc 0x63f2c4fd DFENR::job_YC_CalcParam: CoarseInternalCapMode = 0x%x
+    639a4dd8 ldr          r0, [pc, #0xbc]
+    639a4dda uxtb         r1, r1
+    639a4ddc add          r0, pc
+    639a4dde bl           #0x6396abc0
+    639a4de2 strb.w       r8, [r4, #0xb]
+PIC 0x639a4e22 0x639a4e24 0x63f2c533 DFENR::job_YC_CalcParam: DfeNrOnOff = 0x%x
+    639a4e22 ldr          r0, [pc, #0x78]
+    639a4e24 add          r0, pc
+    639a4e26 bl           #0x6396abc0
+    639a4e2a add.w        r3, r4, #0xd
+PIC 0x639a7c5a 0x639a7c5c 0x63f2c817 CAMNRMOV::job_YC_CalcParam: CamNrOnOff = 0x%x
+    639a7c5a ldr          r0, [pc, #0x88]
+    639a7c5c add          r0, pc
+    639a7c5e bl           #0x6396abc0
+    639a7c62 adds         r0, r4, #6
+    639a7c64 add          r1, sp, #4
+PIC 0x639a81a0 0x639a81a4 0x63f2c967 CAMNRMOV::job_YC_SetParam: CamNrOnOff = 0x%x
+    639a81a0 ldr.w        r0, [pc, #0x6a8]
+    639a81a4 add          r0, pc
+    639a81a6 bl           #0x6396abc0
+    639a81aa add          r2, sp, #4
+    639a81ac add          r1, sp, #0xac
+    639a81ae adds         r0, r2, #6
+PIC 0x639c99c6 0x639c99cc 0x63f30f2d job_CapSnrModejudge() ParamErr [L:%d]
+    639c99c6 ldr          r0, [pc, #0x14]
+    639c99c8 movw         r1, #0x10f
+    639c99cc add          r0, pc
+    639c99ce bl           #0x6396abc0
+    639c99d2 movs         r0, #0
+    639c99d4 pop          {r4, pc}
+    639c99d6 mov          r0, r2
+PIC 0x63ae0b54 0x63ae0b58 0x63f7a153 S_CAMNR_ONOFF = %x
+    63ae0b54 ldr          r0, [pc, #0x18]
+    63ae0b56 ldrb         r2, [r3]
+    63ae0b58 add          r0, pc
+    63ae0b5a strb.w       r2, [r1, #0x1b8]
+    63ae0b5e ldrb         r1, [r3]
+    63ae0b60 bl           #0x6396abc0
+PIC 0x63ae0b7c 0x63ae0b80 0x63f7a166 S_DFENR_ONOFF = %x
+    63ae0b7c ldr          r0, [pc, #0x18]
+    63ae0b7e ldrb         r2, [r3]
+    63ae0b80 add          r0, pc
+    63ae0b82 strb.w       r2, [r1, #0x1b7]
+    63ae0b86 ldrb         r1, [r3]
+    63ae0b88 bl           #0x6396abc0
+PIC 0x63b0fd74 0x63b0fd78 0x63f7c42d %s: `sa_func_BFNR_release' error
+    63b0fd74 ldr          r0, [pc, #0x78]
+    63b0fd76 ldr          r1, [pc, #0x7c]
+    63b0fd78 add          r0, pc
+    63b0fd7a add          r1, pc
+    63b0fd7c bl           #0x6396abc0
+    63b0fd80 movs         r4, #2
+    63b0fd82 add          r0, sp, #0xc
+PIC 0x63b0fd76 0x63b0fd7a 0x63f7dd6c Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_release(__uint8_t, __uint16_t, Camera::SaFuncDrv::BFNR_START_PARAM*)
+    63b0fd76 ldr          r1, [pc, #0x7c]
+    63b0fd78 add          r0, pc
+    63b0fd7a add          r1, pc
+    63b0fd7c bl           #0x6396abc0
+    63b0fd80 movs         r4, #2
+    63b0fd82 add          r0, sp, #0xc
+    63b0fd84 mov          r1, r7
+PIC 0x63b0fd8e 0x63b0fd92 0x63f7dd6c Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_release(__uint8_t, __uint16_t, Camera::SaFuncDrv::BFNR_START_PARAM*)
+    63b0fd8e ldr          r1, [pc, #0x6c]
+    63b0fd90 add          r0, pc
+    63b0fd92 add          r1, pc
+    63b0fd94 bl           #0x6396abc0
+    63b0fd98 movs         r4, #2
+    63b0fd9a ldr          r3, [pc, #0x64]
+    63b0fd9c add          r0, sp, #0xc
+PIC 0x63b0fdaa 0x63b0fdae 0x63f7dd6c Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_release(__uint8_t, __uint16_t, Camera::SaFuncDrv::BFNR_START_PARAM*)
+    63b0fdaa ldr          r1, [pc, #0x5c]
+    63b0fdac add          r0, pc
+    63b0fdae add          r1, pc
+    63b0fdb0 bl           #0x6396abc0
+    63b0fdb4 movs         r4, #2
+    63b0fdb6 ldr          r3, [pc, #0x54]
+    63b0fdb8 movs         r2, #0
+PIC 0x63b0feb2 0x63b0feb6 0x63f7ddf3 Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_init(Camera::SaFuncDrv::SaFuncDrvCmn*, Camera::SaFuncDrv::BFNR_START_PARAM*, Camera::SaFuncDrv
+    63b0feb2 ldr          r1, [pc, #0x148]
+    63b0feb4 add          r0, pc
+    63b0feb6 add          r1, pc
+    63b0feb8 b            #0x63b0ff08
+    63b0feba add          r0, sp, #0x10c
+    63b0febc ldrh         r1, [r4, #4]
+    63b0febe bl           #0x63b10928
+PIC 0x63b0feda 0x63b0fede 0x63f7ddf3 Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_init(Camera::SaFuncDrv::SaFuncDrvCmn*, Camera::SaFuncDrv::BFNR_START_PARAM*, Camera::SaFuncDrv
+    63b0feda ldr          r1, [pc, #0x128]
+    63b0fedc add          r0, pc
+    63b0fede add          r1, pc
+    63b0fee0 b            #0x63b0ff08
+    63b0fee2 add          r0, sp, #0x10c
+    63b0fee4 ldrh         r1, [r4, #0x1c]
+    63b0fee6 bl           #0x63b10928
+PIC 0x63b0ff02 0x63b0ff06 0x63f7ddf3 Camera::SaFuncDrv::SA_FUNCDRV_ERR Camera::SaFuncDrv::sa_func_BFNR_init(Camera::SaFuncDrv::SaFuncDrvCmn*, Camera::SaFuncDrv::BFNR_START_PARAM*, Camera::SaFuncDrv
+    63b0ff02 ldr          r1, [pc, #0x108]
+    63b0ff04 add          r0, pc
+    63b0ff06 add          r1, pc
+    63b0ff08 bl           #0x6396abc0
+    63b0ff0c b            #0x63b0ffb0
+    63b0ff0e ldrh         r3, [r4, #0x1a]
+    63b0ff10 add          r0, sp, #0xf4
+PIC 0x63becaea 0x63becaec 0x63f94c6a IM::CaptureSetPowerSaveOn Double Set
+    63becaea ldr          r0, [pc, #0x30]
+    63becaec add          r0, pc
+    63becaee bl           #0x6396abc0
+    63becaf2 bl           #0x637b2374
+    63becaf6 movs         r1, #1
+PIC 0x63becb0a 0x63becb0c 0x63f94c8f IM::CaptureSetPowerSaveOn CallBack is NULL.
+    63becb0a ldr          r0, [pc, #0x18]
+    63becb0c add          r0, pc
+    63becb0e pop.w        {r4, lr}
+    63becb12 b.w          #0x6396abc0
+    63becb16 nop          
+PIC 0x63becb34 0x63becb36 0x63f94cbb IM::CaptureSetPowerSaveOff Double Set
+    63becb34 ldr          r0, [pc, #0x2c]
+    63becb36 add          r0, pc
+    63becb38 bl           #0x6396abc0
+    63becb3c bl           #0x637b2374
+    63becb40 movs         r1, #0
+PIC 0x63becb54 0x63becb56 0x63f94ce1 IM::CaptureSetPowerSaveOff CallBack is NULL.
+    63becb54 ldr          r0, [pc, #0x14]
+    63becb56 add          r0, pc
+    63becb58 pop.w        {r4, lr}
+    63becb5c b.w          #0x6396abc0
+    63becb60 ldr          r4, [pc, #0x280]
+PIC 0x63beceda 0x63becedc 0x63f94df3 ExecDefectCorrection:: Task Err
+    63beceda ldr          r0, [pc, #0x18]
+    63becedc add          r0, pc
+    63becede bl           #0x6396abc0
+    63becee2 add          sp, #0x1c
+    63becee4 pop          {pc}
+    63becee6 nop          
+PIC 0x63bed0ce 0x63bed0d0 0x63f94eee IM::CaptureSetPowerSaveOn CallBack Double Set
+    63bed0ce ldr          r0, [pc, #0x58]
+    63bed0d0 add          r0, pc
+    63bed0d2 bl           #0x6396abc0
+    63bed0d6 bl           #0x637b2374
+    63bed0da ldr          r1, [pc, #0x50]
+PIC 0x63bed118 0x63bed11a 0x63f94f1c IM::CaptureSetPowerSaveOn Task Switch Error
+    63bed118 ldr          r0, [pc, #0x28]
+    63bed11a add          r0, pc
+    63bed11c bl           #0x6396abc0
+    63bed120 add          sp, #0x1c
+    63bed122 pop          {r4, r5, pc}
+    63bed124 blx          r8
+PIC 0x63bed250 0x63bed252 0x63f94fe4 IM::CaptureSetPowerSaveOff CallBack Double Set
+    63bed250 ldr          r0, [pc, #0x58]
+    63bed252 add          r0, pc
+    63bed254 bl           #0x6396abc0
+    63bed258 bl           #0x637b2374
+    63bed25c ldr          r1, [pc, #0x50]
+PIC 0x63beea50 0x63beea52 0x63f95598 DefectCorrection_Main offset error: v_adjust=%d
+    63beea50 ldr          r0, [pc, #0x18c]
+    63beea52 add          r0, pc
+    63beea54 bl           #0x6396abc0
+    63beea58 b            #0x63beea5e
+    63beea5a ldr          r3, [sp, #0x1c]
+    63beea5c uxth         r7, r3
+PIC 0x63beeac6 0x63beeac8 0x63f95598 DefectCorrection_Main offset error: v_adjust=%d
+    63beeac6 ldr          r0, [pc, #0x11c]
+    63beeac8 add          r0, pc
+    63beeaca bl           #0x6396abc0
+    63beeace str          r7, [sp, #0xd8]
+    63beead0 b            #0x63beead4
+    63beead2 str          r1, [sp, #0xd8]
+PIC 0x63beeae0 0x63beeae2 0x63f955c8 DefectCorrection_Main offset error: h_adjust=%d
+    63beeae0 ldr          r0, [pc, #0x104]
+    63beeae2 add          r0, pc
+    63beeae4 bl           #0x6396abc0
+    63beeae8 movs         r3, #0
+    63beeaea str          r3, [sp, #0xdc]
+    63beeaec b            #0x63beeaf2

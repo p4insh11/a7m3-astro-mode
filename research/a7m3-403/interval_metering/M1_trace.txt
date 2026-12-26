@@ -1,0 +1,264 @@
+Linux ID 410f -> table case 00acfbc4 -> GOT 01271774 -> 00ab5a71
+=== 00ae6820-00ae684c
+00ae6820 mov          r1, r6
+00ae6822 movs         r2, #9
+00ae6824 adds         r0, r7, #4
+00ae6826 blx          #0x102e50
+00ae682a ldr          r1, [r4, #0x18]
+00ae682c adds         r2, r7, #4
+00ae682e ldr          r3, [r4, #0x10]
+00ae6830 movw         r0, #0x410f
+00ae6834 bl           #0xaced80
+00ae6838 mov          r0, r4
+00ae683a bl           #0xae3362
+00ae683e adds         r1, r7, #4
+00ae6840 movs         r2, #9
+00ae6842 mov          r3, r6
+00ae6844 str          r6, [sp]
+00ae6846 bl           #0xb10c84
+00ae684a cbz          r0, #0xae686c
+=== 00ab5a70-00ab5aa4
+00ab5a70 push.w       {r4, r5, r6, r7, r8, lr}
+00ab5a74 add          r7, sp, #0
+00ab5a76 mov          r5, r0
+00ab5a78 mov          r4, r1
+00ab5a7a mov          r8, r2
+00ab5a7c blx          #0x105754
+00ab5a80 movw         r3, #0x76ec
+00ab5a84 cmp          r0, r3
+00ab5a86 beq          #0xab5ae4
+00ab5a88 mov          r0, r5
+00ab5a8a blx          #0x105754
+00ab5a8e movw         r3, #0x75e6
+00ab5a92 cmp          r0, r3
+00ab5a94 beq          #0xab5ae4
+00ab5a96 mov          r0, r5
+00ab5a98 blx          #0x105754
+00ab5a9c mov          r1, r0
+00ab5a9e ldr          r0, [pc, #0x7c]
+00ab5aa0 add          r0, pc
+00ab5aa2 b            #0xab5acc
+=== 00ab5aa4-00ab5ad4
+00ab5aa4 blx          #0x102e34
+00ab5aa8 movw         r3, #0x59a
+00ab5aac cmp          r0, r3
+00ab5aae mov          r1, r0
+00ab5ab0 beq          #0xab5aba
+00ab5ab2 adds         r3, #1
+00ab5ab4 cmp          r0, r3
+00ab5ab6 bne          #0xab5ac8
+00ab5ab8 b            #0xab5abe
+00ab5aba strb         r6, [r4, #8]
+00ab5abc b            #0xab5ac2
+00ab5abe movs         r3, #1
+00ab5ac0 strb         r3, [r4, #8]
+00ab5ac2 mov          r0, r6
+00ab5ac4 pop.w        {r4, r5, r6, r7, r8, pc}
+00ab5ac8 ldr          r0, [pc, #0x54]
+00ab5aca add          r0, pc
+00ab5acc bl           #0xa8d390
+00ab5ad0 movs         r0, #4
+=== 00ab5ae4-00ab5b1a
+00ab5ae4 movs         r3, #5
+00ab5ae6 strb         r3, [r4]
+00ab5ae8 adds         r3, #0xa
+00ab5aea strb.w       r8, [r4, #4]
+00ab5aee strb         r3, [r4, #2]
+00ab5af0 mov          r0, r5
+00ab5af2 adds         r3, #0x32
+00ab5af4 movw         r1, #0x9b12
+00ab5af8 strb         r3, [r4, #3]
+00ab5afa lsr.w        r3, r8, #8
+00ab5afe strb         r3, [r4, #5]
+00ab5b00 lsr.w        r3, r8, #0x10
+00ab5b04 lsr.w        r8, r8, #0x18
+00ab5b08 strb         r3, [r4, #6]
+00ab5b0a strb.w       r8, [r4, #7]
+00ab5b0e movs         r6, #0
+00ab5b10 blx          #0x10598c
+00ab5b14 cmp          r0, #0
+00ab5b16 bne          #0xab5aa4
+00ab5b18 b            #0xab5ad6
+RTOS ID 40a8 index=144 entry=6473a5a0 handler=63be1d35 check=63be8815
+=== 63be1d34-63be1d56
+63be1d34 ldr          r2, [pc, #0x24]
+63be1d36 push         {r3, lr}
+63be1d38 add          r2, pc
+63be1d3a ldrb         r1, [r0, #8]
+63be1d3c ldr          r3, [pc, #0x20]
+63be1d3e strb.w       r1, [r2, #0x265]
+63be1d42 add          r3, pc
+63be1d44 ldr          r2, [pc, #0x1c]
+63be1d46 ldr          r3, [r3, r2]
+63be1d48 ldrb.w       r3, [r3, #0x32]
+63be1d4c cbz          r3, #0x63be1d56
+63be1d4e ldr          r0, [pc, #0x18]
+63be1d50 add          r0, pc
+63be1d52 bl           #0x6396abc0
+RTOS ID 40d5 index=187 entry=6473a850 handler=63be259d check=63be949d
+=== 63be259c-63be25be
+63be259c ldr          r2, [pc, #0x24]
+63be259e push         {r3, lr}
+63be25a0 add          r2, pc
+63be25a2 ldrb         r1, [r0, #8]
+63be25a4 ldr          r3, [pc, #0x20]
+63be25a6 str.w        r1, [r2, #0x294]
+63be25aa add          r3, pc
+63be25ac ldr          r2, [pc, #0x1c]
+63be25ae ldr          r3, [r3, r2]
+63be25b0 ldrb.w       r3, [r3, #0x32]
+63be25b4 cbz          r3, #0x63be25be
+63be25b6 ldr          r0, [pc, #0x18]
+63be25b8 add          r0, pc
+63be25ba bl           #0x6396abc0
+RTOS ID 410f index=242 entry=6473abc0 handler=63be0b91 check=63bea38d
+=== 63be0b90-63be0bb2
+63be0b90 ldr          r2, [pc, #0x24]
+63be0b92 push         {r3, lr}
+63be0b94 add          r2, pc
+63be0b96 ldrb         r1, [r0, #8]
+63be0b98 ldr          r3, [pc, #0x20]
+63be0b9a strb.w       r1, [r2, #0x830]
+63be0b9e add          r3, pc
+63be0ba0 ldr          r2, [pc, #0x1c]
+63be0ba2 ldr          r3, [r3, r2]
+63be0ba4 ldrb.w       r3, [r3, #0x32]
+63be0ba8 cbz          r3, #0x63be0bb2
+63be0baa ldr          r0, [pc, #0x18]
+63be0bac add          r0, pc
+63be0bae bl           #0x6396abc0
+RTOS ID 4133 index=275 entry=6473add0 handler=63be0679 check=63bea4c9
+=== 63be0678-63be069a
+63be0678 ldr          r2, [pc, #0x24]
+63be067a push         {r3, lr}
+63be067c add          r2, pc
+63be067e ldrb         r1, [r0, #8]
+63be0680 ldr          r3, [pc, #0x20]
+63be0682 str.w        r1, [r2, #0xe8]
+63be0686 add          r3, pc
+63be0688 ldr          r2, [pc, #0x1c]
+63be068a ldr          r3, [r3, r2]
+63be068c ldrb.w       r3, [r3, #0x32]
+63be0690 cbz          r3, #0x63be069a
+63be0692 ldr          r0, [pc, #0x18]
+63be0694 add          r0, pc
+63be0696 bl           #0x6396abc0
+base 0x645ff774
+smoothing log 0x63f8be9a SET_CAP_AE_SMOOTHING[%d]
+interval log 0x63f8bb9c SET_INTERVAL_REC_EXEC_STATE[%d]
+AE lock log 0x63f8c5b3 SET_AELock_MODE[%d]
+S1 lock log 0x63f8c97a SET_S1AELock[%d]
+S1 override 0x6475e4c4 0x6468e7c7
+smoothing override 0x6475971c 0x6468e76f
+=== 63b0862c-63b08672
+63b0862c ldr          r3, [r4, #0x10]
+63b0862e ldrb.w       fp, [r5, #0x830]
+63b08632 ldrb.w       r7, [r3, #0x47]
+63b08636 cmp.w        fp, #0
+63b0863a bne          #0x63b0864a
+63b0863c mov          r0, fp
+63b0863e mov          r1, fp
+63b08640 add.w        r2, r4, #0x1c
+63b08644 bl           #0x63d98abc
+63b08648 b            #0x63b087f6
+63b0864a ldr          r2, [r6, #4]
+63b0864c ldrb         r3, [r2]
+63b0864e subs         r1, r3, #4
+63b08650 uxtb         r1, r1
+63b08652 cmp          r1, #2
+63b08654 bls          #0x63b08678
+63b08656 movs         r0, #0
+63b08658 add.w        sb, r4, #0x1c
+63b0865c mov          r1, r0
+63b0865e mov          r2, sb
+63b08660 bl           #0x63d98abc
+63b08664 ldr          r2, [r6, #4]
+63b08666 ldr          r3, [r4, #0x1c]
+63b08668 mov          r0, sb
+63b0866a mov.w        fp, #0
+63b0866e ldrb         r2, [r2]
+63b08670 strb         r2, [r3, #2]
+=== 63b086c8-63b08714
+63b086c8 movs         r3, #3
+63b086ca b            #0x63b086da
+63b086cc ldrb.w       r2, [sb, #1]
+63b086d0 cmp          r2, #1
+63b086d2 itt          eq
+63b086d4 strbeq.w     r3, [sb, #1]
+63b086d8 moveq        r3, #4
+63b086da ldrb.w       r2, [r5, #0x830]
+63b086de ldr          r1, [r4, #8]
+63b086e0 tst          r3, r2
+63b086e2 strb.w       r3, [r1, #0x2b9]
+63b086e6 beq.w        #0x63b087f0
+63b086ea b            #0x63b087d2
+63b086ec mov          r0, r6
+63b086ee bl           #0x63d98ad2
+63b086f2 cmp          r0, #1
+63b086f4 bne          #0x63b087d2
+63b086f6 ldrb.w       r3, [sb, #4]
+63b086fa adds         r3, #1
+63b086fc strb.w       r3, [sb, #4]
+63b08700 ldr          r3, [r4, #0x1c]
+63b08702 ldrb.w       r2, [r5, #0x831]
+63b08706 ldrb         r3, [r3, #4]
+63b08708 cmp          r2, r3
+63b0870a bhs          #0x63b087f0
+63b0870c add.w        sb, r4, #0x1c
+63b08710 adds         r0, #1
+63b08712 b            #0x63b087d8
+=== 63b08768-63b087d0
+63b08768 mov          r0, r6
+63b0876a bl           #0x63d98ad2
+63b0876e cmp          r0, #1
+63b08770 bne          #0x63b087d2
+63b08772 ldr.w        sb, [r4, #0xc]
+63b08776 ldrh.w       r1, [sb, #0x10]
+63b0877a ldrh.w       r0, [sb, #0xc]
+63b0877e bl           #0x63d98aac
+63b08782 ldrh.w       r1, [sb, #0x12]
+63b08786 mov          sl, r0
+63b08788 ldrh.w       r0, [sb, #0xe]
+63b0878c bl           #0x63d98aac
+63b08790 ldrb.w       r3, [r5, #0x833]
+63b08794 ubfx         sl, sl, #4, #0x10
+63b08798 cmp          sl, r3
+63b0879a bhi          #0x63b087f0
+63b0879c ldrb.w       r3, [r5, #0x834]
+63b087a0 ubfx         r0, r0, #4, #0x10
+63b087a4 cmp          r0, r3
+63b087a6 bhi          #0x63b087f0
+63b087a8 movs         r0, #0
+63b087aa add.w        sb, r4, #0x1c
+63b087ae mov          r1, r0
+63b087b0 mov          r2, sb
+63b087b2 bl           #0x63d98abc
+63b087b6 mov          r0, sb
+63b087b8 bl           #0x63d98ac6
+63b087bc ldr          r2, [r6, #4]
+63b087be ldr          r3, [r4, #0x1c]
+63b087c0 ldrb         r2, [r2]
+63b087c2 strb         r2, [r3, #2]
+63b087c4 ldr          r3, [r4, #8]
+63b087c6 ldrb.w       r2, [r3, #0x2bb]
+63b087ca adds         r2, #1
+63b087cc strb.w       r2, [r3, #0x2bb]
+=== 63b9aac4-63b9aaf2
+63b9aac4 ldr          r3, [r5]
+63b9aac6 ldr.w        r2, [r3, #0x294]
+63b9aaca str.w        r2, [r4, #0x418]
+63b9aace ldr          r2, [pc, #0x1e4]
+63b9aad0 ldr          r2, [r6, r2]
+63b9aad2 ldrb         r2, [r2]
+63b9aad4 cbz          r2, #0x63b9aadc
+63b9aad6 subs         r2, #1
+63b9aad8 str.w        r2, [r4, #0x418]
+63b9aadc ldrb.w       r3, [r3, #0x830]
+63b9aae0 strb.w       r3, [r4, #0xb49]
+63b9aae4 ldr          r3, [pc, #0x1d0]
+63b9aae6 ldr          r3, [r6, r3]
+63b9aae8 ldrb         r3, [r3]
+63b9aaea cbz          r3, #0x63b9aaf2
+63b9aaec subs         r3, #1
+63b9aaee strb.w       r3, [r4, #0xb49]
+Candidate per-frame block 6433dc40 != SET_CAP_AE_SMOOTHING block 645ff774; linkage UNPROVEN
