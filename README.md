@@ -16,13 +16,14 @@ Sony ILCE-7M3 4.03 / 4.04 astrophotography firmware research, with ILCE-7RM2 4.0
 | Minimal RAW / true RAW | 未实现 |
 | 延时测光 | M1：命令映射及原厂空闲状态探针 PASS，待实拍曝光序列 |
 | 天文红屏 | Mode 1（LCD 全屏红、EVF 原色）D17/D18 实机验证；Mode 2（LCD UI 红、取景及照片原色、EVF 原色）U15/U16/U17/U20 功能验收 PASS，U20 原色恢复 STOCK_PAIR_OK；25% 低档淘汰。长期驻留、唤醒、菜单集成仍待验收。详见 [显示研究](research/a7m3-403/astro_display/README.md) 和 [U20 验收](docs/A7M3_403_MODE2_ACCEPTANCE.md) |
-| 机内扩展菜单 | E2 四状态只读 PASS，已验证六分类根节点及属性描述符；下一步原创 Astro Mode 菜单原型，未修改菜单 |
+| 机内扩展菜单 | E8 七对原厂 icon/bar 与六分类根实机匹配；E9/E10 原创设置与树事务模型主机测试、ARM 构建通过；七个原厂 manager 接口已核对；E10B 独立 loader 实机通过；E11B 原厂节点七分类构造/切换/销毁三轮实机通过；E12 自有测试子进程调用实机通过；E13 实机原生回调/自动恢复通过；E14 第七图标预览实机通过（非可导航分类）；E15 私有三级导航 8/8 轮、六分类覆盖、回调恢复实机 PASS；E23B 两档 UI 红色及原厂恢复通过；E24B B 门菜单两次干跑提交和恢复通过，实际 R4 接入未完成；真实第七分类仍未发布 |
 | 定时长曝光 | 待研究，独立任务 |
 
 **不是可安装的补丁或可刷写固件。** 不要向相机写入 R0 清单中的数据。实机映射、长曝降噪回退与 RTOS 同步均未验证。原厂基线采集可以先进行。
 
 ## 使用入口
 
+- [E10 独立加载器 ABI 单轮验证（Windows）](docs/A7M3_403_E10_LOADER_TEST.md)
 - [Mode 2 功能验收结论（U20）](docs/A7M3_403_MODE2_ACCEPTANCE.md)
 - [E2 + U20 实机验证手册](docs/A7M3_403_E2_U20_COMBINED_TEST.md)
 
@@ -69,7 +70,7 @@ Sony ILCE-7M3 4.03 / 4.04 astrophotography firmware research, with ILCE-7RM2 4.0
 
 1. [U16 快速组合验收](docs/A7M3_403_U16_FAST_UI_TEST.md)：Mode 2 功能验证通过，真实已有照片的回放由 U20 补齐；检测至写入后采样约 1.3–1.6s。
 2. [U17 亮度调节](docs/A7M3_403_U17_UI_BRIGHTNESS_TEST.md)：Mode 2 三档生效，25% 因字体过暗剔除；[D18 全屏红高档验证](docs/A7M3_403_D18_LCD_BRIGHTNESS_TEST.md) LCD 寄存器验证通过，EVF 工作矩阵原厂，硬件读取因配置 idx6 守卫跳过；用户确认恢复。必要时另研究 LCD 背光，EVF 保持原色。
-3. [机内扩展菜单 E1](research/a7m3-403/extension_menu/README.md)：E1 四状态数据已定位活跃六分类根候选；[E2+U20 合并测试](docs/A7M3_403_E2_U20_COMBINED_TEST.md) 实机 PASS；U20 原色恢复通过，E2 完整采集。整合天文显示和 14bit B 门。
+3. [机内扩展菜单 E1](research/a7m3-403/extension_menu/README.md)：E1 四状态数据已定位活跃六分类根候选；[E2+U20 合并测试](docs/A7M3_403_E2_U20_COMBINED_TEST.md) 实机 PASS；U20 原色恢复通过，E2 完整采集。[E3 一次只读控件验证](docs/A7M3_403_E3_WIDGET_TEST.md) 实机采集结束，主堆零匹配；原厂预留第七组控件但坐标为零。[E4 注册表定位](docs/A7M3_403_E4_REGISTRY_TEST.md) 实机采集完成，确认注册表，但 wrapper 指向拍摄视图；[E5 定向控件查找](docs/A7M3_403_E5_WIDGET_LOOKUP.md) 已确认真实菜单 Layout/Converter；[E6 子布局查找](docs/A7M3_403_E6_NESTED_WIDGET_TEST.md) 已命中 LayoutMaster；[E7 定位](docs/A7M3_403_E7_NESTED_WIDGET_TEST.md) 已匹配实际 PAS_MenuListTab、count=6、root=E2 活跃根，E8 已补齐全部七对控件。E9/E10 原创状态及树事务核心、ARM 交叉编译、原厂 manager 七个接口核查通过；E10 独立 loader 实机发生 PLT 异常，旧测试停止；[E10B](docs/A7M3_403_E10B_LOADER_TEST.md) 三轮实机通过。[E11 原厂节点隔离验证](docs/A7M3_403_E11_NATIVE_TREE_TEST.md) 在原厂初始化 Backup_Read 保护条件主动退出；[E11B 修订](docs/A7M3_403_E11B_NATIVE_TREE_TEST.md) 三轮实机通过；[E12 受控子进程调用](docs/A7M3_403_E12_CHILD_LOADER_TEST.md) 实机通过；[E13 原生回调](docs/A7M3_403_E13_CALLBACK_TEST.md) 实机通过；[E14 第七图标视觉预览](docs/A7M3_403_E14_PREVIEW_TEST.md) 实机通过，未增加可导航分类。[E15 私有三级导航](docs/A7M3_403_E15_NAVIGATION_TEST.md) 实机 8/8 轮通过，六分类覆盖，已恢复原厂回调；设置行属性采集未完成。[E16 所有权只读预检](docs/A7M3_403_E16_OWNER_PROBE.md) 实机通过，唯一对象及六行属性已采集。[E17 生命周期合并验证](docs/A7M3_403_E17_LIFECYCLE.md) 实机通过，确认退出菜单后对象消失、重新进入创建新对象；原厂退出时会保存类别编号，须隔离第七分类状态。[E18 原生文字预览](docs/A7M3_403_E18_TEXT_PREVIEW.md) 实机文字渲染成功；离页后保护停止，原厂 slot 已恢复，但逐项恢复未验证。独立导航模型主机验证通过，尚未绑定实机。[E19 输入采集](docs/A7M3_403_E19_INPUT_TRACE.md) 实机 96/54 事件、零溢出、原厂槽恢复。[E20 私有可操作菜单](docs/A7M3_403_E20_PRIVATE_MENU.md) 实机入/退各3次、渲染11次、上下8次、两槽及标题恢复，确认候选未命中。[E21 右键值切换与第七星标](docs/A7M3_403_E21_PRIVATE_VALUES.md) 实机 PASS（三独立值、六文本及星标恢复、两槽恢复、零错误）；[E22 显示后端组合](docs/A7M3_403_E22_DISPLAY_INTEGRATION.md) 将 D17/D18 实机验证源矩阵接入独立菜单请求，E22 实机两档及两次关闭功能通过（最后两槽恢复日志缺失）；[E23 Mode2 菜单控制](docs/A7M3_403_E23_UI_MENU.md) MED/HIGH 本地色值更新通过，85秒无法再入菜单且最后关闭未确认；[E23B 诊断与恢复](docs/A7M3_403_E23B_REENTRY_TEST.md) 实机 PASS，两档/面板/主动OFF/原厂槽均恢复；[E24 B门菜单提交及快门退出干跑](docs/A7M3_403_E24_BULB_MENU_DRY.md) 实机取消草稿/前后签名及两槽恢复通过，提交次数0；[E24B 简化 B 门干跑](docs/A7M3_403_E24B_BULB_DRY.md) 实机 PASS，两次提交与恢复、零错误，前后 R1 原厂签名一致；实际 R4 菜单接入未完成；[拍摄空闲守卫静态定位](research/a7m3-403/extension_menu/BULB_IDLE_GATE.md)。
 4. 延时测光 BUG：复现、定位、修复。
 5. RAW 空间滤波：暂缓，等待上游 Issue #21 新证据。
 
@@ -86,6 +87,7 @@ python3 tools/verify_candidate.py local/firmware/a7m3-404/av-cam.bin local/a7r3-
 ## 上游参考
 
 - [A7R3 RAM Extension Menu](https://github.com/Kevin2651486613/a7r3-ram-extension-menu)，参考提交 `1709ae76035cebea768e862f8745dee37fcf5da5`。
+- [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE)：感谢 ma1co 及贡献者提供相机研究与 service shell 工具基础。
 - [Issue #21 — RAW spatial filtering](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/issues/21)。
 
-第三方项目保持其原有许可证；本仓库没有复制其源码树或二进制。原厂固件、完整 Flash/Dump、序列号、校准数据以及拍摄原始文件保持在本地。历史日志保留当时的结论，后续进展以当前状态及 R0 手册为准。
+感谢上述上游及社区贡献者的公开研究与讨论。第三方项目保持其原有许可证；本仓库没有复制其源码树或二进制。原厂固件、完整 Flash/Dump、序列号、校准数据以及拍摄原始文件保持在本地。历史日志保留当时的结论，后续进展以当前状态及 R0 手册为准。

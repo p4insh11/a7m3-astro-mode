@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+out="${1:?absolute output directory}"
+libs="${2:?absolute rootfs lib directory}"
+mkdir -p "$out"
+clang="${ARM_CLANG:-/opt/homebrew/opt/llvm/bin/clang}"
+ld="${ARM_LD:-/opt/homebrew/opt/lld/bin/ld.lld}"
+flags="--target=arm-linux-gnueabi -march=armv7-a -mfloat-abi=soft -ffreestanding -fno-builtin -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables -Os -Wall -Wextra -Werror"
+"$clang" $flags -mthumb -fPIC -c ../e9_menu_core/menu_core.c -o "$out/menu_core.o"
+"$clang" $flags -mthumb -fPIC -c tree_model.c -o "$out/tree_model.o"
+"$ld" -shared -Bsymbolic-functions --hash-style=sysv -z now -z noexecstack --no-undefined -z max-page-size=32768 -o "$out/e10b_model.so" "$out/menu_core.o" "$out/tree_model.o"
+"$clang" $flags -mthumb -fno-pic -fno-pie -c loader_check.c -o "$out/loader_check.o"
+"$clang" $flags -marm -c start.S -o "$out/start.o"
+"$ld" -m armelf_linux_eabi --hash-style=sysv -z noexecstack -z now -z max-page-size=32768 --dynamic-linker /lib/ld-linux.so.3 -e _start --no-undefined --allow-shlib-undefined -o "$out/e10b_loader.elf" "$out/start.o" "$out/loader_check.o" "$libs/libdl-2.11.2.so" "$libs/libc-2.11.2.so"
