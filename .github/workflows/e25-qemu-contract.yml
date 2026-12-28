@@ -1,0 +1,36 @@
+name: E25 standalone ARM contract build
+on:
+  push:
+    branches: [e25-qemu-contract-v01]
+    paths:
+      - ".github/workflows/e25-qemu-contract.yml"
+      - "tools/e25_qemu_contract/e25.c"
+      - "tools/e25_qemu_contract/Makefile"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross compilers and user-mode emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabi gcc-arm-linux-gnueabihf qemu-user
+      - name: Build and verify independent contract executables
+        run: |
+          mkdir -p dist
+          arm-linux-gnueabi-gcc -march=armv7-a -mfloat-abi=soft -std=c99 -O2 -Wall -Wextra -Werror -static tools/e25_qemu_contract/e25.c -o dist/e25-contract-armel.elf
+          arm-linux-gnueabihf-gcc -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard -std=c99 -O2 -Wall -Wextra -Werror -static tools/e25_qemu_contract/e25.c -o dist/e25-contract-armhf.elf
+          for f in dist/*.elf; do
+            file "$f"
+            readelf -h "$f"
+            qemu-arm "$f" --selftest > "$f.log"
+            cat "$f.log"
+          done
+          (cd dist && sha256sum *.elf > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e25-standalone-arm-contract
+          path: dist/
