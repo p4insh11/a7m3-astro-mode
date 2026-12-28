@@ -39,6 +39,10 @@ Sony α7 III (ILCE-7M3) astrophotography research.
 
 ## 研究资料
 
+[开发路线](docs/A7M3_403_V1_ROADMAP.md) · [E25 菜单验收范围](docs/A7M3_403_E25_LIFECYCLE_ACCEPTANCE.md) · [图标预览](assets/astro_icon/astro-icon-preview.png)
+
+E25 目前只有电脑端模型，尚无实机测试包。波轮是否触发误退出、半按快门后设置是否保留，仍待实机确认。
+
 - [全部实验与验收文档](docs/)
 - [研究记录与数据分析](research/)
 - [测试记录](tests/)
