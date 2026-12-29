@@ -1,6 +1,6 @@
 # R4 写入前风险审查（2026-12-25）
 R2 96-byte stock MATCH，R3 Linux stop_machine + on_each_cpu mask=f 实机 PASS。USB 交接 RAM 保持 PASS 在先前会话确认。尚未证实独立 RTOS 参与 Linux stop_machine，也未证实目标 RTOS I-cache 与 Linux cache flush 一致。
-六半字候选与 R3 上游技术同源，4.03/4.04 影像 RTOS 完全一致，但 4.03 的实际 ADC 与 LENR 回退未验证。
+六半字候选与 R3 上游技术同源，4.03 的实际 ADC 与 LENR 回退仍未验证。
 
 ## 中间指令状态
 0x6391c2ea 的 32-bit Thumb-2 指令从 f894 37f6 (ldrb.w r3,[r4,#0x7f6]) 到 f8d4 31b8 (ldr.w r3,[r4,#0x1b8])。

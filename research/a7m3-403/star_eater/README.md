@@ -4,7 +4,7 @@
 **Latest: [S3 experimental DFENR verification — runtime PASS, RAW clipping remains](S3_DFENR_EXPERIMENT.md)**; [S2 findings](S2_FINDINGS.md) — power-save paths ruled out, native DFENR override identified, read-only runtime gate prepared. Previous: [S1 findings](S1_FINDINGS.md).
 
 ## Evidence / scope
-- Input: user-dumped 4.03 av-cam.bin (18,449,784 bytes), SHA256 e1b0f84e8323005a34b43de6dd0083fca712d2c654f0d9716512e0a54631bbe7, identical to the extracted 4.04 component. Linked image base 0x635c6000. Addresses here describe this image; do not treat them as physical write addresses.
+- Input: user-dumped 4.03 av-cam.bin (18,449,784 bytes), SHA256 e1b0f84e8323005a34b43de6dd0083fca712d2c654f0d9716512e0a54631bbe7. Linked image base 0x635c6000. Addresses here describe this image; do not treat them as physical write addresses.
 - Stock baseline: 8 dark frames per group, 3.2s and 4s both uncompressed 14-bit and 1-DN steps. 25,165,824 ROI samples per group, > local 8 same-phase neighbors maximum + 4 DN: 22,936 vs 57 (~402x, 99.75% reduction). See ../baseline/README.md for methodology and temperature/MakerNotes caveats. Strong evidence for exposure-dependent suppression, not a causal identification of the code stage.
 - R4 BULB14 remains independent. Do not combine changing bit depth with the filtering experiment.
 - Upstream issue 21 reports a reversible proof of concept for A7R3 3.10; no released implementation identified in the issue/local reference checkout as of this review. No offsets transplanted.

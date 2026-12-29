@@ -5,7 +5,7 @@
 ILCE-7M3 built-in interval capture exists since 3.00; Sony documents AE tracking sensitivity and other interval options: https://helpguide.sony.net/ilc/1720/v1/zh-cn/contents/TP0002340483.html . A low tracking setting intentionally reacts slowly. This is not evidence of a firmware defect.
 
 ## Firmware observations
-Input live-dumped 4.03 `/usr/lib/libObj.so`, SHA256 14280d24a3fef4e2c629dc15cd87d732e28cdcec4759c1fd195f14a10653f40e, ARM ELF32 stripped, .text 0x107a10..0xd2e5d8. 4.04 libObj SHA256 1117453a969c9dedeb9bf6b006514fd9c2644a79085590a797189df109d64d23 differs; do not reuse these offsets on 4.04. All offsets below ELF-relative, not live addresses.
+Input live-dumped 4.03 `/usr/lib/libObj.so`, SHA256 14280d24a3fef4e2c629dc15cd87d732e28cdcec4759c1fd195f14a10653f40e, ARM ELF32 stripped, .text 0x107a10..0xd2e5d8. All offsets below ELF-relative, not live addresses.
 - UI layer viewUnified7.so: cmnViewSettingNodeRootIntervalAETracking; viewUnified2/3.so contains interval model wrapper. Camera object contains native interval AE LOCK/TRACKING enum names and distinct SET/ACT parameters.
 - `trace_interval.py` maps confirmed PIC cross-references, see `interval_trace.txt`.
 - At 0x70b978..0x70ba20, the model reads/validates parameter 0x030a then converts it and prepares another message. Error string at 0x70b9c2 and 0x70b9f4: aeTrackingSensibility. Exact enum mapping not decoded.

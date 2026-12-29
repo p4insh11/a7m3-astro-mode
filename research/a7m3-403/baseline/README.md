@@ -23,7 +23,7 @@ At 3.2 s vs 4 s, the count of pixels more than 4 DN above their local same-phase
 ## Next
 
 1. Preserve these originals locally as stock controls; no upload of camera files.
-2. Obtain 4.03 firmware read-only; compare target capture-mode code and full signature with 4.04 0x6391c292, not blindly applying its offsets.
+2. Validate findings against the 4.03 stock baseline; do not infer runtime compatibility from static analysis.
 3. Confirm runtime mapping, LENR fallback and RTOS synchronization before any RAM patch.
 4. Capture matched 30 s vs 30 s BULB after safe candidate activation and after reboot, with unchanged settings/temp; repeat at ISO 800 and add appropriately exposed flats. Separate spatial filter experiment from bit-depth experiment.
 

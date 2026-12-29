@@ -48,8 +48,8 @@ def apply_block(block, enable):
         struct.pack_into("<H",result,off,replacement)
     return bytes(result)
 
-def verify(image, r3, firmware="4.04"):
-    need(firmware in ("4.03", "4.04"), "Unsupported provenance label")
+def verify(image, r3, firmware="4.03"):
+    need(firmware in ("4.03",), "Unsupported provenance label")
     need(len(image)==EXPECTED_SIZE, "Wrong RTOS image length")
     need(digest(image)==STOCK_SHA, "Wrong RTOS SHA256; no override")
     orig, ref_patch = r3
@@ -88,7 +88,7 @@ def verify(image, r3, firmware="4.04"):
             "static_round_trip":"PASS","runtime_preflight":"NOT_RUN",
             "adc_raw_validation":"NOT_RUN"}
 
-def selftest(image, r3, firmware="4.04"):
+def selftest(image, r3, firmware="4.03"):
     manifest=verify(image,r3,firmware)
     wrong=bytearray(image);wrong[OFF]^=1
     try: verify(wrong,r3)
@@ -107,7 +107,7 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("av_cam",type=Path)
     ap.add_argument("r3_header",type=Path)
-    ap.add_argument("--firmware", choices=("4.03", "4.04"), default="4.04",
+    ap.add_argument("--firmware", choices=("4.03",), default="4.03",
                     help="Provenance label from camera/update metadata; identical RTOS hash for both versions")
     ap.add_argument("--json",type=Path,help="Create a new audit report (never overwrite)")
     args=ap.parse_args()
