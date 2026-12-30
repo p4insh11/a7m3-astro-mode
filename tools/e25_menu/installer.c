@@ -20,6 +20,7 @@ extern long ptrace(int,...);
 extern void _exit(int) __attribute__((noreturn));
 extern void (*signal(int,void(*)(int)))(int);
 extern unsigned char e25_blob_start[],e25_blob_end[],e25_blob_params[],e25_render_start[],e25_close_start[];
+extern unsigned char e25_blob_params_end[];
 extern unsigned char e25_mgr_get_entry[],e25_mgr_disable_entry[],e25_mgr_valdisable_entry[],e25_mgr_set_entry[],e25_mgr_exec_entry[];
 extern unsigned char e25_icon_code_start[],e25_icon_code_end[],e25_icon_helper[];
 extern unsigned char e25_icon_tex_start[],e25_icon_tex_end[];
@@ -74,7 +75,7 @@ _Static_assert(PAGE==E25_PAGE,"page size mismatch");
 _Static_assert(E25_ICON_CODE_PAGE==3u&&E25_ICON_TEX_PAGE==E25_ICON_CODE_PAGE+1u,
                "icon pages must follow the native data page");
 _Static_assert(E25_ICON_TEX_PAGE+E25_ICON_TEX_PAGES==E25_ICON_TOTAL_PAGES&&
-               E25_ICON_TEX_FRAMES*E25_ICON_TEX_BYTES<=E25_ICON_TEX_PAGES*PAGE,
+               E25_ICON_TEX_TOTAL_BYTES<=E25_ICON_TEX_PAGES*PAGE,
                "icon textures exceed their mapped pages");
 _Static_assert(__builtin_offsetof(struct e25_native,icon_img)%8==0,"icon image alignment");
 static const unsigned char render_sig[]={0x00,0xf5,0xc0,0x33,0x03,0xf5,0xd4,0x73,0xb0,0xb5,0x04,0x46,0x1a,0x78,0x00,0xaf,0x1a,0xb1,0x00,0x22,0x1a,0x70,0xff,0xf7};
@@ -477,23 +478,28 @@ static int install(void){
     if(!word(slot,&x)||x!=stock){note("E25_STOP_SLOT_NOT_STOCK");return 0;}
     if(!word(vu+RSLOT,&x)||x!=vu+RSTOCK){note("E25_STOP_RENDER_SLOT");return 0;}
     if(!word(vu+CSLOT,&x)||x!=vu+CSTOCK){note("E25_STOP_CLOSE_SLOT");return 0;}
+    unsigned n=(unsigned)(e25_blob_end-e25_blob_start);
+    unsigned off=(unsigned)(e25_blob_params-e25_blob_start);
+    if(!n||n>PAGE||(off&3u)||off>n||n-off<sizeof(struct e25_params)||
+       (unsigned)(e25_blob_params_end-e25_blob_params)!=sizeof(struct e25_params)){
+        note("E25_STOP_BLOB_PAYLOAD");return 0;
+    }
+    unsigned ic=(unsigned)(e25_icon_code_end-e25_icon_code_start);
+    unsigned it=(unsigned)(e25_icon_tex_end-e25_icon_tex_start);
+    unsigned icon_off=(unsigned)(e25_icon_helper-e25_icon_code_start);
+    if(!ic||ic>PAGE||it!=E25_ICON_TEX_TOTAL_BYTES||
+       !(icon_off&1u)||(icon_off&~1u)>=ic){
+        note("E25_STOP_ICON_PAYLOAD");return 0;
+    }
     if(!remote_sys(192,args,&mem)||mem<0x10000||mem>0x70000000||mem%PAGE){note("E25_STOP_MMAP");return 0;}
     hex("E25_ANON_MAPPING",mem);
-    unsigned n=(unsigned)(e25_blob_end-e25_blob_start),off=(unsigned)(e25_blob_params-e25_blob_start);
-    if(n>PAGE||off+sizeof(struct e25_params)>n)return 0;
     for(unsigned i=0;i<n;i++)buf[i]=e25_blob_start[i];
     u32 rh=hook_addr(e25_render_start);
     struct e25_params params={slot,stock,vu+VPTR,vu+ROOT,mem+PAGE,mem,obj,cc,vu,vu+RSTOCK,vu+RSLOT,rh,vu+CSTOCK,0};
     for(unsigned i=0;i<sizeof(params);i++)buf[off+i]=((unsigned char*)&params)[i];
     if(!wr(mem,buf,n)||!rd(mem,buf+PAGE,n)||!same(buf,buf+PAGE,n))return 0;
-    unsigned ic=(unsigned)(e25_icon_code_end-e25_icon_code_start);
-    unsigned it=(unsigned)(e25_icon_tex_end-e25_icon_tex_start);
     u32 icon_page=mem+E25_ICON_CODE_PAGE*PAGE;
-    u32 icon_fn=icon_page+(u32)(e25_icon_helper-e25_icon_code_start);
-    if(!ic||ic>PAGE||it!=E25_ICON_TEX_BYTES||
-       !(icon_fn&1u)||icon_fn<icon_page||(icon_fn&~1u)>=icon_page+ic){
-        note("E25_STOP_ICON_PAYLOAD");return 0;
-    }
+    u32 icon_fn=icon_page+icon_off;
     if(!copy_verify(icon_page,e25_icon_code_start,ic)){note("E25_STOP_ICON_CODE");return 0;}
     if(!copy_verify(mem+E25_ICON_TEX_PAGE*PAGE,e25_icon_tex_start,it)){note("E25_STOP_ICON_TEXTURE");return 0;}
     args[0]=mem;args[1]=mem+n;args[2]=0;args[3]=args[4]=args[5]=0;

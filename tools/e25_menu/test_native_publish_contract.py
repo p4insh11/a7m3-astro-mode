@@ -3,6 +3,8 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 import importlib.util
+import os
+import subprocess
 import struct
 import unittest
 
@@ -443,6 +445,36 @@ class AdaptiveRootContract(unittest.TestCase):
         self.assertLess(close.index("restore_root_stock(p,nv)"), close.index("E25_NF_CLEANED"))
         installer = Path(__file__).with_name("installer.c").read_text()
         self.assertIn("!(errors&E25_ERR_OWNER_CHANGED)", installer)
+
+
+class LinkedPayloadContract(unittest.TestCase):
+    def test_linked_payload_matches_installer_bounds(self):
+        tools = Path(__file__).resolve().parent
+        elf = Path(os.environ.get("E25_TEST_ELF", tools.parents[1] / "tests/e25_menu/e25_preview.elf"))
+        readelf = os.environ.get("ARM_READELF", "/opt/homebrew/opt/llvm/bin/llvm-readelf")
+        rows = subprocess.check_output([readelf, "-sW", elf], text=True).splitlines()
+        symbols = {row.split()[-1]: int(row.split()[1], 16)
+                   for row in rows if row.split() and row.split()[-1].startswith("e25_")}
+        blob = symbols["e25_blob_start"]
+        end = symbols["e25_blob_end"]
+        params = symbols["e25_blob_params"]
+        params_end = symbols["e25_blob_params_end"]
+        self.assertTrue(0 < end - blob <= 4096)
+        self.assertTrue(blob <= params < params_end <= end)
+        self.assertEqual((params - blob) % 4, 0)
+        self.assertEqual(params_end - params, 56)
+        code = symbols["e25_icon_code_start"]
+        code_size = symbols["e25_icon_code_end"] - code
+        self.assertTrue(0 < code_size <= 4096)
+        helper = symbols["e25_icon_helper"] - code
+        self.assertEqual(helper & 1, 1)
+        self.assertTrue(0 <= (helper & ~1) < code_size)
+        texture = symbols["e25_icon_tex_end"] - symbols["e25_icon_tex_start"]
+        self.assertEqual(texture, 2 * ICON_FRAME_BYTES)
+        self.assertLessEqual(texture, 7 * 4096)
+        source = (tools / "installer.c").read_text()
+        self.assertIn("it!=E25_ICON_TEX_TOTAL_BYTES", source)
+        self.assertNotIn("it!=E25_ICON_TEX_BYTES", source)
 
 
 if __name__ == "__main__":

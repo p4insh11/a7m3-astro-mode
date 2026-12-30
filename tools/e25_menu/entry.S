@@ -57,6 +57,8 @@ MGR_WRAP e25_mgr_exec_entry,e25_mgr_exec
 .balign 4
 e25_blob_params:
     .space 56
+.global e25_blob_params_end
+e25_blob_params_end:
 .global e25_text
 .hidden e25_text
 .type e25_text,%function

@@ -6,13 +6,13 @@
 当前产物为**原生第七分类两项目菜单 + 原创望远镜/四角星图标原型**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`e729d79a5baf7214ba9383c5689d9e8cd53e5685630451f8bcb20ac6834f9a92`
-- blob：4044 B（上限 4096 B，余 52 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 139816 B。
+- SHA256：`d9979eb03ad9d0bdb9d3b201597a65487e35ef83e5ca261c90c1c1bbd8f4da4b`
+- blob：4044 B（上限 4096 B，余 52 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 139964 B。
 - 图标载荷：ELF 内 `.text.e25icon` 辅助代码 760 B + `.rodata.e25icon` 两帧 96×66 RGBA4444 纹理 25344 B，不新增 `/tmp_network` 外部文件。
 - 运行 RAM：11 页匿名映射共 45056 B：页 0 blob RX；页 1 marker RW（3880 B）；页 2 原厂树/属性/manager 替身数据 RW（`struct e25_native` 1288 B）；页 3 图标辅助代码 RX；页 4–10 纹理数据 RW。blob 仍复用现有 ptrace/mmap 注入外壳与构建链；菜单清理会释放两帧动态 ImageData，但匿名映射沿用旧版不 unmap 行为。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
-- 主机回归：C 13 组（既有回归 12 组和根头/恢复门控用例 1 组）通过；Python 58 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现契约 19）通过。本轮未连接相机、未执行设备操作。
+- 主机回归：C 13 组（既有回归 12 组和根头/恢复门控用例 1 组）通过；Python 59 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 20）通过。本轮未连接相机、未执行设备操作。
 
 ### 本版菜单与行为
 
@@ -54,7 +54,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `e729d79a5baf7214ba9383c5689d9e8cd53e5685630451f8bcb20ac6834f9a92`。哈希不符不上传。
+3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `d9979eb03ad9d0bdb9d3b201597a65487e35ef83e5ca261c90c1c1bbd8f4da4b`。哈希不符不上传。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```
