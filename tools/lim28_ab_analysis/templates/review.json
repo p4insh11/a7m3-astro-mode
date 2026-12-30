@@ -1,0 +1,100 @@
+{
+  "min_pairs": 8,
+  "min_centers": null,
+  "min_stock_equal": null,
+  "min_b_change": null,
+  "max_restore_difference": null,
+  "max_temperature_difference": null,
+  "exposures": {
+    "4": {
+      "same_frame_probe": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "restoration": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "raw_precision": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "calibration": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "spatial_review": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "registered_stars": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "capture_controls": {
+        "status": "unconfirmed",
+        "ref": ""
+      }
+    },
+    "3.2": {
+      "same_frame_probe": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "restoration": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "raw_precision": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "calibration": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "spatial_review": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "registered_stars": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "capture_controls": {
+        "status": "unconfirmed",
+        "ref": ""
+      }
+    },
+    "30": {
+      "same_frame_probe": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "restoration": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "raw_precision": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "calibration": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "spatial_review": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "registered_stars": {
+        "status": "unconfirmed",
+        "ref": ""
+      },
+      "capture_controls": {
+        "status": "unconfirmed",
+        "ref": ""
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+# Template rendered by stage.py and streamed to an existing authorized shell.
+# This subshell keeps a pinned cwd. Every camera-side creation is relative.
+(
+set -eu
+PATH=/bin:/usr/bin:/sbin:/usr/sbin
+export PATH
+umask 077
+stop() { printf 'M3_STAGE_STOP %s\n' "$1" >&2; exit 2; }
+
+for tool in stat df mkdir chmod id awk sha256sum base64 timeout sleep; do
+    command -v "$tool" >/dev/null 2>&1 || stop "missing_$tool"
+done
+[ "$(printf '%s' YQ== | base64 -d)" = a ] || stop "base64_incompatible"
+timeout -s KILL 2 /bin/sh -c ':' || stop "timeout_incompatible"
+
+cd -P /tmp_network || stop "staging_missing"
+[ "$(pwd -P)" = /tmp_network ] || stop "staging_alias"
+owner=$(id -u) || stop "staging_owner"
+[ "$(stat -f -c %t .)" = 1021994 ] || stop "staging_not_tmpfs"
+device=$(stat -c %d .) || stop "staging_device"
+staging_inode=$(stat -c %d:%i .) || stop "staging_identity"
+available=$(df -Pk . | awk 'NR == 2 { print $4 }') || stop "staging_capacity"
+case "$available" in ''|*[!0-9]*) stop "staging_capacity";; esac
+[ "$available" -ge 96 ] || stop "staging_capacity"
+
+name=m3ro.$$-@@TAG@@.d
+mkdir -m 700 "$name" || stop "staging_create"
+cd -P "./$name" || stop "staging_enter"
+validate() {
+    [ "$(stat -f -c %t .)" = 1021994 ] &&
+    [ "$(stat -c %d .)" = "$device" ] &&
+    [ "$(stat -c %d:%i /tmp_network)" = "$staging_inode" ] &&
+    [ "$(stat -c %a .)" = 700 ] &&
+    [ "$(stat -c %u .)" = "$owner" ]
+}
+validate || stop "staging_changed"
+set -C
+printf '%s' '@@PAYLOAD@@' | base64 -d >m3_ro_probe.elf || stop "staging_decode"
+actual=$(sha256sum m3_ro_probe.elf) || stop "staging_hash"
+[ "${actual%% *}" = '@@HASH@@' ] || stop "staging_hash"
+chmod 500 m3_ro_probe.elf || stop "staging_permissions"
+validate || stop "log_directory_changed"
+printf 'M3_STAGE_PATH /tmp_network/%s\n' "$name"
+# GNU/BusyBox timeout is a process separate from the probe. Keep its exit
+# status on the trusted control channel and the probe's stdout in pinned cwd.
+status=0
+timeout -s KILL 158 ./m3_ro_probe.elf >m3ro.log || status=$?
+printf 'M3_STAGE_EXIT %s\n' "$status"
+exit "$status"
+)
