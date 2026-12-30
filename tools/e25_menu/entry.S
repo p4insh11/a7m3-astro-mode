@@ -13,11 +13,25 @@ e25_blob_start:
     ldr pc,e25_blob_params+4
 .balign 4
 e25_close_start:
+    push {r4-r6,lr}
+    adr r4,e25_blob_params
+    ldr r5,[r4,#52]
+    mov r6,#1
+    str r6,[r5]
+    dmb ish
     push {r0-r3,r12,lr}
-    adr r1,e25_blob_params
+    mov r1,r4
     bl e25_close_pre
     pop {r0-r3,r12,lr}
-    ldr pc,e25_blob_params+48
+    mov r6,#2
+    str r6,[r5]
+    dmb ish
+    ldr r12,[r4,#48]
+    blx r12
+    mov r6,#3
+    dmb ish
+    str r6,[r5]
+    pop {r4-r6,pc}
 .balign 4
 e25_render_start:
     push {r4-r8,lr}

@@ -3,20 +3,20 @@
 
 ## 当前验收进度
 
-只读发现和原厂星标短测已通过。实机日志为 `tests/e25_menu/e25s_stock_star_pass_2026-12-30.log`，4078 B。星标从首次打开 MENU 起持续可见，退出正常。日志以 `E25_SMOKE_STOCK_RESTORED` 结束，星标渲染 8 次、恢复 1 次，根、manager 和槽恢复均为 1，运行、图标及后端错误均为 0。短测未进入 ASTRO 页，因此 `E25_RESTORE_MASK=00000020` 只包含星标恢复位。下一轮执行阶段 A。
+只读发现和原厂星标短测已通过。实机日志为 `tests/e25_menu/e25s_stock_star_pass_2026-12-30.log`，4078 B。星标从首次打开 MENU 起持续可见，退出正常。日志以 `E25_SMOKE_STOCK_RESTORED` 结束，星标渲染 8 次、恢复 1 次，根、manager 和槽恢复均为 1，运行、图标及后端错误均为 0。短测未进入 ASTRO 页，因此 `E25_RESTORE_MASK=00000020` 只包含星标恢复位。随后阶段 A 能进入 ASTRO 和上下导航，但直接从 ASTRO 按 MENU 冻结。阶段 B/C 暂停，下一轮先做一次关闭诊断。
 
 ## 当前版本
 
 当前产物为**原生第七分类两项目菜单 + 原厂第七槽星标**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382`
-- blob：3620 B（上限 4096 B，余 476 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 114456 B。
+- SHA256：`26ff8c2ed15e98dcba078b5056da907c34f5b9c37ecb725d9e036dbc715c1c3d`
+- blob：3680 B（上限 4096 B，余 416 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 114872 B。
 - 辅助代码 856 B，使用原厂图标资源。
 - 匿名映射 4 页共 16384 B，分别承载主 blob、marker、原厂树替身和辅助代码。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
-- 主机回归：C 12 组（含原厂图标资源与根头/恢复门控）通过；Python 61 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 22）通过。本轮未连接相机、未执行设备操作。
+- 主机回归：C 12 组（含原厂图标资源与根头/恢复门控）通过；Python 62 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 23）通过。本轮未连接相机、未执行设备操作。
 
 ### 本版菜单与行为
 
@@ -58,7 +58,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382`。哈希不符不上传。
+3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `26ff8c2ed15e98dcba078b5056da907c34f5b9c37ecb725d9e036dbc715c1c3d`。哈希不符不上传。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```
@@ -77,6 +77,12 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 原厂根游标在取景与首次打开时是否落在 1–6，以及实测 depth 与扩展节点固定使用 2–5 是否兼容，均待实机验证。
 
 `E25_DISC_CHILD_CHANGED` 表示发布前六个现行子项或根身份核对失败。`E25_WIDGET_RESTORE_UNCONFIRMED` 表示控件或视图换代，旧控件的文字或图标状态无法确认恢复。通过身份检查的新 view 关闭也可触发受控清理，根、manager 和槽的恢复标记与旧控件未确认标记可同时出现。出现任一标记时停止菜单交互，保留日志，按前述停止规则处理。
+
+## 本轮关闭诊断
+
+待复审后只测一次。冷启动，核对文首哈希，不带参数运行；打开 MENU 进入 ASTRO，观察两行后直接按 MENU 一次，不移动行、不确认、不改值。关闭后停止交互并取回完整日志。若服务仍响应但菜单冻结，先取日志再按既有恢复流程操作。
+
+`E25_CLOSE_STAGE` 值 1 为关闭前置、2 为进入原厂关闭、3 为原厂关闭已返回。宿主轮询可能只看到最后一个值。若看到 `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`，表示本轮根、manager 和三个槽已核验恢复，但已关闭控件的标签和星标恢复仍未确认。此结果仅用于诊断，不能视为阶段 A 完整通过；未获得安全关闭边界时仍按停止规则处理。
 
 ## 分阶段全模式验收
 

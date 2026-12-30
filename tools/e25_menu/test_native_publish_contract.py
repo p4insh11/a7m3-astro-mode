@@ -289,7 +289,7 @@ class AdaptiveRootContract(unittest.TestCase):
         pre = preview[preview.index("int e25_render_pre("):]
         self.assertLess(pre.index("if(m->err&E25_ERR_OWNER_CHANGED)"), pre.index("nv->widget=(u32)w"))
         self.assertNotIn("nv->widget=0;nv->label_mask=0;nv->icon_saved=0", preview)
-        self.assertIn("nv->widget&&!replaced", preview)
+        self.assertIn("nv->widget&&!replaced&&!(nv->flags&E25_NF_DEFER_WIDGET)", preview)
         installer = Path(__file__).with_name("installer.c").read_text()
         self.assertIn('note("E25_WIDGET_RESTORE_UNCONFIRMED")', installer)
         self.assertIn("restore_fail=!!(mf.err&E25_ERR_OWNER_CHANGED)", installer)
@@ -306,8 +306,8 @@ class AdaptiveRootContract(unittest.TestCase):
         preview = Path(__file__).with_name("preview.c").read_text()
         close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
         self.assertLess(close.index("view_ok(self,p)"), close.index("if(current||replaced)"))
-        self.assertIn("if(nv->widget&&!replaced)", close)
-        self.assertIn("if(m->request||replaced)", close)
+        self.assertIn("if(nv->widget&&!replaced&&!(nv->flags&E25_NF_DEFER_WIDGET))", close)
+        self.assertIn("if((m->request||replaced)&&!(nv->flags&E25_NF_DEFER_WIDGET))", close)
         self.assertLess(close.index("restore_root_stock(p,nv)"), close.index("E25_NF_CLEANED"))
         installer = Path(__file__).with_name("installer.c").read_text()
         self.assertIn("!(errors&E25_ERR_OWNER_CHANGED)", installer)
@@ -396,6 +396,22 @@ class FreezeHardeningContract(unittest.TestCase):
         installer = (tools / "installer.c").read_text()
         self.assertIn('hex("E25_BACKEND_ERROR",smoke?0u:error)', installer)
         self.assertIn('note("E25_SMOKE_ICON_NOT_VERIFIED")', installer)
+
+
+    def test_dirty_astro_close_defers_widget_and_waits_for_stock_return(self):
+        tools = Path(__file__).parent
+        preview = (tools / "preview.c").read_text()
+        close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
+        self.assertIn("if(nv->label_mask)nv->flags|=E25_NF_DEFER_WIDGET", close)
+        self.assertNotIn("restore_text(", close)
+        self.assertIn("guard_apply(self,nv,1,astro)", close)
+        entry = (tools / "entry.S").read_text()
+        wrapper = entry[entry.index("e25_close_start:"):entry.index("e25_render_start:")]
+        self.assertLess(wrapper.index("mov r6,#2"), wrapper.index("blx r12"))
+        self.assertLess(wrapper.index("blx r12"), wrapper.index("mov r6,#3"))
+        installer = (tools / "installer.c").read_text()
+        self.assertIn("close_stage==3u", installer)
+        self.assertIn('note("E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED");return 2;', installer)
 
 
 if __name__ == "__main__":

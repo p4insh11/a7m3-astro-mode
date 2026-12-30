@@ -64,6 +64,7 @@ _Static_assert(sizeof(struct e25_params)==56,"assembly parameter size");
 _Static_assert(__builtin_offsetof(struct e25_params,stock)==4,"event stock offset");
 _Static_assert(__builtin_offsetof(struct e25_params,renderstock)==36,"render stock offset");
 _Static_assert(__builtin_offsetof(struct e25_params,closestock)==48,"close stock offset");
+_Static_assert(__builtin_offsetof(struct e25_params,close_stage_addr)==52,"close stage offset");
 _Static_assert(__builtin_offsetof(struct e25_marker,request)==4,"request offset");
 _Static_assert(sizeof(struct e25_node)==40,"node size");
 _Static_assert(sizeof(struct e25_prop)==12,"prop size");
@@ -502,7 +503,7 @@ static int install(void){
     hex("E25_ANON_MAPPING",mem);
     for(unsigned i=0;i<n;i++)buf[i]=e25_blob_start[i];
     u32 rh=hook_addr(e25_render_start);
-    struct e25_params params={slot,stock,vu+VPTR,vu+ROOT,mem+PAGE,mem,obj,cc,vu,vu+RSTOCK,vu+RSLOT,rh,vu+CSTOCK,0};
+    struct e25_params params={slot,stock,vu+VPTR,vu+ROOT,mem+PAGE,mem,obj,cc,vu,vu+RSTOCK,vu+RSLOT,rh,vu+CSTOCK,mem+PAGE+__builtin_offsetof(struct e25_marker,close_stage)};
     for(unsigned i=0;i<sizeof(params);i++)buf[off+i]=((unsigned char*)&params)[i];
     if(!wr(mem,buf,n)||!rd(mem,buf+PAGE,n)||!same(buf,buf+PAGE,n))return 0;
     u32 icon_page=mem+E25_ICON_CODE_PAGE*PAGE;
@@ -664,6 +665,7 @@ int main(int argc,char**argv){
     note("E25_ICON_STOCK_ONLY");
     u32 smoke_start=uptime_sec(),busy_since=0,busy_entry=0;
     int saw_callback=0;
+    u32 close_seen=0;
     u32 lastbeat=0,lastpub=0,lastenter=0,lastleave=0,lastmgr=0,lastsave=0;
     for(int i=0;i<800;i++){
         if(epoch()!=epoch0){note("E25_STOP_EPOCH_CHANGED_POWER_CYCLE");return 1;}
@@ -673,12 +675,19 @@ int main(int argc,char**argv){
         struct e25_native nv;
         if(!rd(mem+2*PAGE,&nv,sizeof(nv))){note("E25_STOP_NATIVE_READ");error=1;break;}
         if(!rd(mem+PAGE,&m,MARKER_STATE_SIZE)){note("E25_STOP_MARKER_READ");error=1;break;}
+        if(m.close_stage!=close_seen){
+            close_seen=m.close_stage;
+            hex("E25_CLOSE_STAGE",close_seen);
+        }
+        if((nv.flags&E25_NF_DEFER_WIDGET)&&m.close_stage==3u){
+            note("E25_CLOSE_WIDGET_RESTORE_UNCONFIRMED");break;
+        }
         if(m.callback_enter&&!saw_callback){
             saw_callback=1;
             hex("E25_WD_FIRST_ENTER",m.callback_enter);
             hex("E25_WD_FIRST_EXIT",m.callback_exit);
         }
-        if(m.phase){
+        if(m.phase||m.close_stage==1u||m.close_stage==2u){
             if(!busy_since||busy_entry!=m.callback_enter){
                 busy_since=now;busy_entry=m.callback_enter;
             }
@@ -764,6 +773,9 @@ int main(int argc,char**argv){
         if(epoch()!=epoch0){note("E25_STOP_EPOCH_CHANGED");return 1;}
         struct e25_native nv;
         if(!rd(mem+2*PAGE,&nv,sizeof(nv)))break;
+        u32 close_stage;
+        if(!word(mem+PAGE+__builtin_offsetof(struct e25_marker,close_stage),&close_stage))break;
+        if(close_stage==1u||close_stage==2u){usleep(250000);continue;}
         if(nv.flags&E25_NF_CLEANED){cleaned=1;break;}
         if(!(nv.flags&E25_NF_MENU_OPEN)){
             u32 ph=1,busy=1,errors=0;
@@ -808,7 +820,7 @@ int main(int argc,char**argv){
     }
     root_ok=check_root_stock();
     if(!root_ok)restore_fail=1;
-    if(nv.widget&&(nv.flags&E25_NF_MENU_OPEN)&&!(mf.err&E25_ERR_OWNER_CHANGED)){
+    if(nv.widget&&(nv.flags&E25_NF_MENU_OPEN)&&!(nv.flags&E25_NF_DEFER_WIDGET)&&!(mf.err&E25_ERR_OWNER_CHANGED)){
         u32 x=0,y=0,z=0,c=0;
         if(!word(nv.widget,&x)||x!=vu+0x8d5498u||!word(nv.widget+0x181ac,&y)||y!=vu+ROOT||
            !word(nv.widget+0x1c8,&z)||z!=6u||!word(nv.widget+0x1d4,&c)||c<1u||c>6u){
@@ -837,6 +849,9 @@ int main(int argc,char**argv){
     log_native(&nv,&mf,actual,error,smoke,root_ok,mgr_ok,slots_ok);
     hex("E25_RESTORED",restored);
     int native_ok=root_ok&&mgr_ok&&slots_ok&&!restore_fail;
+    if(native_ok&&(nv.flags&E25_NF_DEFER_WIDGET)){
+        note("E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED");return 2;
+    }
     if(smoke&&native_ok){
         if(!error&&!actual&&!mf.err&&!mf.icon_error&&!nv.verify_fail&&
            nv.publish_count&&mf.icon_render&&mf.icon_restore&&

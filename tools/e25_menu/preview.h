@@ -30,10 +30,11 @@
 #define E25_NF_MGR_PATCHED 64u
 #define E25_NF_VERIFY_FAIL 128u
 #define E25_NF_READY      256u
+#define E25_NF_DEFER_WIDGET 512u
 
 struct e25_params {
     u32 slot, stock, vptr, root, marker, hook, obj, cc, vu, renderstock, renderslot, renderhook;
-    u32 closestock, pad;
+    u32 closestock, close_stage_addr;
 };
 
 /* M3 4.03 CmnViewSettingNode / properties image in the native data page. */
@@ -93,6 +94,7 @@ struct e25_marker {
     u32 draft_canceled, confirm_count, last_exit_event, wheel_hits, wheel_unknown;
     u32 reverse_enters, reverse_left_ignored, reverse_left_pending;
     u32 callback_enter,callback_exit;
+    u32 close_stage; /* 1 pre-close, 2 inside stock close, 3 returned */
     u32 trace_head;
     struct e25_trace_record trace[E25_TRACE_CAPACITY];
 };

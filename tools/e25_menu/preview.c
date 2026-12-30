@@ -167,7 +167,7 @@ u32 e25_event(void*self,u32 event,const struct e25_params*p){
             m->active=1;
         }
         u32 prev=W(self,0x14c);
-        int entering=!(m->err&E25_ERR_OWNER_CHANGED)&&
+        int entering=!(m->err&E25_ERR_OWNER_CHANGED)&&!(nv->flags&E25_NF_DEFER_WIDGET)&&
                      ((event==4u&&cat==6u)||(event==5u&&cat==1u))&&topbar(p,nv);
         int astro=(cat==7u||prev>6u||entering);
         if(guard_apply(self,nv,0,astro))nv->save_guard++;
@@ -199,9 +199,9 @@ void e25_close_pre(void*self,const struct e25_params*p){
         if(!current&&nv->widget)m->err|=E25_ERR_OWNER_CHANGED;
         u32 replaced=m->err&E25_ERR_OWNER_CHANGED;
         if(current||replaced){
-            if(nv->widget&&!replaced){
+            if(nv->label_mask)nv->flags|=E25_NF_DEFER_WIDGET;
+            if(nv->widget&&!replaced&&!(nv->flags&E25_NF_DEFER_WIDGET)){
                 u32 w=nv->widget;
-                if(nv->label_mask)restore_text((void*)w,p,m,nv);
                 if(nv->icon_saved&&!restore_icon((void*)w,p,m,nv))m->icon_error++;
                 if(!nv->label_mask&&!nv->icon_saved)nv->widget=0;
             }
@@ -211,7 +211,7 @@ void e25_close_pre(void*self,const struct e25_params*p){
             nv->flags&=~E25_NF_MENU_OPEN;
             m->active=0;
             nv->view=0;
-            if(m->request||replaced){
+            if((m->request||replaced)&&!(nv->flags&E25_NF_DEFER_WIDGET)){
                 if(nv->flags&E25_NF_PUBLISHED){
                     if(restore_root_stock(p,nv))nv->flags&=~E25_NF_PUBLISHED;
                     else m->err|=4;
@@ -228,7 +228,7 @@ int e25_render_pre(void*w,const struct e25_params*p){
     volatile struct e25_marker*m=(void*)p->marker;
     volatile struct e25_native*nv=(void*)(p->marker+E25_PAGE);
     if(!lock(m))return 0;
-    if(m->request>=2u||!widget_ok(w,p)){unlock(m);return 0;}
+    if(m->request>=2u||(nv->flags&E25_NF_DEFER_WIDGET)||!widget_ok(w,p)){unlock(m);return 0;}
     if(nv->widget&&nv->widget!=(u32)w)m->err|=E25_ERR_OWNER_CHANGED;
     if(m->err&E25_ERR_OWNER_CHANGED){unlock(m);return 0;}
     nv->widget=(u32)w;
