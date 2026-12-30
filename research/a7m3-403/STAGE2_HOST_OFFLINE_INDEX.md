@@ -122,3 +122,4 @@ shasum -a 256 tests/e25_menu/e25_preview.elf
 - [STAGE3_P0_STARTUP_IO_TRACE.md](STAGE3_P0_STARTUP_IO_TRACE.md)：init 挂载/pivot_root/bootin→im 链、`backup.ko` 的 `Backup.bin` 读写与失败路径、`Bkup_*`/sync、电源管理保存回调与三个 MENU 写出口追踪。
 - [STAGE3_P1_PERSISTENCE_MODEL.md](STAGE3_P1_PERSISTENCE_MODEL.md) 与 `tools/persistence_model/`：双槽 A/B 持久化协议、代际/CRC/版本、故障注入（截断/部分写/回执丢失/同代冲突/未知版本/配额/冷启/唤醒）、原厂写入出口隔离追踪（27 项新测试 + 既有回归通过）。
 - [BULB14_HOST_CONTRACT.md](BULB14_HOST_CONTRACT.md) 与 `tools/bulb14_host_contract/`：`+0x637c`/`+0x9ac`/`Q(I)/Q(J)` 路径、前置点 ABI、12B 跳板/签名/旧 R4 还原/缓冲区事务故障注入契约测试（15 项 + 既有回归通过）。
+- [STAGE3_P0_STATIC_GAPS.md](STAGE3_P0_STATIC_GAPS.md)、[BULB14_STATIC_GAPS.md](BULB14_STATIC_GAPS.md)、[STAGE2_SD_FS_AND_LIBS_STATIC.md](STAGE2_SD_FS_AND_LIBS_STATIC.md)、[S4_CAMSHADOW_FULL_STATIC.md](star_eater/S4_CAMSHADOW_FULL_STATIC.md)：2026-12-30 静态补洞（阶段三 backup/电源/MENU/CamShadow、14-bit B 门 g/LENR/Q 表、阶段二 FS 契约与 ELF 缺失库、吃星 CamShadow 168 项与字节语义）。
