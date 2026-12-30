@@ -1,0 +1,1 @@
+session_id,condition,round,firmware,capture_path,exposure_mode,requested_interval_s,menu_interval_s,actual_interval_s,planned_frames,observed_frames,first_delay_s,ae_tracking,metering,aperture_f,iso,wb,comp_ev,shutter_mode,raw_format,anti_flicker,ibis,card_slot,standby,missed_frames,frames_dir,events_csv,settings_json,settings_photos,notes
