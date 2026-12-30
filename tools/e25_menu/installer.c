@@ -157,28 +157,53 @@ detach:
     if(!tr(DETACH,(void*)(u32)((s!=19&&s!=133)?s:0)))hold();
     return ok&&epoch()==epoch0;
 }
+static int preflight_fail(const char*stage){
+    note("E25_PREFLIGHT_FAIL");
+    note(stage);
+    return 0;
+}
 static int root_stock_ok(void){
     u32 r[10],kids[6];
-    if(!rd(vu+ROOT,r,40)||r[0]!=cc+0x918ec8u||r[1]!=vu+CHILDREN||r[2]!=6u||r[5]!=1u||r[6]<1u||r[6]>6u)return 0;
-    if(!rd(vu+CHILDREN,kids,sizeof(kids)))return 0;
-    for(int i=0;i<6;i++)if(kids[i]!=vu+stock_cats[i])return 0;
+    if(!rd(vu+ROOT,r,sizeof(r)))return preflight_fail("ROOT_READ");
+    if(r[0]!=cc+0x918ec8u)return preflight_fail("ROOT_VPTR");
+    if(r[1]!=vu+CHILDREN||r[2]!=6u||r[5]!=1u)return preflight_fail("ROOT_LAYOUT");
+    if(r[6]<1u||r[6]>6u)return preflight_fail("ROOT_SELECTION");
+    if(!rd(vu+CHILDREN,kids,sizeof(kids)))return preflight_fail("ROOT_CHILDREN_READ");
+    for(int i=0;i<6;i++)if(kids[i]!=vu+stock_cats[i]){
+        hex("E25_PREFLIGHT_INDEX",(u32)i);
+        return preflight_fail("ROOT_CHILDREN");
+    }
     return 1;
 }
 static int preflight(void){
-    u32 x,mgrv;unsigned char sig[sizeof(signature)];
-    epoch0=epoch();if(!epoch0||!get_maps())return 0;
+    u32 x,mgrv;
+    unsigned char sig[sizeof(signature)>sizeof(render_sig)?sizeof(signature):sizeof(render_sig)];
+    epoch0=epoch();
+    if(!epoch0)return preflight_fail("EPOCH");
+    if(!get_maps())return preflight_fail("MAPS");
     slot=vu+SLOT;stock=vu+STOCK;
-    if(!file_id(VU,10854816u,0xce4f06d8u)||!file_id(LC,984292u,0x66a3611eu)||!file_id(OBJ,19825508u,0x28c5b5abu)||!file_id(CC,10206464u,0xfb61b21fu))return 0;
-    fd=open(MEM,2);if(fd<0||epoch()!=epoch0)return 0;
-    if(!word(lc+SVC,&x)||x!=0xef000000u||!rd(vu+STOCK-1,sig,sizeof(sig))||!same(sig,signature,sizeof(sig)))return 0;
+    if(!file_id(VU,10854816u,0xce4f06d8u))return preflight_fail("FILE_VU");
+    if(!file_id(LC,984292u,0x66a3611eu))return preflight_fail("FILE_LIBC");
+    if(!file_id(OBJ,19825508u,0x28c5b5abu))return preflight_fail("FILE_OBJ");
+    if(!file_id(CC,10206464u,0xfb61b21fu))return preflight_fail("FILE_CC");
+    fd=open(MEM,2);
+    if(fd<0)return preflight_fail("MEM_OPEN");
+    if(epoch()!=epoch0)return preflight_fail("EPOCH_CHANGED");
+    if(!word(lc+SVC,&x)||x!=0xef000000u)return preflight_fail("SVC");
+    if(!rd(stock-1,sig,sizeof(signature))||!same(sig,signature,sizeof(signature)))return preflight_fail("EVENT_SIGNATURE");
+    if(!word(slot,&x)||x!=stock)return preflight_fail("EVENT_SLOT");
     if(!root_stock_ok())return 0;
-    if(!word(vu+0x8d5644u,&x)||x!=RSTOCK||!rd(vu+RSTOCK-1,sig,sizeof(render_sig))||!same(sig,render_sig,sizeof(render_sig)))return 0;
-    if(!word(vu+CSLOT,&x)||x!=CSTOCK)return 0;
+    if(!word(vu+RSLOT,&x)||x!=vu+RSTOCK)return preflight_fail("RENDER_SLOT");
+    if(!rd(vu+RSTOCK-1,sig,sizeof(render_sig))||!same(sig,render_sig,sizeof(render_sig)))return preflight_fail("RENDER_SIGNATURE");
+    if(!word(vu+CSLOT,&x)||x!=vu+CSTOCK)return preflight_fail("CLOSE_SLOT");
     for(int i=0;i<7;i++){
-        if(!word(vu+MGRSTOCK+mgr_slot_off[i],&x)||x!=mgr_slot_stock[i])return 0;
+        if(!word(vu+MGRSTOCK+mgr_slot_off[i],&x)||x!=vu+mgr_slot_stock[i]){
+            hex("E25_PREFLIGHT_INDEX",(u32)i);
+            return preflight_fail("MANAGER_SLOT");
+        }
     }
-    if(!word(vu+MGR,&mgrv))return 0;
-    if(mgrv!=0&&mgrv!=vu+MGRSTOCK)return 0;
+    if(!word(vu+MGR,&mgrv))return preflight_fail("MANAGER_READ");
+    if(mgrv!=0&&mgrv!=vu+MGRSTOCK)return preflight_fail("MANAGER_VPTR");
     return 1;
 }
 static int map_ready(void){
@@ -362,9 +387,9 @@ static void build_native(struct e25_native*nv,u32*stockkids){
 }
 static int install(void){
     u32 x,rc,args[6]={0x30000000u,E25_ICON_TOTAL_PAGES*PAGE,3,0x22,~0u,0};
-    if(!word(slot,&x)||x!=STOCK){note("E25_STOP_SLOT_NOT_STOCK");return 0;}
-    if(!word(vu+RSLOT,&x)||x!=RSTOCK){note("E25_STOP_RENDER_SLOT");return 0;}
-    if(!word(vu+CSLOT,&x)||x!=CSTOCK){note("E25_STOP_CLOSE_SLOT");return 0;}
+    if(!word(slot,&x)||x!=stock){note("E25_STOP_SLOT_NOT_STOCK");return 0;}
+    if(!word(vu+RSLOT,&x)||x!=vu+RSTOCK){note("E25_STOP_RENDER_SLOT");return 0;}
+    if(!word(vu+CSLOT,&x)||x!=vu+CSTOCK){note("E25_STOP_CLOSE_SLOT");return 0;}
     if(!remote_sys(192,args,&mem)||mem<0x10000||mem>0x70000000||mem%PAGE){note("E25_STOP_MMAP");return 0;}
     hex("E25_ANON_MAPPING",mem);
     unsigned n=(unsigned)(e25_blob_end-e25_blob_start),off=(unsigned)(e25_blob_params-e25_blob_start);
@@ -413,15 +438,15 @@ static int install(void){
     if(!wr(lcaddr,&lc0,sizeof(lc0))||!rd(lcaddr,&back,sizeof(lc0))||!same(&lc0,&back,sizeof(lc0))){note("E25_STOP_LC_INIT");return 0;}
     if(!state_write()){note("E25_STOP_STATE_EXISTS");return 0;}
     u32 ch=hook_addr(e25_close_start);
-    if(!word(slot,&x)||x!=STOCK||!word(vu+RSLOT,&x)||x!=RSTOCK||!word(vu+CSLOT,&x)||x!=CSTOCK){note("E25_STOP_SLOT_CHANGED");return 0;}
+    if(!word(slot,&x)||x!=stock||!word(vu+RSLOT,&x)||x!=vu+RSTOCK||!word(vu+CSLOT,&x)||x!=vu+CSTOCK){note("E25_STOP_SLOT_CHANGED");return 0;}
     if(!wr(vu+CSLOT,&ch,4)||!word(vu+CSLOT,&x)||x!=ch){
-        restore_one(vu+CSLOT,CSTOCK,ch);note("E25_STOP_CLOSE_HOOK");return 0;
+        restore_one(vu+CSLOT,vu+CSTOCK,ch);note("E25_STOP_CLOSE_HOOK");return 0;
     }
     if(!wr(vu+RSLOT,&rh,4)||!word(vu+RSLOT,&x)||x!=rh){
-        restore_one(vu+RSLOT,RSTOCK,rh);restore_one(vu+CSLOT,CSTOCK,ch);note("E25_STOP_RENDER_HOOK");return 0;
+        restore_one(vu+RSLOT,vu+RSTOCK,rh);restore_one(vu+CSLOT,vu+CSTOCK,ch);note("E25_STOP_RENDER_HOOK");return 0;
     }
     if(!wr(slot,&mem,4)||!word(slot,&x)||x!=mem){
-        restore_one(slot,STOCK,mem);restore_one(vu+RSLOT,RSTOCK,rh);restore_one(vu+CSLOT,CSTOCK,ch);
+        restore_one(slot,stock,mem);restore_one(vu+RSLOT,vu+RSTOCK,rh);restore_one(vu+CSLOT,vu+CSTOCK,ch);
         note("E25_STOP_EVENT_HOOK");return 0;
     }
     note("E25_ARMED_NATIVE_MENU");return 1;
@@ -521,7 +546,7 @@ int main(int argc,char**argv){
     signal(1,(void(*)(int))1);signal(2,(void(*)(int))1);signal(15,(void(*)(int))1);
     note("E25_BEGIN");note("E25_NATIVE_BUILD");
     (void)argv;
-    if(argc!=1||!preflight()){note("E25_STOP_PREFLIGHT");return 1;}
+    if((argc!=1&&!preflight_fail("ARGV"))||!preflight()){note("E25_STOP_PREFLIGHT");return 1;}
     hex("E25_EPOCH",epoch0);hex("E25_VU",vu);
     int old=open(STATE,0);if(old>=0){close(old);note("E25_STOP_ALREADY_TESTED");return 1;}
     if(!assets()){note("E25_STOP_ASSETS");return 1;}
@@ -655,9 +680,9 @@ int main(int argc,char**argv){
     }
     if(!mgr_ok)restore_fail=1;
     u32 rh=hook_addr(e25_render_start),ch=hook_addr(e25_close_start);
-    int sl1=restore_one(slot,STOCK,mem);
-    int sl2=restore_one(vu+RSLOT,RSTOCK,rh);
-    int sl3=restore_one(vu+CSLOT,CSTOCK,ch);
+    int sl1=restore_one(slot,stock,mem);
+    int sl2=restore_one(vu+RSLOT,vu+RSTOCK,rh);
+    int sl3=restore_one(vu+CSLOT,vu+CSTOCK,ch);
     int slots_ok=(sl1&&sl2&&sl3);
     if(!slots_ok)restore_fail=1;
     if(sl1&&sl2)note("E25_BOTH_STOCK_SLOTS_VERIFIED");

@@ -1,10 +1,15 @@
 # M3 4.03 原生 ASTRO 第七分类 · 可行性与原生原型实现记录
 
+
+首次原生版实测在 `E25_STOP_PREFLIGHT` 停止。4.03 提取件中事件、渲染、关闭和七个 manager 槽均为 `R_ARM_RELATIVE`，文件内的值是加载时加上 VU 基址的 addend。旧 E24B 预检已对渲染槽使用 `vu+0x58308d`。原生版用裸偏移比较，原厂根检查通过后必在渲染槽拒绝。原日志无法确认当时是否先被其他检查拒绝。本次预检、安装、回滚和最终恢复统一使用已重定位的指针，保留首次失败原因。
+
+离线核对四个文件的长度和 FNV-1a、libc SVC 字、事件及渲染各 24 字节签名、三个槽与七个 manager 函数 addend、六个子项地址，均与源码匹配。4.03 ELF LOAD 段与 maps 权限及偏移条件相容。epoch、实际 maps、进程内存访问、原厂根选择和 manager vptr 依赖当次运行，无法从提取文件证实。预检失败仅输出日志，未到达安装路径。旧失败构建保留为 `tests/e25_menu/e25_preview_preflight_fail_2026-12-30.elf`。
+
 ## 结论与交付
 
 按机主明确决定（方案 1：现有静态结论直接实现原生两项菜单原型，接受一次 RAM-only 实机风险，不写 Flash、不持久化），本轮在 `tools/e25_menu/` 交付了可构建的**原生第七分类设备原型**，并把原创望远镜/四角星图标经原厂动态 ImageData 接口接入第七槽；已更新 `tests/e25_menu/e25_preview.elf`、`SHA256.txt`。它不是已获实机验证的发布版：未连接相机、未执行设备操作，以下未证实假设仍需实机按[设备验收文档](../../docs/A7M3_403_E25_DEVICE_TEST.md)核对；图标接口、纹理和回退细节另见[图标接入记录](E25_TELESCOPE_ICON.md)。
 
-- 新 ELF：`tests/e25_menu/e25_preview.elf`，SHA256 `4eebab10fcd5daad57bf33a5525da4a516cd971041aa48b1e3bf57fb00f2d742`，ELF 大小 137124 B。
+- 新 ELF：`tests/e25_menu/e25_preview.elf`，SHA256 `60d25aa02bac3bf921f2afb95cac40a59f1333c71683de05746ddfe44a4f7771`，ELF 大小 138100 B。
 - blob：**4072 B**（上限 4096 B，余 24 B），无 `DT_TEXTREL`，blob 范围内 0 个重定位；图标辅助代码 512 B 位于同 ELF 的 `.text.e25icon`（页 3 RX，0 重定位），RGBA4444 两帧纹理 25344 B 位于 `.rodata.e25icon`（页 4–10 RW）。mmap 扩为 11 页 = 45056 B，`struct e25_native` 1272 B。
 - 上一版原生星标 ELF 备份：`tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`（已核对）；更早私有页版备份：`tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`。
 - 主机回归：C 12 组通过（原有 9 组 + `E25_NATIVE_TWO_ITEMS_PASS`、`E25_NATIVE_SAVE_GUARD_PASS`、`E25_ICON_4444_PASS`）；Python 50 项通过（`tools/e25_lifecycle_model` 25 项、`tools/e25_log_check` 14 项、`tools/e25_menu/test_native_publish_contract.py` 11 项）。

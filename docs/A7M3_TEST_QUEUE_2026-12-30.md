@@ -6,11 +6,12 @@
 
 ## 待测 1 · E25 原生第七分类两项菜单 + 原创望远镜图标（优先）
 
-- 产物：本机 `tests/e25_menu/e25_preview.elf`（137,124 B）
-- SHA256：`4eebab10fcd5daad57bf33a5525da4a516cd971041aa48b1e3bf57fb00f2d742`
+- 产物：本机 `tests/e25_menu/e25_preview.elf`（138,100 B）
+- SHA256：`60d25aa02bac3bf921f2afb95cac40a59f1333c71683de05746ddfe44a4f7771`
 - 详细验收规格（必读）：[A7M3_403_E25_DEVICE_TEST.md](A7M3_403_E25_DEVICE_TEST.md)
 - 要点：正常关机重启 → 确认 `/tmp_network` 为 tmpfs 且 `/tmp_network/e25.state` 不存在 → 核对哈希 → `push` 到 `/tmp_network` → `shell` 后台运行（150 秒窗口；约 220–250 秒后 `pull /tmp_network/e25.log e25.log`）。
 - 观察：第 6 类右（或第 1 类左回绕）进入最右 **ASTRO** 第七分类；第七槽原创灰色望远镜/四角星、选中变白（失败回退原厂星标并标 `E25_PARTIAL_CUSTOM_ICON`）；单页两行 `Astro Mode` / `14-bit Bulb`；`Astro Mode` ON 退出 MENU 等 8–10 秒看 LCD UI 暖红、取景与 EVF 保持原色；重入切 OFF 等恢复；`14-bit Bulb` 只做 TEST 切换（不应真实曝光/写卡）。
+- 本版修复 preflight 槽比较重定位错误并新增 `E25_PREFLIGHT_FAIL <原因>`；若再次停在预检，日志会给出具体原因（`E25_BEGIN / E25_NATIVE_BUILD` 后）。
 - 停止规则：出现 `E25_STOP_*`、`E25_RESTORE_UNCONFIRMED*`、`E25_NATIVE_CACHE_UNCONFIRMED`、`E25_NATIVE_VERIFY_FAIL`、`E25_MENU_ERROR`、`E25_MENU_ICON_ERROR`、`E25_HOOK_CHANGED`、菜单/取景异常或意外重启 → 立即停止交互、保留日志、正常关机重开确认原色；同一开机不重跑。
 - 取回的日志先交 Codex 解析（原生格式，旧 `tools/e25_log_check/check.py` 不适用），再更新验收矩阵/文档。
 - 关键通过标记：`E25_PASS_NATIVE_MENU_STOCK_RESTORED`（两态自定义图标创建并释放成功、`E25_NATIVE_ROOT_STOCK=E25_NATIVE_MANAGER_STOCK=E25_NATIVE_SLOTS_STOCK=1`、`E25_NATIVE_LABEL_MASK=0`、`E25_RESTORE_MASK=0000002f`、`E25_NATIVE_ICON_CUSTOM_SEEN=3`、`E25_NATIVE_ICON_CUSTOM_FAIL=0`、`CREATE/RELEASE>=2`）。
@@ -21,13 +22,8 @@
 - SHA256：`8d5253c952324795901a20f454bb809cd12029288e49bc43181c772f1a91c9ce`
 - 详细步骤与判定（必读）：[M3_RO_PROBE_BUILD.md](../research/a7m3-403/M3_RO_PROBE_BUILD.md) 「后续实机取证」节
 - 本轮只做**全程空闲的能力诊断**：不碰菜单、不按快门、不改任何设置；缺字段即安全退出。
-- 主机侧生成 staging 输入：
-  ```sh
-  cd /Users/penn/Documents/Codex/2026-12-25/new-chat/a7m3-astro-mode
-  (cd tests/m3_ro_probe && shasum -a 256 -c SHA256.txt)
-  python3 tools/m3_ro_probe/stage.py tests/m3_ro_probe/m3_ro_probe.elf tests/m3_ro_probe/SHA256.txt > /tmp/m3-stage-input.sh
-  ```
-- 把 `/tmp/m3-stage-input.sh` 经**已获准且能把 shell 标准输入传进去**的通道送入（脚本会把 Base64 载荷流式写入已验证的 `/tmp_network` tmpfs 私有目录并核对哈希，再以 158 秒外部看门狗运行探针）。若现有工具只能按绝对路径推送、传不了 stdin，停在这一步并告知 Deep。
+- 新版 staging 输入（短行分段，101 行、最长 483 B 含 LF；已预生成）：本机 `tests/m3_ro_probe/m3-stage-input.sh`（SHA256 `e508e2fd…`，Windows 无需 Python）。若要重新生成：`python3 tools/m3_ro_probe/stage.py tests/m3_ro_probe/m3_ro_probe.elf tests/m3_ro_probe/SHA256.txt > /tmp/m3-stage-input.sh`（仅需主机 Python 3）。
+- Windows 执行：把 `m3-stage-input.sh` 拷到 `C:\A7M3\`；`serviceshell` → 平台 `>` 输入 `shell` → 等 BusyBox `#` → 粘贴脚本（101 行短行；漏行则重进已核验 shell 后分批粘贴）→ 等 `M3_STAGE_EXIT`/`M3_STAGE_STOP` → Ctrl+C 回平台 `>` → `exit` → 重新 `serviceshell` 后 `pull <M3_STAGE_PATH>/m3ro.log m3ro.log`。脚本在已验证 `/tmp_network` tmpfs 私有目录内解码校验并以 158 秒外部看门狗运行探针；**不要用 push 上传 ELF**。CMD 管道方式未连机验证。
 - 预期结果：相机 3.0.27 内核很可能缺 `/proc/*/smaps` 的 `VmFlags`，探针会记录 `M3_UNCONFIRMED smaps_unavailable`/`vmflags_unavailable` 并退出——**这是预期能力诊断结果**，记录 `M3_STAGE_PATH`、`M3_STAGE_EXIT` 与退出状态即可结束该轮。
 - 若正常出现 `M3_BEGIN` → `M3_STOCK_PRE` → 心跳 → `M3_STOCK_POST` → `M3_END_READ_ONLY`：记录主机单调时间与探针 tick 对应关系后回报，第二轮（空闲采样负载确认 + 原厂动作窗口采样）另行授权。
 - 取回：原 tmpfs 仍可见时 `pull <M3_STAGE_PATH>/m3ro.log m3ro.log`，主机运行 `python3 tools/m3_ro_probe/check.py m3ro.log`；连同退出码/控制通道输出发回。
@@ -43,5 +39,5 @@
 
 | 项 | ELF SHA256 | 结果（PASS/PARTIAL/UNCONFIRMED/FAIL） | 日志/证据文件 | 备注（观察、按键映射、异常） |
 | --- | --- | --- | --- | --- |
-| E25 原生菜单+图标 | `4eebab10…` | | | |
+| E25 原生菜单+图标 | `60d25aa0…` | | | |
 | 只读探针能力诊断 | `8d5253c9…` | | | |
