@@ -180,16 +180,23 @@ class StageTests(unittest.TestCase):
             dummy.write_text("#!/bin/sh\nprintf 'first log line\n'\n" +
                              ("trap '' TERM INT; exec sleep 20\n" if stalled else "exit 3\n"))
             dummy.chmod(0o755)
+            mounts = root / "mounts"
+            mounts.write_text(f"tmpfs {pinned} {'ext4' if fault == 'mount_row' else 'tmpfs'} rw 0 0\n")
             blob = ELF.read_bytes()
             command = (stage.render(blob, hashlib.sha256(blob).hexdigest(), "0123456789abcdef")
                        .replace("/tmp_network", str(pinned))
+                       .replace("/proc/mounts", str(mounts))
                        .replace("PATH=/bin:/usr/bin:/sbin:/usr/sbin",
                                 f"PATH={search_path}")
                        .replace("/bin/busybox /usr/bin/busybox", f"{box_path} {root}/absent")
                        .replace("158 ./m3_ro_probe.elf", f"1 {dummy}"))
             if fault == "hash":
                 command = command.replace(hashlib.sha256(blob).hexdigest(), "0"*64)
-            result = subprocess.run(["/bin/sh"], input=command, text=True, capture_output=True, timeout=5)
+            script = root / "outside-staging.sh"
+            script.write_text(command)
+            launch = ["/bin/sh", script] if fault in {"file", "mount_row"} else ["/bin/sh"]
+            result = subprocess.run(launch, input=command if len(launch) == 1 else None,
+                                    text=True, capture_output=True, timeout=5)
             location = root / "old" if fault == "remount" else pinned
             logs = [(log.parent.joinpath("m3_ro_probe.elf").read_bytes(), log.read_text())
                     for log in location.glob("*.d/m3ro.log")]
@@ -248,6 +255,24 @@ class StageTests(unittest.TestCase):
         result, logs, artifacts = self.run_stage("missing_stat")
         self.assertEqual(result.returncode, 2)
         self.assertIn("M3_STAGE_STOP missing_stat", result.stderr)
+        self.assertEqual((logs, artifacts), ([], 0))
+
+    def test_compact_input(self):
+        blob = ELF.read_bytes()
+        digest = hashlib.sha256(blob).hexdigest()
+        script = stage.render(blob, digest, compact=True)
+        self.assertLess(len(script.splitlines()), len(stage.render(blob, digest).splitlines()))
+        self.assertTrue(all(len(line) <= 2000 for line in script.encode("ascii").splitlines(keepends=True)))
+        chunks = re.findall(r"'([A-Za-z0-9+/=]+)' >>m3_ro_probe\.b64", script)
+        self.assertEqual(base64.b64decode("".join(chunks), validate=True), blob)
+
+    @unittest.skipUnless(shutil.which("timeout"), "host timeout unavailable")
+    def test_file_execution_checks_mount_independent_of_script_location(self):
+        result, logs, artifacts = self.run_stage("file")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual((len(logs), artifacts), (1, 1))
+        result, logs, artifacts = self.run_stage("mount_row")
+        self.assertIn("M3_STAGE_STOP staging_mount_row", result.stderr)
         self.assertEqual((logs, artifacts), ([], 0))
 
     def test_generator_rejects_mismatched_hash(self):

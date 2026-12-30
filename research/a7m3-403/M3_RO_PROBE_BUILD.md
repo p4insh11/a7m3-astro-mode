@@ -18,7 +18,7 @@ shasum -a 256 /tmp/m3-ro-{a,b}/m3_ro_probe.elf
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/m3_ro_probe -v
 ```
 
-21 项 M3 测试全通过，覆盖目录绑定、缺少 VmFlags 降级、看门狗保留部分日志以及 smaps 预算。211 项既有 unittest 中 210 项通过、1 项跳过。5 个独立回归脚本通过。
+23 项 M3 测试全通过，覆盖目录绑定、缺少 VmFlags 降级、看门狗保留部分日志以及 smaps 预算。211 项既有 unittest 中 210 项通过、1 项跳过。5 个独立回归脚本通过。
 
 ## P1 运行期字段
 
@@ -93,7 +93,7 @@ python3 tools/m3_ro_probe/check.py m3ro.log --baseline m3-stock.json --actions m
 
 ### Windows 投递
 
-在装有 Python 3 的任一主机生成输入。也可以在 Mac 预生成 `m3-stage-input.sh` 再复制到 Windows，机主的 Windows 无需安装 Python。保留 ASCII 和 LF，旧单行载荷版作废。新版为 131 行，最长行 482 字节，加 LF 为 483 字节。
+在装有 Python 3 的任一主机生成输入。也可以在 Mac 预生成 `m3-stage-input.sh` 再复制到 Windows，机主的 Windows 无需安装 Python。保留 ASCII 和 LF，旧单行载荷版作废。新版为 134 行，最长行 482 字节，加 LF 为 483 字节。
 
 推荐在 CMD 中运行下列命令。出现平台提示符后输入 `shell`，等相机 BusyBox 提示符出现，再粘贴新版脚本。若整段粘贴出现漏行，重新进入已核验的 shell 后分批粘贴短行，并等待提示符或回显。等待 `M3_STAGE_EXIT` 或 `M3_STAGE_STOP` 后，按仓库已有操作流程用 Ctrl+C 从相机终端返回平台，再在平台提示符输入 `exit`。不要把两条 `exit` 预排进串行输入。
 
@@ -129,3 +129,19 @@ done
 ```
 
 若确实缺少 `stat` 或 `df`，当前版本停止。挂载表和 `ls -i` 可以帮助诊断，但无法单独证明已固定目录的文件系统类型、设备和 inode 绑定及可用容量。后续可复审已可信部署的助手，使用目录描述符、`fstatfs`、`fstat` 和相对创建接口补齐证明。若没有 `sha256sum`，可复审另一款能对落位 ELF 计算同一 SHA-256 的可信工具。探针启动后的检查无法代替执行前校验。若缺少兼容 `timeout`，可复审拥有子进程句柄、能发 SIGKILL 并回收子进程的独立启动器。现版没有启用上述替代，且不会降级到路径文本、弱校验或仅进程内闹钟。
+
+### 串行投递复审候选
+
+控制台只回显原文本时，无法确认命令抵达相机 shell、语法块完整或脚本执行。先在 BusyBox 提示符单独输入 `echo M3_READY`，并确认收到独立的 `M3_READY` 输出。没有响应就停止，不继续送载荷。
+
+**A，优先送复审的文件执行版。** 主机使用默认渲染产物 `m3-stage-input.sh`，共 134 行、25,486 B，最长行含 LF 为 483 B。取得本次方案的独立复审放行后，先在相机 shell 只读核对 `/proc/mounts` 中唯一的 `/tmp_network` 行为 tmpfs，并核验 stat 的文件系统类型、设备及 inode。随后在 PMCA 平台提示符输入 `push m3-stage-input.sh /tmp_network/m3-stage-input.sh`。返回 BusyBox 后再次只读核对挂载身份，并用可用的 `sha256sum`（或 `/bin/busybox sha256sum`）比对该文本文件和主机记录的 SHA-256。验证一致才输入 `sh /tmp_network/m3-stage-input.sh`。任何核对失败均停止。
+
+脚本不以自身位置决定输出位置。执行时重新进入固定 cwd，检查唯一 tmpfs 挂载行、文件系统 magic、设备和 inode，再按同样规则创建私有目录并校验 ELF。A 的新增风险是 PMCA 按路径提前创建文本文件，无法用脚本锁定该次上传的挂载，且哈希比对和解释器打开文件之间也存在路径竞争。事前和事后核对不能消除这些窗口。A 仅是待复审的文本上传方案，ELF 直传依旧禁止。
+
+**B，分段 stdin 版。** 在主机生成紧凑输入，Windows 可以直接使用预生成文件。
+
+```sh
+python3 tools/m3_ro_probe/stage.py --compact tests/m3_ro_probe/m3_ro_probe.elf tests/m3_ro_probe/SHA256.txt > /tmp/m3-stage-compact.sh
+```
+
+紧凑版共 99 行、24,261 B，最长行含 LF 为 1,955 B。出现独立的 `M3_READY` 后，按原顺序分批粘贴，每批约 5–10 行并等待回显稳定。对长载荷行可逐行发送。最后单独送入闭合 `)` 并等待 `M3_STAGE_PATH`、`M3_STAGE_STOP` 或 `M3_STAGE_EXIT`。回显仅表示终端处理了输入，不能代替执行标记。发现续行异常或无响应时取消本次输入，重新确认 BusyBox 提示符和 READY 后再开始。CMD 管道与平台转发仍未在相机侧验证。此次没有连接相机。

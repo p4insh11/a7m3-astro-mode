@@ -1,4 +1,4 @@
-# Template rendered by stage.py and streamed to an existing authorized shell.
+# Template rendered by stage.py for an existing authorized shell.
 # This subshell keeps a pinned cwd. Every camera-side creation is relative.
 (
 set -eu
@@ -45,6 +45,9 @@ run timeout -s KILL 2 /bin/sh -c ':' || stop "timeout_incompatible"
 
 cd -P /tmp_network || stop "staging_missing"
 [ "$(pwd -P)" = /tmp_network ] || stop "staging_alias"
+mount_row=$(run awk '$2 == "/tmp_network" { if ($3 == "tmpfs") print; count++ }
+    END { if (count != 1) exit 1 }' /proc/mounts) || stop "staging_mount_row"
+[ -n "$mount_row" ] || stop "staging_mount_row"
 owner=$(run id -u) || stop "staging_owner"
 [ "$(run stat -f -c %t .)" = 1021994 ] || stop "staging_not_tmpfs"
 device=$(run stat -c %d .) || stop "staging_device"
