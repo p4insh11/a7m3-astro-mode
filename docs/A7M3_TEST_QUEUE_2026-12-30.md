@@ -6,8 +6,8 @@
 
 ## 待测 1 · E25 原生第七分类两项菜单 + 原创望远镜图标（优先）
 
-- 产物：本机 `tests/e25_menu/e25_preview.elf`（114,184 B）
-- SHA256：`0cfc614829c1961773598f7779328d5636c9b75e7202c627c0866260b3a11d4a`
+- 产物：本机 `tests/e25_menu/e25_preview.elf`（114,648 B）
+- SHA256：`ddca149266047525f52a74db09941c49a9d097c0505e7b4f1bc50b61ce8db969`
 - 详细验收规格（必读）：[A7M3_403_E25_DEVICE_TEST.md](A7M3_403_E25_DEVICE_TEST.md)
 - 要点：正常关机重启 → 确认 `/tmp_network` 为 tmpfs 且 `/tmp_network/e25.state` 不存在 → 核对哈希 → `push` 到 `/tmp_network` → `shell` 后台运行（150 秒窗口；约 220–250 秒后 `pull /tmp_network/e25.log e25.log`）。
 - 观察：第 6 类右（或第 1 类左回绕）进入最右 **ASTRO** 第七分类；第七槽原创灰色望远镜/四角星、选中变白（失败回退原厂星标并标 `E25_PARTIAL_CUSTOM_ICON`）；单页两行 `Astro Mode` / `14-bit Bulb`；`Astro Mode` ON 退出 MENU 等 8–10 秒看 LCD UI 暖红、取景与 EVF 保持原色；重入切 OFF 等恢复；`14-bit Bulb` 只做 TEST 切换（不应真实曝光/写卡）。
@@ -39,5 +39,5 @@
 
 | 项 | ELF SHA256 | 结果（PASS/PARTIAL/UNCONFIRMED/FAIL） | 日志/证据文件 | 备注（观察、按键映射、异常） |
 | --- | --- | --- | --- | --- |
-| E25 原生菜单+图标 | `0cfc6148…` | | | |
+| E25 原生菜单+图标 | `ddca1492…` | | | |
 | 只读探针能力诊断 | `8d5253c9…` | | | |

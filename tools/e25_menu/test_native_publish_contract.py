@@ -375,11 +375,24 @@ class FreezeHardeningContract(unittest.TestCase):
         helper = (tools / "icon_code.c").read_text()
         self.assertIn("nv->icon_geometry[i][j]=icon_geometry", helper)
         self.assertIn("nv->icon_mode[i]=ICON_BYTE", helper)
-        self.assertIn("icon_geometry(controls[i],j)!=saved[j])return 0", helper)
-        self.assertIn("ICON_BYTE(controls[i],0x21)!=nv->icon_mode[i])return 0", helper)
+        self.assertIn("icon_geometry(controls[i],j)!=saved[j]){nv->icon_failure=0x50u+i;return 0;", helper)
+        self.assertIn("ICON_BYTE(controls[i],0x21)!=nv->icon_mode[i]){nv->icon_failure=0x54u+i;return 0;", helper)
         preview = (tools / "preview.c").read_text()
         restore = preview[preview.index("static LOCAL int restore_icon("):]
         self.assertLess(restore.index("nv,2u))return 0"), restore.index("m->restore_mask|=0x20u"))
+
+
+    def test_stock_rows_defer_icon_validation_until_topbar(self):
+        tools = Path(__file__).parent
+        preview = (tools / "preview.c").read_text()
+        render = preview[preview.index("void e25_render("):]
+        stock_rows = render[render.index("restore_text(w,p,m,nv);"):]
+        self.assertLess(stock_rows.index("if(topbar(p,nv))"), stock_rows.index("paint_icon(p,nv)"))
+        helper = (tools / "icon_code.c").read_text()
+        self.assertIn("nv->icon_failure=(mode==1u?0x30u:0x40u)+i", helper)
+        installer = (tools / "installer.c").read_text()
+        self.assertIn('hex("E25_BACKEND_ERROR",smoke?0u:error)', installer)
+        self.assertIn('note("E25_SMOKE_ICON_NOT_VERIFIED")', installer)
 
 
 if __name__ == "__main__":

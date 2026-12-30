@@ -607,7 +607,7 @@ static enum apply_result apply_snapshot(const struct e25_settings *s,u32 *actual
         return APPLY_UNKNOWN;
     }
 }
-static void log_native(const struct e25_native*nv,const struct e25_marker*m,u32 actual,u32 error,
+static void log_native(const struct e25_native*nv,const struct e25_marker*m,u32 actual,u32 error,int smoke,
                        int root_ok,int mgr_ok,int slots_ok){
     hex("E25_ENTER",m->enter);hex("E25_LEAVE",m->leave);hex("E25_RENDER",m->render);
     hex("E25_ICON_RENDER",m->icon_render);hex("E25_ICON_RESTORE",m->icon_restore);
@@ -615,7 +615,8 @@ static void log_native(const struct e25_native*nv,const struct e25_marker*m,u32 
     if(m->err&E25_ERR_CHILD_CHANGED)note("E25_DISC_CHILD_CHANGED");
     if(m->err&E25_ERR_OWNER_CHANGED)note("E25_WIDGET_RESTORE_UNCONFIRMED");
     hex("E25_ERRORS",m->err);hex("E25_ICON_ERROR",m->icon_error);
-    hex("E25_ACTUAL",actual);hex("E25_BACKEND_ERROR",error);
+    hex("E25_ACTUAL",actual);hex("E25_RUN_ERROR",error);
+    hex("E25_BACKEND_ERROR",smoke?0u:error);
     hex("E25_CONFIRM_MODE",m->lc.confirmed.mode);hex("E25_CONFIRM_BRIGHTNESS",m->lc.confirmed.brightness);
     hex("E25_CONFIRM_EVF",m->lc.confirmed.evf);hex("E25_CONFIRM_BULB",m->lc.confirmed.bulb);
     hex("E25_APPLIED_MODE",m->lc.applied.mode);hex("E25_APPLIED_BRIGHTNESS",m->lc.applied.brightness);
@@ -694,7 +695,15 @@ int main(int argc,char**argv){
             if(nv.save_guard!=lastsave){lastsave=nv.save_guard;hex("E25_LIVE_SAVE_GUARD",lastsave);}
             if(nv.verify_fail){note("E25_NATIVE_VERIFY_FAIL");error=1;break;}
             if(now&&now-lastbeat>=5){lastbeat=now;hex("E25_HEARTBEAT_UPTIME",now);hex("E25_HEARTBEAT_ACTIVE",m.active);hex("E25_HEARTBEAT_ERR",m.err);hex("E25_HEARTBEAT_CALLBACKS",m.callback_exit);}
-            if(m.err||m.icon_error){hex("E25_MENU_ERROR",m.err);hex("E25_MENU_ICON_ERROR",m.icon_error);error=1;break;}
+            if(m.err||m.icon_error){
+                hex("E25_MENU_ERROR",m.err);hex("E25_MENU_ICON_ERROR",m.icon_error);
+                if(nv.icon_failure){
+                    hex("E25_ICON_FAILURE_STAGE",nv.icon_failure);
+                    hex("E25_ICON_ACTUAL_ID",nv.icon_actual_id);
+                    hex("E25_ICON_ACTUAL_FLAG",nv.icon_actual_flag);
+                }
+                error=1;break;
+            }
         }
         if(!smoke&&!error&&m.seq!=seen&&!(nv.flags&E25_NF_MENU_OPEN)&&!m.active&&!m.request&&!m.err&&!m.icon_error){
             const u32 gate=mem+PAGE+__builtin_offsetof(struct e25_marker,backend_busy);
@@ -823,7 +832,7 @@ int main(int argc,char**argv){
     if(!rd(mem+PAGE,&mf,MARKER_STATE_SIZE)||!rd(mem+2*PAGE,&nv,sizeof(nv))){
         note("E25_STOP_LOG");return 1;
     }
-    log_native(&nv,&mf,actual,error,root_ok,mgr_ok,slots_ok);
+    log_native(&nv,&mf,actual,error,smoke,root_ok,mgr_ok,slots_ok);
     hex("E25_RESTORED",restored);
     int native_ok=root_ok&&mgr_ok&&slots_ok&&!restore_fail;
     if(smoke&&native_ok){
@@ -832,6 +841,9 @@ int main(int argc,char**argv){
            !nv.icon_saved&&!nv.label_mask&&(mf.restore_mask&0x20u)){
             note("E25_SMOKE_STOCK_RESTORED");return 0;
         }
+        if(!mf.icon_render)note("E25_SMOKE_ICON_NOT_VERIFIED");
+        if(!mf.icon_restore||nv.icon_saved)note("E25_SMOKE_ICON_RESTORE_NOT_VERIFIED");
+        if(nv.icon_failure)hex("E25_ICON_FINAL_STAGE",nv.icon_failure);
         note("E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED");
         return error?1:2;
     }

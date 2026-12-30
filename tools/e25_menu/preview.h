@@ -63,6 +63,7 @@ struct e25_native {
     u32 last_cat, astro_val, bulb_val;
     u32 icon_id[3], icon_flag[3], icon_saved;
     u32 icon_geometry[3][4], icon_mode[3];
+    u32 icon_failure, icon_actual_id, icon_actual_flag;
     u32 label_ids[4], label_mask;
     u32 publish_count, verify_fail, rollback_count;
     u32 enter_count, leave_count, render_count;
