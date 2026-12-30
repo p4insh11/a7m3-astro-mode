@@ -1,0 +1,689 @@
+/* ILCE-7M3 4.03 only. Native ASTRO seventh-category RAM prototype installer.
+ * Builds a private 7-node branch and a manager vtable copy in an anonymous
+ * data page; blob hooks publish it inside the stock widget update callback and
+ * restore the stock six-category root/hooks on exit. No persistent writes. */
+#include "preview.h"
+#include "e25_lifecycle.inc"
+typedef void FILE;
+extern FILE *fopen(const char*,const char*);
+extern char *fgets(char*,int,FILE*);
+extern int fclose(FILE*),sscanf(const char*,const char*,...);
+extern int strcmp(const char*,const char*);
+extern char *strstr(const char*,const char*);
+extern unsigned long strtoul(const char*,char**,int);
+extern int open(const char*,int,...),close(int),read(int,void*,unsigned),write(int,const void*,unsigned);
+extern int pread(int,void*,unsigned,long),pwrite(int,const void*,unsigned,long);
+extern int system(const char*);
+extern int waitpid(int,int*,int),usleep(unsigned),kill(int,int),getpid(void);
+extern long ptrace(int,...);
+extern void _exit(int) __attribute__((noreturn));
+extern void (*signal(int,void(*)(int)))(int);
+extern unsigned char e25_blob_start[],e25_blob_end[],e25_blob_params[],e25_render_start[],e25_close_start[];
+extern unsigned char e25_mgr_get_entry[],e25_mgr_disable_entry[],e25_mgr_valdisable_entry[],e25_mgr_set_entry[],e25_mgr_exec_entry[];
+extern unsigned char e25_icon_code_start[],e25_icon_code_end[],e25_icon_helper[];
+extern unsigned char e25_icon_tex_start[],e25_icon_tex_end[];
+#define PID 163
+#define VU "/usr/lib/viewUnified2.so"
+#define LC "/lib/libc-2.11.2.so"
+#define OBJ "/usr/lib/libObj.so"
+#define CC "/usr/lib/CautionConfig.so"
+#define MEM "/proc/163/mem"
+#define STATE "/tmp_network/e25.state"
+#define PAGE 4096u
+#define MARKER_STATE_SIZE __builtin_offsetof(struct e25_marker,trace_head)
+#define SLOT 0x87b6f8u
+#define STOCK 0x21fd8fu
+#define VPTR 0x87b600u
+#define ROOT 0xa673dcu
+#define CHILDREN 0x8f311cu
+#define VPTR2 0x87b778u
+#define LAYOUTID 0xaadca2c7u
+#define RSLOT 0x8d5644u
+#define RSTOCK 0x58308du
+#define CSLOT 0x87b6e4u
+#define CSTOCK 0x21e375u
+#define MGR 0xa61c18u
+#define MGRSTOCK 0x87f720u
+#define VU_CAT_TEMPLATE 0x64f51cu
+#define VU_PAGE_TEMPLATE 0x64302cu
+#define CC_ROW0_TEMPLATE 0x8aa284u
+#define CC_ROW1_TEMPLATE 0x855790u
+#define CC_OPTOFF_TEMPLATE 0x869594u
+#define CC_OPTON_TEMPLATE 0x7e852cu
+#define SVC 0x24f78u
+enum {ATTACH=16,DETACH=17,GETREGS=12,SETREGS=13,GETVFP=27,SETVFP=28,SYSCALL=24,SETOPTIONS=0x4200};
+struct regs {u32 r[18];};
+struct vfp {unsigned char b[264];} __attribute__((aligned(8)));
+struct state {u32 magic,epoch,vu,mem;};
+static u32 epoch0,vu,lc,obj,cc,mem,slot,stock;
+static int fd=-1;
+static unsigned char buf[8192];
+static const u32 stock_cats[6]={0xa69c88u,0xa67274u,0xa6c388u,0xa6c3b0u,0xa6c3d8u,0xa6c400u};
+static const u32 mgr_slot_off[7]={0x0cu,0x24u,0x2cu,0x34u,0x38u,0x44u,0x54u};
+static const u32 mgr_slot_stock[7]={0x2f2a2bu,0x2f28e9u,0x2f28d1u,0x2f28a1u,0x2f2889u,0x2f2845u,0x2f27cdu};
+_Static_assert(sizeof(struct e25_params)==56,"assembly parameter size");
+_Static_assert(__builtin_offsetof(struct e25_params,stock)==4,"event stock offset");
+_Static_assert(__builtin_offsetof(struct e25_params,renderstock)==36,"render stock offset");
+_Static_assert(__builtin_offsetof(struct e25_params,closestock)==48,"close stock offset");
+_Static_assert(__builtin_offsetof(struct e25_marker,request)==4,"request offset");
+_Static_assert(sizeof(struct e25_node)==40,"node size");
+_Static_assert(sizeof(struct e25_prop)==12,"prop size");
+_Static_assert(sizeof(struct e25_props)==8,"props size");
+_Static_assert(sizeof(struct e25_native)<=PAGE,"native page overflow");
+_Static_assert(sizeof(struct e25_marker)<=PAGE,"marker page overflow");
+_Static_assert(PAGE==E25_PAGE,"page size mismatch");
+_Static_assert(E25_ICON_CODE_PAGE==3u&&E25_ICON_TEX_PAGE==E25_ICON_CODE_PAGE+1u,
+               "icon pages must follow the native data page");
+_Static_assert(E25_ICON_TEX_PAGE+E25_ICON_TEX_PAGES==E25_ICON_TOTAL_PAGES&&
+               E25_ICON_TEX_FRAMES*E25_ICON_TEX_BYTES<=E25_ICON_TEX_PAGES*PAGE,
+               "icon textures exceed their mapped pages");
+_Static_assert(__builtin_offsetof(struct e25_native,icon_img)%8==0,"icon image alignment");
+static const unsigned char render_sig[]={0x00,0xf5,0xc0,0x33,0x03,0xf5,0xd4,0x73,0xb0,0xb5,0x04,0x46,0x1a,0x78,0x00,0xaf,0x1a,0xb1,0x00,0x22,0x1a,0x70,0xff,0xf7};
+static const unsigned char signature[]={0xb0,0xb5,0x04,0x46,0x00,0xaf,0x7a,0x29,0x00,0xf2,0xa8,0x82,0xdf,0xe8,0x11,0xf0,0x7b,0x00,0x7f,0x00,0x83,0x00,0x87,0x00};
+static void note(const char*s){unsigned n=0;while(s[n])n++;write(1,s,n);write(1,"\n",1);}
+static void hex(const char*s,u32 x){char b[9];const char*h="0123456789abcdef";for(int i=7;i>=0;i--){b[i]=h[x&15];x>>=4;}b[8]=0;note(s);note(b);}
+static int same(const void*a,const void*b,unsigned n){const unsigned char*x=a,*y=b;for(unsigned i=0;i<n;i++)if(x[i]!=y[i])return 0;return 1;}
+static int file_id(const char*p,u32 size,u32 want){
+    int f=open(p,0),n;u32 h=2166136261u,total=0;
+    if(f<0)return 0;
+    while((n=read(f,buf,sizeof(buf)))>0){for(int i=0;i<n;i++)h=(h^buf[i])*16777619u;total+=(u32)n;if(total>size){close(f);return 0;}}
+    close(f);return n==0&&total==size&&h==want;
+}
+static u32 epoch(void){
+    char line[1024];FILE*f=fopen("/proc/163/stat","r");
+    if(!f)return 0;
+    int ok=fgets(line,sizeof(line),f)!=0;fclose(f);
+    if(!ok)return 0;
+    char*p=strstr(line,"163 (im.elf) ");if(p!=line)return 0;
+    p+=13;
+    for(int i=3;i<22;i++){while(*p&&*p!=' ')p++;while(*p==' ')p++;if(!*p)return 0;}
+    return (u32)strtoul(p,0,10);
+}
+static int get_maps(void){
+    char l[512],perm[5],path[256];u32 a,b,off;
+    int sw=0,rx=0;FILE*f=fopen("/proc/163/maps","r");
+    vu=lc=obj=cc=0;if(!f)return 0;
+    while(fgets(l,sizeof(l),f)){
+        path[0]=0;int n=sscanf(l,"%x-%x %4s %x %*s %*s %255s",&a,&b,perm,&off,path);
+        if(n!=5||off!=0||strcmp(perm,"r-xp"))continue;
+        if(!strcmp(path,VU)&&a>=0x10000&&b>a+RSTOCK){vu=a;rx=1;}
+        if((!strcmp(path,LC)||!strcmp(path,"/lib/libc.so.6"))&&a>=0x10000&&b>a+SVC+4)lc=a;
+        if(!strcmp(path,OBJ)&&a>=0x10000&&b>a+0x11f0000u)obj=a;
+        if(!strcmp(path,CC)&&a>=0x10000&&b>a+0x68338cu)cc=a;
+    }
+    fclose(f);if(!vu||!lc||!obj||!cc||!rx||vu>0x70000000||lc>0x70000000||obj>0x70000000||cc>0x70000000)return 0;
+    f=fopen("/proc/163/maps","r");if(!f)return 0;
+    while(fgets(l,sizeof(l),f)){
+        path[0]=0;int n=sscanf(l,"%x-%x %4s %x %*s %*s %255s",&a,&b,perm,&off,path);
+        if(n==5&&!strcmp(path,VU)&&!strcmp(perm,"rw-p")&&a<=vu+SLOT&&b>=vu+SLOT+4&&off==0x849000u)sw=1;
+    }
+    fclose(f);return sw;
+}
+static int rd(u32 a,void*p,unsigned n){return fd>=0&&a<=0x7fffffffu-n&&pread(fd,p,n,(long)a)==(int)n;}
+static int wr(u32 a,const void*p,unsigned n){return fd>=0&&a<=0x7fffffffu-n&&pwrite(fd,p,n,(long)a)==(int)n;}
+static int word(u32 a,u32*p){return rd(a,p,4);}
+static int tr(int req,void*p){return ptrace(req,PID,0,p)>=0;}
+static int stop_wait(int*sig){
+    int status=0;
+    for(int i=0;i<100;i++){int n=waitpid(PID,&status,0x40000001);if(n==PID){if((status&255)!=127)return 0;*sig=(status>>8)&255;return 1;}if(n<0)return 0;usleep(20000);}
+    return 0;
+}
+static void hold(void) __attribute__((noreturn));
+static void hold(void){
+    note("E25_STOP_TRACE_RECOVERY_UNCONFIRMED_POWER_CYCLE");
+    for(;;)kill(getpid(),19);
+}
+static int remote_sys(u32 nr,const u32 args[6],u32*out){
+    struct regs orig,r,v;struct vfp vf={{0}},vv={{0}};
+    int s=0,changed=0,ok=0;
+    if(epoch()!=epoch0||!tr(ATTACH,0))return 0;
+    if(!stop_wait(&s))hold();
+    if(s!=19){if(!tr(DETACH,(void*)(u32)s))hold();return 0;}
+    if(!tr(GETREGS,&orig)||!tr(GETVFP,&vf)||(orig.r[16]&31u)!=16u)goto detach;
+    r=orig;for(int i=0;i<6;i++)r.r[i]=args[i];
+    r.r[7]=nr;r.r[15]=lc+SVC;r.r[16]&=~0x0700fc20u;r.r[17]=~0u;
+    if(!tr(SETOPTIONS,(void*)1))goto detach;
+    changed=1;
+    if(!tr(SETREGS,&r))goto restore;
+    for(int i=0;i<2;i++){
+        if(!tr(SYSCALL,0))goto restore;
+        if(!stop_wait(&s))hold();
+        if(s!=133||!tr(GETREGS,&v)||v.r[15]!=lc+SVC+4||v.r[7]!=nr)goto restore;
+    }
+    *out=v.r[0];ok=1;
+restore:
+    if(changed&&(!tr(SETVFP,&vf)||!tr(SETREGS,&orig)||!tr(GETREGS,&v)||!tr(GETVFP,&vv)||!same(&orig,&v,72)||!same(&vf,&vv,260)))hold();
+detach:
+    if(!tr(DETACH,(void*)(u32)((s!=19&&s!=133)?s:0)))hold();
+    return ok&&epoch()==epoch0;
+}
+static int root_stock_ok(void){
+    u32 r[10],kids[6];
+    if(!rd(vu+ROOT,r,40)||r[0]!=cc+0x918ec8u||r[1]!=vu+CHILDREN||r[2]!=6u||r[5]!=1u||r[6]<1u||r[6]>6u)return 0;
+    if(!rd(vu+CHILDREN,kids,sizeof(kids)))return 0;
+    for(int i=0;i<6;i++)if(kids[i]!=vu+stock_cats[i])return 0;
+    return 1;
+}
+static int preflight(void){
+    u32 x,mgrv;unsigned char sig[sizeof(signature)];
+    epoch0=epoch();if(!epoch0||!get_maps())return 0;
+    slot=vu+SLOT;stock=vu+STOCK;
+    if(!file_id(VU,10854816u,0xce4f06d8u)||!file_id(LC,984292u,0x66a3611eu)||!file_id(OBJ,19825508u,0x28c5b5abu)||!file_id(CC,10206464u,0xfb61b21fu))return 0;
+    fd=open(MEM,2);if(fd<0||epoch()!=epoch0)return 0;
+    if(!word(lc+SVC,&x)||x!=0xef000000u||!rd(vu+STOCK-1,sig,sizeof(sig))||!same(sig,signature,sizeof(sig)))return 0;
+    if(!root_stock_ok())return 0;
+    if(!word(vu+0x8d5644u,&x)||x!=RSTOCK||!rd(vu+RSTOCK-1,sig,sizeof(render_sig))||!same(sig,render_sig,sizeof(render_sig)))return 0;
+    if(!word(vu+CSLOT,&x)||x!=CSTOCK)return 0;
+    for(int i=0;i<7;i++){
+        if(!word(vu+MGRSTOCK+mgr_slot_off[i],&x)||x!=mgr_slot_stock[i])return 0;
+    }
+    if(!word(vu+MGR,&mgrv))return 0;
+    if(mgrv!=0&&mgrv!=vu+MGRSTOCK)return 0;
+    return 1;
+}
+static int map_ready(void){
+    char l[512],perm[5],path[256];u32 a,b,off;int code=0,data=0,icode=0,itex=0;
+    FILE*f=fopen("/proc/163/maps","r");if(!f)return 0;
+    while(fgets(l,sizeof(l),f)){
+        path[0]=0;
+        int n=sscanf(l,"%x-%x %4s %x %*s %*s %255s",&a,&b,perm,&off,path);
+        if(n!=4||off!=0)continue;
+        if(a<=mem&&b>=mem+PAGE&&!strcmp(perm,"r-xp"))code=1;
+        if(a<=mem+PAGE&&b>=mem+3*PAGE&&!strcmp(perm,"rw-p"))data=1;
+        if(a<=mem+E25_ICON_CODE_PAGE*PAGE&&b>=mem+(E25_ICON_CODE_PAGE+1u)*PAGE&&!strcmp(perm,"r-xp"))icode=1;
+        if(a<=mem+E25_ICON_TEX_PAGE*PAGE&&b>=mem+E25_ICON_TOTAL_PAGES*PAGE&&!strcmp(perm,"rw-p"))itex=1;
+    }
+    fclose(f);return code&&data&&icode&&itex;
+}
+static int copy_verify(u32 addr,const unsigned char*src,unsigned n){
+    unsigned pos=0,c;
+    while(pos<n){
+        c=n-pos;if(c>sizeof(buf))c=sizeof(buf);
+        for(unsigned i=0;i<c;i++)buf[i]=src[pos+i];
+        if(!wr(addr+pos,buf,c))return 0;
+        pos+=c;
+    }
+    pos=0;
+    while(pos<n){
+        c=n-pos;if(c>sizeof(buf))c=sizeof(buf);
+        if(!rd(addr+pos,buf,c))return 0;
+        for(unsigned i=0;i<c;i++)if(buf[i]!=src[pos+i])return 0;
+        pos+=c;
+    }
+    return 1;
+}
+static int state_write(void){
+    struct state st={0xe25ba703u,epoch0,vu,mem};
+    int f=open(STATE,1|64|128,0600);if(f<0)return 0;
+    int n=write(f,&st,sizeof(st));close(f);return n==(int)sizeof(st);
+}
+static int restore_one(u32 address,u32 original,u32 hook){
+    u32 x;
+    if(epoch()!=epoch0||!word(address,&x))return 0;
+    if(x==original)return 1;
+    if(x!=hook)return 0;
+    return wr(address,&original,4)&&word(address,&x)&&x==original;
+}
+#define ASSET(name) extern unsigned char name##_start[],name##_end[]
+ASSET(med_on);ASSET(med_off);ASSET(high_on);ASSET(high_off);ASSET(worker);
+static int asset(const char*path,const unsigned char*a,const unsigned char*b){
+    unsigned n=(unsigned)(b-a),pos=0;u32 h=2166136261u;
+    for(unsigned i=0;i<n;i++)h=(h^a[i])*16777619u;
+    int f=open(path,1|64|128,0600);if(f<0)return 0;
+    while(pos<n){int w=write(f,a+pos,n-pos);if(w<=0){close(f);return 0;}pos+=(unsigned)w;}
+    if(close(f))return 0;
+    return file_id(path,n,h);
+}
+static int assets(void){
+    return asset("/tmp_network/e25_med_on.ko",med_on_start,med_on_end)&&
+        asset("/tmp_network/e25_med_off.ko",med_off_start,med_off_end)&&
+        asset("/tmp_network/e25_high_on.ko",high_on_start,high_on_end)&&
+        asset("/tmp_network/e25_high_off.ko",high_off_start,high_off_end)&&
+        asset("/tmp_network/e25_worker.sh",worker_start,worker_end);
+}
+static int status(u32 actual,u32 error){
+    return epoch()==epoch0&&wr(mem+PAGE+__builtin_offsetof(struct e25_marker,actual),&actual,4)&&
+        wr(mem+PAGE+__builtin_offsetof(struct e25_marker,backend_error),&error,4);
+}
+/* Mode 1 (full red) backend via the guarded .ko modules. */
+static int backend(u32 profile,int on){
+    if(epoch()!=epoch0)return 3;
+    const char *cmd=profile==1?(on?"/bin/busybox sh /tmp_network/e25_worker.sh med_on":"/bin/busybox sh /tmp_network/e25_worker.sh med_off"):
+        profile==2?(on?"/bin/busybox sh /tmp_network/e25_worker.sh high_on":"/bin/busybox sh /tmp_network/e25_worker.sh high_off"):0;
+    if(!cmd)return 3;
+    note(cmd);
+    int rc=system(cmd);
+    if(rc<0||(rc&255))return 3;
+    return (unsigned)rc>>8;
+}
+static u32 hook_addr(const unsigned char*a){return mem+(u32)(a-e25_blob_start);}
+static u32 fake_vtbl_addr(void){return mem+2*PAGE+(u32)__builtin_offsetof(struct e25_native,fake_vtbl);}
+static int hook_ok(void){
+    u32 a,b,c,mgr,fake;struct e25_native nv;
+    if(epoch()!=epoch0)return 0;
+    if(!word(slot,&a)||a!=mem)return 0;
+    if(!word(vu+RSLOT,&b)||b!=hook_addr(e25_render_start))return 0;
+    if(!word(vu+CSLOT,&c)||c!=hook_addr(e25_close_start))return 0;
+    if(!rd(mem+2*PAGE,&nv,sizeof(nv)))return 0;
+    if(nv.icon_ops!=mem+E25_ICON_CODE_PAGE*PAGE+(u32)(e25_icon_helper-e25_icon_code_start))return 0;
+    if(!word(vu+MGR,&mgr))return 0;
+    fake=fake_vtbl_addr();
+    if(mgr==fake)return 1;
+    if(nv.flags&E25_NF_MGR_PATCHED)return 0;
+    if(mgr!=0&&mgr!=vu+MGRSTOCK)return 0;
+    return 1;
+}
+#include "ui_backend.inc"
+
+static int prop_patch(struct e25_prop*p,int n,int key,u32 value){
+    for(int i=0;i<n;i++)if(p[i].key==key){p[i].value=value;return 1;}
+    return 0;
+}
+static int prop_check(const struct e25_prop*p,int n,int key,u32 type,u32 value){
+    for(int i=0;i<n;i++)if(p[i].key==key)return p[i].type==type&&p[i].value==value;
+    return 0;
+}
+static int prop_load(u32 addr,struct e25_prop*p,int n){
+    return rd(addr,p,(unsigned)(12*n));
+}
+static void build_native(struct e25_native*nv,u32*stockkids){
+    unsigned char*b=(unsigned char*)nv;
+    for(unsigned i=0;i<sizeof(*nv);i++)b[i]=0;
+    u32 base2=mem+2*PAGE;
+    nv->magic=0x4532354eu;
+    nv->flags=E25_NF_READY;
+    nv->root=vu+ROOT;
+    nv->stock_children=vu+CHILDREN;
+    for(int i=0;i<6;i++)nv->top[i]=stockkids[i];
+    struct e25_prop*cat=nv->cat_pr,*page=nv->page_pr,*row0=nv->row0_pr,*row1=nv->row1_pr;
+    struct e25_prop*off=&nv->opt_pr[0][0],*on=&nv->opt_pr[1][0];
+    if(!prop_load(vu+VU_CAT_TEMPLATE,cat,6)||!prop_patch(cat,6,0x13,0))return;
+    if(!prop_load(vu+VU_PAGE_TEMPLATE,page,6))return;
+    if(!prop_load(cc+CC_ROW0_TEMPLATE,row0,5)||!prop_check(row0,5,0x0b,1,2)||!prop_check(row0,5,0x0c,1,0)||!prop_patch(row0,5,0x0e,E25_EXT_ASTRO))return;
+    if(!prop_load(cc+CC_ROW1_TEMPLATE,row1,5)||!prop_check(row1,5,0x0b,1,2)||!prop_check(row1,5,0x0c,1,0)||!prop_patch(row1,5,0x0e,E25_EXT_BULB))return;
+    if(!prop_load(cc+CC_OPTOFF_TEMPLATE,off,6)||!prop_load(cc+CC_OPTON_TEMPLATE,on,6))return;
+    for(int i=0;i<6;i++){
+        if(off[i].key==0x0f||off[i].key==0x10)off[i].value=0;
+        if(on[i].key==0x0f||on[i].key==0x10)on[i].value=1;
+    }
+    if(!prop_check(off,6,0x0f,1,0)||!prop_check(off,6,0x10,1,0)||
+       !prop_check(on,6,0x0f,1,1)||!prop_check(on,6,0x10,1,1))return;
+    for(int k=2;k<4;k++)for(int i=0;i<6;i++){
+        nv->opt_pr[k][i]=nv->opt_pr[k&1][i];
+    }
+    u32 cat_addr=base2+(u32)__builtin_offsetof(struct e25_native,cat);
+    u32 page_addr=base2+(u32)__builtin_offsetof(struct e25_native,page);
+    u32 row_addr[2]={base2+(u32)__builtin_offsetof(struct e25_native,row0),
+                     base2+(u32)__builtin_offsetof(struct e25_native,row1)};
+    u32 opt_addr[4];
+    for(int i=0;i<4;i++)opt_addr[i]=base2+(u32)__builtin_offsetof(struct e25_native,opt)+(u32)(i*sizeof(struct e25_node));
+    u32 cat_kids=base2+(u32)__builtin_offsetof(struct e25_native,cat_kids);
+    u32 page_kids=base2+(u32)__builtin_offsetof(struct e25_native,page_kids);
+    u32 row0_kids=base2+(u32)__builtin_offsetof(struct e25_native,row0_kids);
+    u32 row1_kids=base2+(u32)__builtin_offsetof(struct e25_native,row1_kids);
+    nv->top[6]=cat_addr;
+    nv->cat_kids[0]=page_addr;
+    nv->page_kids[0]=row_addr[0];nv->page_kids[1]=row_addr[1];
+    nv->row0_kids[0]=opt_addr[0];nv->row0_kids[1]=opt_addr[1];
+    nv->row1_kids[0]=opt_addr[2];nv->row1_kids[1]=opt_addr[3];
+    u32 cat_pd=base2+(u32)__builtin_offsetof(struct e25_native,cat_pd);
+    u32 page_pd=base2+(u32)__builtin_offsetof(struct e25_native,page_pd);
+    u32 row0_pd=base2+(u32)__builtin_offsetof(struct e25_native,row0_pd);
+    u32 row1_pd=base2+(u32)__builtin_offsetof(struct e25_native,row1_pd);
+    nv->cat_pd.records=base2+(u32)__builtin_offsetof(struct e25_native,cat_pr);nv->cat_pd.count=6;
+    nv->page_pd.records=base2+(u32)__builtin_offsetof(struct e25_native,page_pr);nv->page_pd.count=6;
+    nv->row0_pd.records=base2+(u32)__builtin_offsetof(struct e25_native,row0_pr);nv->row0_pd.count=5;
+    nv->row1_pd.records=base2+(u32)__builtin_offsetof(struct e25_native,row1_pr);nv->row1_pd.count=5;
+    for(int i=0;i<4;i++){
+        nv->opt_pd[i].records=base2+(u32)__builtin_offsetof(struct e25_native,opt_pr)+(u32)(i*6*12);
+        nv->opt_pd[i].count=6;
+    }
+    nv->cat=(struct e25_node){cc+0x918ec8u,cat_kids,1,cat_pd,vu+ROOT,2,1,7,7,1};
+    nv->page=(struct e25_node){cc+0x918ec8u,page_kids,2,page_pd,cat_addr,3,1,1,1,1};
+    nv->row0=(struct e25_node){cc+0x918ec8u,row0_kids,2,row0_pd,page_addr,4,1,1,1,1};
+    nv->row1=(struct e25_node){cc+0x918ec8u,row1_kids,2,row1_pd,page_addr,4,1,2,2,1};
+    for(int i=0;i<4;i++){
+        u32 parent=row_addr[i>>1];
+        int sr=(i&1)+1;
+        nv->opt[i]=(struct e25_node){cc+0x918ec8u,0,0,base2+(u32)__builtin_offsetof(struct e25_native,opt_pd)+(u32)(i*8),parent,5,0,(u32)sr,(u32)sr,1};
+    }
+    for(int i=0;i<24;i++)if(!word(vu+MGRSTOCK+(u32)i*4,&nv->fake_vtbl[i]))return;
+    u32*ft=nv->fake_vtbl;
+    ft[0x0cu/4]=hook_addr(e25_mgr_get_entry);
+    ft[0x34u/4]=hook_addr(e25_mgr_disable_entry);
+    ft[0x38u/4]=hook_addr(e25_mgr_valdisable_entry);
+    ft[0x44u/4]=hook_addr(e25_mgr_set_entry);
+    ft[0x54u/4]=hook_addr(e25_mgr_exec_entry);
+    nv->stock_vtbl=vu+MGRSTOCK;
+    nv->mgr=vu+MGR;
+    nv->last_cat=6;
+    nv->astro_val=0;nv->bulb_val=0;
+    nv->icon_ops=mem+E25_ICON_CODE_PAGE*PAGE+(u32)(e25_icon_helper-e25_icon_code_start);
+}
+static int install(void){
+    u32 x,rc,args[6]={0x30000000u,E25_ICON_TOTAL_PAGES*PAGE,3,0x22,~0u,0};
+    if(!word(slot,&x)||x!=STOCK){note("E25_STOP_SLOT_NOT_STOCK");return 0;}
+    if(!word(vu+RSLOT,&x)||x!=RSTOCK){note("E25_STOP_RENDER_SLOT");return 0;}
+    if(!word(vu+CSLOT,&x)||x!=CSTOCK){note("E25_STOP_CLOSE_SLOT");return 0;}
+    if(!remote_sys(192,args,&mem)||mem<0x10000||mem>0x70000000||mem%PAGE){note("E25_STOP_MMAP");return 0;}
+    hex("E25_ANON_MAPPING",mem);
+    unsigned n=(unsigned)(e25_blob_end-e25_blob_start),off=(unsigned)(e25_blob_params-e25_blob_start);
+    if(n>PAGE||off+sizeof(struct e25_params)>n)return 0;
+    for(unsigned i=0;i<n;i++)buf[i]=e25_blob_start[i];
+    u32 rh=hook_addr(e25_render_start);
+    struct e25_params params={slot,stock,vu+VPTR,vu+ROOT,mem+PAGE,mem,obj,cc,vu,vu+RSTOCK,vu+RSLOT,rh,vu+CSTOCK,0};
+    for(unsigned i=0;i<sizeof(params);i++)buf[off+i]=((unsigned char*)&params)[i];
+    if(!wr(mem,buf,n)||!rd(mem,buf+PAGE,n)||!same(buf,buf+PAGE,n))return 0;
+    unsigned ic=(unsigned)(e25_icon_code_end-e25_icon_code_start);
+    unsigned it=(unsigned)(e25_icon_tex_end-e25_icon_tex_start);
+    u32 icon_page=mem+E25_ICON_CODE_PAGE*PAGE;
+    u32 icon_fn=icon_page+(u32)(e25_icon_helper-e25_icon_code_start);
+    if(!ic||ic>PAGE||it!=E25_ICON_TEX_BYTES||
+       !(icon_fn&1u)||icon_fn<icon_page||(icon_fn&~1u)>=icon_page+ic){
+        note("E25_STOP_ICON_PAYLOAD");return 0;
+    }
+    if(!copy_verify(icon_page,e25_icon_code_start,ic)){note("E25_STOP_ICON_CODE");return 0;}
+    if(!copy_verify(mem+E25_ICON_TEX_PAGE*PAGE,e25_icon_tex_start,it)){note("E25_STOP_ICON_TEXTURE");return 0;}
+    args[0]=mem;args[1]=mem+n;args[2]=0;args[3]=args[4]=args[5]=0;
+    if(!remote_sys(0xf0002,args,&rc)||rc){note("E25_STOP_CACHEFLUSH");return 0;}
+    args[0]=icon_page;args[1]=icon_page+ic;args[2]=0;args[3]=args[4]=args[5]=0;
+    if(!remote_sys(0xf0002,args,&rc)||rc){note("E25_STOP_ICON_CACHEFLUSH");return 0;}
+    args[0]=mem;args[1]=PAGE;args[2]=5;
+    if(!remote_sys(125,args,&rc)||rc){note("E25_STOP_MPROTECT");return 0;}
+    args[0]=icon_page;args[1]=PAGE;args[2]=5;
+    if(!remote_sys(125,args,&rc)||rc){note("E25_STOP_ICON_MPROTECT");return 0;}
+    if(!map_ready()||!word(mem+PAGE,&x)||x!=0)return 0;
+    u32 stockkids[6];
+    if(!rd(vu+CHILDREN,stockkids,sizeof(stockkids))){note("E25_STOP_STOCK_KIDS");return 0;}
+    for(int i=0;i<6;i++)if(stockkids[i]!=vu+stock_cats[i]){note("E25_STOP_STOCK_KIDS");return 0;}
+    struct e25_native nv;
+    build_native(&nv,stockkids);
+    if(nv.magic!=0x4532354eu||nv.cat.count!=1||nv.page.count!=2||nv.row0.count!=2||nv.row1.count!=2||
+       nv.cat.srnum!=7||nv.cat.props!=mem+2*PAGE+(u32)__builtin_offsetof(struct e25_native,cat_pd)||
+       nv.icon_ops!=icon_fn||
+       nv.fake_vtbl[0x0cu/4]!=hook_addr(e25_mgr_get_entry)||nv.fake_vtbl[0x44u/4]!=hook_addr(e25_mgr_set_entry)){
+        note("E25_STOP_NATIVE_TEMPLATE");return 0;
+    }
+    u32 base2=mem+2*PAGE;
+    struct e25_native back;
+    if(!wr(base2,&nv,sizeof(nv))||!rd(base2,&back,sizeof(back))||!same(&nv,&back,sizeof(nv))){note("E25_STOP_NATIVE_PAGE");return 0;}
+    struct e25_lifecycle lc0;
+    e25_init(&lc0);
+    u32 lcaddr=mem+PAGE+(u32)__builtin_offsetof(struct e25_marker,lc);
+    if(!wr(lcaddr,&lc0,sizeof(lc0))||!rd(lcaddr,&back,sizeof(lc0))||!same(&lc0,&back,sizeof(lc0))){note("E25_STOP_LC_INIT");return 0;}
+    if(!state_write()){note("E25_STOP_STATE_EXISTS");return 0;}
+    u32 ch=hook_addr(e25_close_start);
+    if(!word(slot,&x)||x!=STOCK||!word(vu+RSLOT,&x)||x!=RSTOCK||!word(vu+CSLOT,&x)||x!=CSTOCK){note("E25_STOP_SLOT_CHANGED");return 0;}
+    if(!wr(vu+CSLOT,&ch,4)||!word(vu+CSLOT,&x)||x!=ch){
+        restore_one(vu+CSLOT,CSTOCK,ch);note("E25_STOP_CLOSE_HOOK");return 0;
+    }
+    if(!wr(vu+RSLOT,&rh,4)||!word(vu+RSLOT,&x)||x!=rh){
+        restore_one(vu+RSLOT,RSTOCK,rh);restore_one(vu+CSLOT,CSTOCK,ch);note("E25_STOP_RENDER_HOOK");return 0;
+    }
+    if(!wr(slot,&mem,4)||!word(slot,&x)||x!=mem){
+        restore_one(slot,STOCK,mem);restore_one(vu+RSLOT,RSTOCK,rh);restore_one(vu+CSLOT,CSTOCK,ch);
+        note("E25_STOP_EVENT_HOOK");return 0;
+    }
+    note("E25_ARMED_NATIVE_MENU");return 1;
+}
+static u32 uptime_sec(void){
+    char line[80];FILE*f=fopen("/proc/uptime","r");if(!f)return 0;
+    int ok=fgets(line,sizeof(line),f)!=0;fclose(f);
+    return ok?(u32)strtoul(line,0,10):0;
+}
+static int check_root_stock(void){
+    u32 r[10],kids[6];
+    if(!rd(vu+ROOT,r,40)||r[0]!=cc+0x918ec8u||r[1]!=vu+CHILDREN||r[2]!=6u||r[5]!=1u||r[6]<1u||r[6]>6u)return 0;
+    if(!rd(vu+CHILDREN,kids,sizeof(kids)))return 0;
+    for(int i=0;i<6;i++)if(kids[i]!=vu+stock_cats[i])return 0;
+    return 1;
+}
+static int host_restore_root(u32 last_cat){
+    u32 r[10],topaddr=mem+2*PAGE+(u32)__builtin_offsetof(struct e25_native,top);
+    if(!rd(vu+ROOT,r,40)||r[0]!=cc+0x918ec8u)return 0;
+    if(r[1]!=topaddr&&(r[1]!=vu+CHILDREN||r[2]!=6u))return 0;
+    if(r[6]<1u||r[6]>6u){
+        u32 sel=(last_cat>=1u&&last_cat<=6u)?last_cat:6u;
+        if(!wr(vu+ROOT+24,&sel,4))return 0;
+    }
+    if(r[1]==topaddr){
+        u32 sc=vu+CHILDREN,c6=6u;
+        if(!wr(vu+ROOT+8,&c6,4)||!wr(vu+ROOT+4,&sc,4))return 0;
+    }
+    return check_root_stock();
+}
+enum apply_result { APPLY_UNKNOWN, APPLY_ACCEPTED, APPLY_NEEDS_OFF };
+static enum apply_result apply_snapshot(const struct e25_settings *s,u32 *actual,u32 *profiles,u32 *applied){
+    u32 desired=s->mode==0?0:s->mode==1?(1u+s->brightness):(3u+s->brightness);
+    hex("E25_DESIRED",desired);
+    if(desired==*actual){note("E25_COMMIT_NO_CHANGE");return APPLY_ACCEPTED;}
+    if(*actual>=3&&desired>=3){*actual=desired;(*applied)++;*profiles|=1u<<desired;note("E25_UI_BRIGHTNESS_REQUEST");return APPLY_ACCEPTED;}
+    if(*actual&&desired){note("E25_TRANSITION_DEFERRED_OFF_REQUIRED");return APPLY_NEEDS_OFF;}
+    if(desired>=3){
+        if(ui_begin()){*actual=desired;(*applied)++;*profiles|=1u<<desired;note("E25_UI_MODE_ARMED");return APPLY_ACCEPTED;}
+        return APPLY_UNKNOWN;
+    }
+    if(*actual>=3&&!desired){
+        if(ui_restore()){*actual=0;(*applied)++;note("E25_UI_OFF_VERIFIED");return APPLY_ACCEPTED;}
+        return APPLY_UNKNOWN;
+    }
+    if(desired){
+        int rc=backend(desired,1);
+        hex("E25_ON_RESULT",rc);
+        if(rc==0){*actual=desired;(*applied)++;*profiles|=1u<<desired;note("E25_SOURCE_ON_VERIFIED");return APPLY_ACCEPTED;}
+        if(rc==5)note("E25_SOURCE_GUARD_REFUSED_NO_WRITE");
+        if(rc==4){note("E25_PARTIAL_ON_ATTEMPT_RESTORE");(void)backend(desired,0);return APPLY_UNKNOWN;}
+        return APPLY_UNKNOWN;
+    }
+    {
+        int rc=backend(*actual,0);
+        hex("E25_OFF_RESULT",rc);
+        if(rc==0){*actual=0;(*applied)++;note("E25_SOURCE_OFF_VERIFIED");return APPLY_ACCEPTED;}
+        return APPLY_UNKNOWN;
+    }
+}
+static void log_native(const struct e25_native*nv,const struct e25_marker*m,u32 actual,u32 error,
+                       int root_ok,int mgr_ok,int slots_ok){
+    hex("E25_ENTER",m->enter);hex("E25_LEAVE",m->leave);hex("E25_RENDER",m->render);
+    hex("E25_ICON_RENDER",m->icon_render);hex("E25_ICON_RESTORE",m->icon_restore);
+    hex("E25_RESTORE_MASK",m->restore_mask);
+    hex("E25_ERRORS",m->err);hex("E25_ICON_ERROR",m->icon_error);
+    hex("E25_ACTUAL",actual);hex("E25_BACKEND_ERROR",error);
+    hex("E25_CONFIRM_MODE",m->lc.confirmed.mode);hex("E25_CONFIRM_BRIGHTNESS",m->lc.confirmed.brightness);
+    hex("E25_CONFIRM_EVF",m->lc.confirmed.evf);hex("E25_CONFIRM_BULB",m->lc.confirmed.bulb);
+    hex("E25_APPLIED_MODE",m->lc.applied.mode);hex("E25_APPLIED_BRIGHTNESS",m->lc.applied.brightness);
+    hex("E25_APPLIED_EVF",m->lc.applied.evf);hex("E25_APPLIED_BULB",m->lc.applied.bulb);
+    hex("E25_REVISION",m->lc.revision);hex("E25_APPLIED_REVISION",m->lc.applied_revision);
+    hex("E25_INFLIGHT",m->lc.inflight);hex("E25_FAILURE",m->lc.failure);
+    hex("E25_COMMIT_COUNT",m->seq);
+    hex("E25_NATIVE_PUBLISH",nv->publish_count);hex("E25_NATIVE_VERIFY_FAIL",nv->verify_fail);
+    hex("E25_NATIVE_SAVE_GUARD",nv->save_guard);hex("E25_NATIVE_CLOSE_GUARD",nv->close_guard);
+    hex("E25_NATIVE_LABEL_RENDER",nv->label_render);hex("E25_NATIVE_LABEL_RESTORE",nv->label_restore);
+    hex("E25_NATIVE_LABEL_MASK",nv->label_mask);
+    hex("E25_NATIVE_ICON_RENDER",nv->icon_render);hex("E25_NATIVE_ICON_RESTORE",nv->icon_restore);
+    hex("E25_NATIVE_ICON_OPS",nv->icon_ops);
+    hex("E25_NATIVE_ICON_CUSTOM_CREATE",nv->icon_custom_create);
+    hex("E25_NATIVE_ICON_CUSTOM_FAIL",nv->icon_custom_fail);
+    hex("E25_NATIVE_ICON_CUSTOM_RELEASE",nv->icon_custom_release);
+    hex("E25_NATIVE_ICON_CUSTOM_SEEN",nv->icon_custom_seen);
+    hex("E25_NATIVE_ICON_CUSTOM_READY",nv->icon_custom_ready);
+    hex("E25_NATIVE_ICON_CUSTOM_FAILED",nv->icon_custom_failed);
+    hex("E25_NATIVE_ICON_CUSTOM_ID_NORMAL",nv->icon_custom_id[0]);
+    hex("E25_NATIVE_ICON_CUSTOM_ID_SELECTED",nv->icon_custom_id[1]);
+    hex("E25_NATIVE_MANAGER_PATCH",nv->manager_patch);
+    hex("E25_NATIVE_ROOT_STOCK",(u32)root_ok);hex("E25_NATIVE_MANAGER_STOCK",(u32)mgr_ok);
+    hex("E25_NATIVE_SLOTS_STOCK",(u32)slots_ok);
+    hex("E25_NATIVE_ENTER",nv->enter_count);hex("E25_NATIVE_LEAVE",nv->leave_count);
+    hex("E25_NATIVE_RENDER",nv->render_count);
+    for(unsigned i=0;i<128;i++)if(m->events[i]){hex("E25_ACTIVE_EVENT",i);hex("E25_EVENT_COUNT",m->events[i]);}
+}
+int main(int argc,char**argv){
+    signal(1,(void(*)(int))1);signal(2,(void(*)(int))1);signal(15,(void(*)(int))1);
+    note("E25_BEGIN");note("E25_NATIVE_BUILD");
+    (void)argv;
+    if(argc!=1||!preflight()){note("E25_STOP_PREFLIGHT");return 1;}
+    hex("E25_EPOCH",epoch0);hex("E25_VU",vu);
+    int old=open(STATE,0);if(old>=0){close(old);note("E25_STOP_ALREADY_TESTED");return 1;}
+    if(!assets()){note("E25_STOP_ASSETS");return 1;}
+    if(!install()){note("E25_STOP_INSTALL");return 1;}
+    struct e25_marker m,check;u32 req=1,seen=0,actual=0,error=0,applied=0,restored=0,profiles=0;
+    u32 start=uptime_sec(),lastbeat=0,lastpub=0,lastenter=0,lastleave=0,lastmgr=0,lastsave=0;
+    for(int i=0;i<800;i++){
+        if(epoch()!=epoch0){note("E25_STOP_EPOCH_CHANGED_POWER_CYCLE");return 1;}
+        u32 now=uptime_sec();
+        if(start&&now&&now-start>=150){note("E25_DEADLINE");break;}
+        if(!hook_ok()){note("E25_HOOK_CHANGED");error=1;break;}
+        struct e25_native nv;
+        if(!rd(mem+2*PAGE,&nv,sizeof(nv))){note("E25_STOP_NATIVE_READ");error=1;break;}
+        if(!rd(mem+PAGE,&m,MARKER_STATE_SIZE)){note("E25_STOP_MARKER_READ");error=1;break;}
+        if(m.phase==0){
+            if(nv.publish_count!=lastpub){lastpub=nv.publish_count;hex("E25_PUBLISH_VERIFIED",lastpub);}
+            if(nv.enter_count!=lastenter){lastenter=nv.enter_count;hex("E25_LIVE_ENTER",lastenter);}
+            if(nv.leave_count!=lastleave){lastleave=nv.leave_count;hex("E25_LIVE_LEAVE",lastleave);}
+            if(nv.manager_patch!=lastmgr){lastmgr=nv.manager_patch;hex("E25_MANAGER_PATCHED",lastmgr);}
+            if(nv.save_guard!=lastsave){lastsave=nv.save_guard;hex("E25_LIVE_SAVE_GUARD",lastsave);}
+            if(nv.verify_fail){note("E25_NATIVE_VERIFY_FAIL");error=1;break;}
+            if(now&&now-lastbeat>=10){lastbeat=now;hex("E25_HEARTBEAT_UPTIME",now);hex("E25_HEARTBEAT_ACTIVE",m.active);hex("E25_HEARTBEAT_ERR",m.err);}
+            if(m.err||m.icon_error){hex("E25_MENU_ERROR",m.err);hex("E25_MENU_ICON_ERROR",m.icon_error);error=1;break;}
+        }
+        if(!error&&m.seq!=seen&&!(nv.flags&E25_NF_MENU_OPEN)&&!m.active&&!m.request&&!m.err&&!m.icon_error){
+            const u32 gate=mem+PAGE+__builtin_offsetof(struct e25_marker,backend_busy);
+            const u32 busy=1,idle=0;
+            if(!wr(gate,&busy,sizeof(busy))){note("E25_COMMIT_REFUSED_CONTEXT");error=1;break;}
+            usleep(1000000);usleep(1000000);
+            struct e25_native nv2;
+            if(!hook_ok()||!rd(mem+2*PAGE,&nv2,sizeof(nv2))||!rd(mem+PAGE,&check,MARKER_STATE_SIZE)||
+               !check.backend_busy||check.request||check.err||check.icon_error||
+               !e25_backend_window(&check)||(nv2.flags&E25_NF_MENU_OPEN)||(nv2.flags&E25_NF_VERIFY_FAIL)){
+                note("E25_COMMIT_REFUSED_CONTEXT");error=1;
+            }else if(e25_dispatch(&check.lc)){
+                struct e25_settings snap=check.lc.inflight_snapshot;
+                enum apply_result result=apply_snapshot(&snap,&actual,&profiles,&applied);
+                seen=m.seq;
+                if(result==APPLY_NEEDS_OFF){
+                    if(!e25_defer_transition(&check.lc,check.lc.inflight))error=2;
+                }else{
+                    e25_complete(&check.lc,check.lc.inflight,&snap,result==APPLY_ACCEPTED);
+                }
+                if(check.lc.failure){note("E25_BACKEND_FAILURE_STOP");error=2;}
+                if(!hook_ok()||
+                   !wr(mem+PAGE+__builtin_offsetof(struct e25_marker,lc),&check.lc,sizeof(check.lc))||
+                   !status(actual,error)){
+                    note("E25_STOP_STATUS_POWER_CYCLE");error=2;
+                }
+            }else seen=m.seq;
+            if(!wr(gate,&idle,sizeof(idle))){note("E25_COMMIT_REFUSED_CONTEXT");error=1;}
+            if(error)break;
+        }
+        if(actual>=3&&!error&&!ui_tick(actual)){
+            if(ui_restore()){actual=0;error=1;}else error=2;
+            status(actual,error);break;
+        }
+        usleep(250000);
+    }
+    if(epoch()!=epoch0||!wr(mem+PAGE+4,&req,4)){note("E25_STOP_REQUEST_POWER_CYCLE");return 1;}
+    int ui_cleanup_verified=0;
+    if(actual>=3||(actual&&error!=2)){
+        int rc=actual>=3?(ui_restore()?0:3):backend(actual,0);
+        hex(error?"E25_ERROR_OFF_RESULT":"E25_TIMEOUT_OFF_RESULT",rc);
+        if(!rc){
+            ui_cleanup_verified=actual>=3;
+            actual=0;restored++;note("E25_SOURCE_OFF_VERIFIED");
+        }else error=2;
+        status(actual,error);
+    }
+    note("E25_CLOSE_REQUESTED");
+    int cleaned=0;
+    for(int i=0;i<120;i++){
+        if(epoch()!=epoch0){note("E25_STOP_EPOCH_CHANGED");return 1;}
+        struct e25_native nv;
+        if(!rd(mem+2*PAGE,&nv,sizeof(nv)))break;
+        if(nv.flags&E25_NF_CLEANED){cleaned=1;break;}
+        if(!(nv.flags&E25_NF_MENU_OPEN)){
+            u32 ph=1,busy=1;
+            if(word(mem+PAGE,&ph)&&!ph&&word(mem+PAGE+__builtin_offsetof(struct e25_marker,backend_busy),&busy)&&!busy){
+                cleaned=1;
+                break;
+            }
+        }
+        usleep(250000);
+    }
+    if(!cleaned){note("E25_STOP_ACTIVE_POWER_CYCLE");return 1;}
+    const u32 req2=2;
+    if(!wr(mem+PAGE+4,&req2,4)){note("E25_RESTORE_UNCONFIRMED");return 1;}
+    u32 phase=1;
+    for(int i=0;i<40;i++){
+        if(!word(mem+PAGE,&phase)){
+            note("E25_RESTORE_UNCONFIRMED");
+            return 1;
+        }
+        if(!phase)break;
+        usleep(25000);
+    }
+    if(phase){
+        note("E25_RESTORE_UNCONFIRMED");
+        return 1;
+    }
+    struct e25_native nv;struct e25_marker mf;
+    if(!rd(mem+2*PAGE,&nv,sizeof(nv))||!rd(mem+PAGE,&mf,MARKER_STATE_SIZE)){
+        note("E25_STOP_LOG");return 1;
+    }
+    if(!(nv.flags&E25_NF_CLEANED)&&(nv.flags&E25_NF_MENU_OPEN)){
+        note("E25_RESTORE_UNCONFIRMED");
+        return 1;
+    }
+    int restore_fail=0;
+    int root_ok=0;
+    if(!check_root_stock()){
+        if(!host_restore_root(nv.last_cat))restore_fail=1;
+    }
+    root_ok=check_root_stock();
+    if(!root_ok)restore_fail=1;
+    if(nv.widget&&(nv.flags&E25_NF_MENU_OPEN)){
+        u32 x=0,y=0,z=0,c=0;
+        if(!word(nv.widget,&x)||x!=vu+0x8d5498u||!word(nv.widget+0x181ac,&y)||y!=vu+ROOT||
+           !word(nv.widget+0x1c8,&z)||z!=6u||!word(nv.widget+0x1d4,&c)||c<1u||c>6u){
+            note("E25_NATIVE_CACHE_UNCONFIRMED");restore_fail=1;
+        }
+    }
+    u32 mg=0,fake=fake_vtbl_addr();
+    int mgr_ok=0;
+    if(word(vu+MGR,&mg)){
+        if(mg==vu+MGRSTOCK)mgr_ok=1;
+        else if(mg==fake){u32 stockvt=vu+MGRSTOCK;if(wr(vu+MGR,&stockvt,4)&&word(vu+MGR,&mg)&&mg==stockvt)mgr_ok=1;}
+        else if(mg==0&&!(nv.flags&E25_NF_MGR_PATCHED))mgr_ok=1;
+    }
+    if(!mgr_ok)restore_fail=1;
+    u32 rh=hook_addr(e25_render_start),ch=hook_addr(e25_close_start);
+    int sl1=restore_one(slot,STOCK,mem);
+    int sl2=restore_one(vu+RSLOT,RSTOCK,rh);
+    int sl3=restore_one(vu+CSLOT,CSTOCK,ch);
+    int slots_ok=(sl1&&sl2&&sl3);
+    if(!slots_ok)restore_fail=1;
+    if(sl1&&sl2)note("E25_BOTH_STOCK_SLOTS_VERIFIED");
+    if(sl3)note("E25_NATIVE_CLOSE_SLOT_VERIFIED");
+    if(!rd(mem+PAGE,&mf,MARKER_STATE_SIZE)||!rd(mem+2*PAGE,&nv,sizeof(nv))){
+        note("E25_STOP_LOG");return 1;
+    }
+    log_native(&nv,&mf,actual,error,root_ok,mgr_ok,slots_ok);
+    hex("E25_RESTORED",restored);
+    int native_ok=root_ok&&mgr_ok&&slots_ok&&!restore_fail;
+    int icon_custom_ok=nv.icon_ops&&nv.icon_custom_seen==3u&&!nv.icon_custom_fail&&
+        nv.icon_custom_create>=2u&&nv.icon_custom_release>=2u&&
+        !nv.icon_custom_ready&&!nv.icon_custom_failed;
+    if(native_ok&&icon_custom_ok&&nv.label_mask==0&&(mf.restore_mask&0x2fu)==0x2fu&&!mf.err&&!mf.icon_error&&
+       mf.icon_render&&mf.icon_restore&&mf.enter&&mf.leave&&mf.render&&!nv.verify_fail&&
+       mf.lc.revision==mf.lc.applied_revision&&!error&&!actual&&!mf.lc.failure){
+        note("E25_NATIVE_RESTORE_VERIFIED");
+        note("E25_PASS_NATIVE_MENU_STOCK_RESTORED");
+        return 0;
+    }
+    if(error==2||actual||restore_fail||!native_ok){
+        note(ui_cleanup_verified&&!actual?"E25_STOP_BACKEND_UI_RESTORED":"E25_RESTORE_UNCONFIRMED_POWER_CYCLE");
+        return 1;
+    }
+    if(mf.lc.revision!=mf.lc.applied_revision){note("E25_PARTIAL_PENDING_REVISION");return 2;}
+    if(!icon_custom_ok){note("E25_PARTIAL_CUSTOM_ICON");return 2;}
+    note("E25_PARTIAL");
+    return 2;
+}

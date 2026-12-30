@@ -10,3 +10,5 @@
 - E25 合并验收：若已完成图标加载和生命周期适配，则在首次进入及重入菜单时顺带检查第七图标、选中状态、原厂六分类及原厂全屏子页行为，无需单设一轮。未集成则标为待办，不阻塞其他 UI 验证。
 
 ![ASTRO 图标选中与未选中示意](astro-icon-preview.png)
+
+- E25 源码新增 `tools/e25_menu/e25_astro_icon.inc`（共享透明度游程与两态 RGBA 转换）。两态逐字节核对通过；2026-12-30 最新 E25 原型已把 96×66 两帧 RGBA4444 纹理与动态 `createImage` 辅助代码打包进同一 `tests/e25_menu/e25_preview.elf`（目标额外映射页，不占 blob），失败回退原厂星标。设备端尚未实机验证，详见 `research/a7m3-403/E25_TELESCOPE_ICON.md`。

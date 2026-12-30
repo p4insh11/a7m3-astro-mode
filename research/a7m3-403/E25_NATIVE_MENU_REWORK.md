@@ -1,0 +1,95 @@
+# M3 4.03 原生 ASTRO 第七分类 · 可行性与原生原型实现记录
+
+## 结论与交付
+
+按机主明确决定（方案 1：现有静态结论直接实现原生两项菜单原型，接受一次 RAM-only 实机风险，不写 Flash、不持久化），本轮在 `tools/e25_menu/` 交付了可构建的**原生第七分类设备原型**，并把原创望远镜/四角星图标经原厂动态 ImageData 接口接入第七槽；已更新 `tests/e25_menu/e25_preview.elf`、`SHA256.txt`。它不是已获实机验证的发布版：未连接相机、未执行设备操作，以下未证实假设仍需实机按[设备验收文档](../../docs/A7M3_403_E25_DEVICE_TEST.md)核对；图标接口、纹理和回退细节另见[图标接入记录](E25_TELESCOPE_ICON.md)。
+
+- 新 ELF：`tests/e25_menu/e25_preview.elf`，SHA256 `4eebab10fcd5daad57bf33a5525da4a516cd971041aa48b1e3bf57fb00f2d742`，ELF 大小 137124 B。
+- blob：**4072 B**（上限 4096 B，余 24 B），无 `DT_TEXTREL`，blob 范围内 0 个重定位；图标辅助代码 512 B 位于同 ELF 的 `.text.e25icon`（页 3 RX，0 重定位），RGBA4444 两帧纹理 25344 B 位于 `.rodata.e25icon`（页 4–10 RW）。mmap 扩为 11 页 = 45056 B，`struct e25_native` 1272 B。
+- 上一版原生星标 ELF 备份：`tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`（已核对）；更早私有页版备份：`tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`。
+- 主机回归：C 12 组通过（原有 9 组 + `E25_NATIVE_TWO_ITEMS_PASS`、`E25_NATIVE_SAVE_GUARD_PASS`、`E25_ICON_4444_PASS`）；Python 50 项通过（`tools/e25_lifecycle_model` 25 项、`tools/e25_log_check` 14 项、`tools/e25_menu/test_native_publish_contract.py` 11 项）。
+- 本轮只修改 `tools/e25_menu/`、`tests/e25_menu/`、相关 `docs/` 与 `research/a7m3-403/` 文档/报告及 `/tmp`；未连接相机、未执行设备操作、未写 Flash、未发布推送。当前目录不是 Git 仓库，无法用 Git 核对工作树。
+
+## 原设计审查中的阻塞与本次取舍
+
+此前两轮主机侧审查指出：M3 原生行/选项 ABI 完整提交与取消路径、原厂全屏返回重绑、`Bkup_Write` 三个键的全部旁路、线程/回调排空不能由静态材料完全证明，因此原结论为“不足以交付原生发布 ELF”。机主已明确要求不再仅以未证实点拒绝交付可测试设备原型，并接受一次 RAM-only 实机风险；因此本轮按最小可行原生原型实现，保留所有可静态确定的 M3 4.03 地址/结构，采用保守失败保护，并把无法静态证明的部分逐条列为未证实假设（见下），不宣称已完成安全证明。
+
+复用上游 `a7r3-ram-extension-menu/src/modules/a7r3_native_tab7.c` 与 `demo_native_tab7.c` 的**职责划分**（RAM 构造选中树节点、发布 count=N 子表、manager 扩展 get/set/disable/exec、渲染后放置预留第七控件、逆序撤销恢复），未复制其 R3 地址、代码或图标资源，也未复制其 GPLv3 源码/资源；所有 M3 偏移、节点结构、属性模板和回调槽均来自本仓库已有 M3 4.03 静态证据和本地验证固件提取。
+
+## 实现摘要
+
+### 1. 安装前检查与内存布局
+
+`installer.c` 延续原有 preflight：核对 `viewUnified2.so`、`libc-2.11.2.so`、`libObj.so`、`CautionConfig.so` 的大小与 FNV、`im.elf` epoch、libc SVC 签名、原厂根（`VU+0xa673dc`）vptr `CC+0x918ec8`、六类子表地址 `VU+0x8f311c` 与六个已知分类节点指针（`VU+0xa69c88/.../a6c400`，顺序不变）、原厂事件槽 `VU+0x87b6f8`（stock `VU+0x21fd8f`）、渲染槽 `VU+0x8d5644`（stock `VU+0x58308d`）、关闭虚拟槽 `VU+0x87b6e4`（stock `VU+0x21e375`，E16/E17 已定位的退出保存例程）、manager 单例对象 `VU+0xa61c18` 及其原厂 vtable `VU+0x87f720` 的七个槽位值。manager vptr 允许 0（懒构造尚未发生）或原厂值，其他值拒绝启动。
+
+mmap 请求 11 个匿名页：页 0 为 blob 代码（RX，4072 B），页 1 为既有 `struct e25_marker`（3880 B，未扩大，沿用 E25 生命周期字段），页 2 为 `struct e25_native`（1272 B，RW，含图标动态句柄/计数），页 3 为原创图标辅助代码（RX，512 B），页 4–10 为两帧 96×66 RGBA4444 纹理（RW）。installer 在页 2 构造：
+
+- 8 个 40 字节 `CmnViewSettingNode` 形态节点：第七分类（depth2, srnum/index=7）、单页、两行、每行两个 OFF/ON 选项；全部使用 M3 4.03 已验证的基类 vptr `CC+0x918ec8`，父指针、depth、selected、srnum、index、state 显式填写。
+- 7 项顶层子表：原六类指针原样保留 + 新分类节点；子数组、父节点和属性描述符均在数据页内自有，不把原厂六节点交给新数组析构，也不原地改写原厂六元素静态数组。
+- 属性表从当前 4.03 内存中的既有模板复制后修补：分类属性取自 `VU+0x64f51c`（6 条，仅把分类属性 `0x13` 从原厂 4 改为 0）；页属性取自 `VU+0x64302c`（6 条）；两行属性取自 `CC+0x8aa284` / `CC+0x855790`（5 条，保留 display type `0x0b=2`、behavior `0x0c=0`，把 proc ID `0x0e` 改为扩展 ID `0x7f01`/`0x7f02`）；OFF/ON 选项属性取自 `CC+0x869594` / `CC+0x7e852c`（6 条，标题资源即原厂 OFF/ON 占位，修正 `0x0f`/`0x10` 值为 0/1）。所有模板键值都在 installer 内逐项核对，缺失或格式不符则不安装。
+- manager 替身 vtable：复制原厂 `VU+0x87f720` 前 24 个指针（0x60 B），仅改写 5 槽：get `+0x0c`、disable `+0x34`、value-disable `+0x38`、set `+0x44`、exec `+0x54`，指向 blob 内对应 ARM trampoline/C 函数。grays 槽保留原厂（对大于 0x269 的 ID 原厂查找返回空，得 false）。
+- 初始 lifecycle 写入 marker（`e25_init`，`draft_field=E25_NFIELDS`）。
+
+### 2. Blob 钩子职责（`entry.S` + `preview.c`）
+
+- **事件槽**（`VU+0x87b6f8` ARM 入口）：记录当前 `ViewSettingMenu` 指针与菜单打开状态，统计进入/离开 ASTRO 分类，执行保存字段护栏，始终返回 0 交回原厂事件分发（不拦截原厂左右/上下/确认/退出路由，不实现私有 Apply 页）。
+- **关闭槽**（`VU+0x87b6e4` ARM 入口）：在原厂退出保存例程前，若 ASTRO（分类 7）或上一分类为 7，则把 `view+0x134`、`view+0x14c` 夹回最近合法原厂分类（默认 6）、清 `view+0x155` 条件保存字节，再恢复当前控件上的自定义文本/星标并清除活动/菜单标志；若处于限时清理请求，同时恢复原厂六类根并置 `CLEANED`。最后尾调原厂关闭例程 stock `VU+0x21e375`。
+- **渲染槽**（`VU+0x8d5644`，改成 pre → 原厂刷新 → post 三段）：
+  - `e25_render_pre` 获取 phase 锁并一直保持到 post 返回：首次发布时核对 manager 原厂 vptr 并替换为页 2 的替身 vtable（原厂对象懒构造为 0 时，首次渲染再核对；失败置错误不发布）、在 count 改变前保存第七槽原厂图标 ID/标志、把原厂根 `children` 换成 7 项数组且 `count=7`；随后调用原厂渲染/刷新（`VU+0x58308d`），在同一更新边界刷新控件缓存/布局/行。若是限时清理请求：先恢复四个文本标签与第七槽图标，夹紧 `view+0x134/+0x14c/+0x155`，恢复原厂六类根并夹紧根选中分类，再让原厂渲染按六类刷新。
+  - `e25_render` 在 post 核对根、控件借用根与三层缓存：首次发布要求根子表=7 项、count=7、控件 count=7、控件选中分类编号等于根选中编号；失败立即回滚原六类并置 `verify_fail/err`。选中 ASTRO（控件分类缓存为 7）时核对页数=1、行数=2，然后用 `GEN_Label::setTextDirect` 覆盖前两行标题/值文本（`Astro Mode`、`14-bit Bulb`、`OFF`/`ON`），并在 `(533,0,91,66)` 显示第七槽图标：调用页 3 辅助函数按 normal/selected 创建/缓存动态 RGBA4444 ImageData 并取得动态 res_id，经原厂 `GEN_Icon::setImage` 显示；任何创建/校验/填充失败立即回退原厂星标（未选中 `0x020cc117`、选中 `0x020cc12f`）并记专用计数。离开 ASTRO 页时按原厂渲染结果恢复/确认文本（不覆盖原厂新页面文本）并切换图标常态。清理请求完成后核对六类缓存与根，置 `CLEANED`。
+- **Manager 替换函数**：只命中 `0x7f01`/`0x7f02`；get 返回 RAM 确认值；set 校验 0/1、检查 `request/backend_busy/failure`、在 phase 锁内调用共享的 `e25_native_set` 更新 confirmed 与 revision（Astro ON 固定 `mode=2,brightness=0,evf=0`；OFF `mode=0`；B 门仅 TEST 字段）并在真正变化时递增 `seq`；disable/value-disable 返回 0；exec 返回 1（避免进入原厂 `+0x58` 回退）；其他 ID 全部调用原厂 vtable 包装函数透传。
+- **文本/图标恢复**：保存四个标签的原厂资源 ID（`GEN_Label+0x2dc`），恢复时用 `GEN_Label::setText(unsigned)` 写回并核对；若原厂新页面已替换为其它资源则不覆盖。第七槽图标恢复原保存 ID/标志、零矩形并读回核对；读回成功后再释放两帧动态 ImageData 并清零句柄/ready 位，失败则不销毁。所有清理路径在 `m->restore_mask` 记 bit0-3（四标签）与 bit5（图标恢复确认），完整为 `0x2f`。
+- **显示/B 门后端**：沿用第十轮已实机验证的 `ui_backend.inc` Mode 2 MED 校准（LCD→EVF→LCD、ui_dirty 守卫、stock pair 双白核对）和 `e25_lifecycle` revision/单在途派发模型；Astro ON 映射 Mode 2 MED，OFF 映射 OFF，B 门映射原 TEST 字段。后端仅在原厂菜单关闭、无活动 ASTRO、phase 空闲且 `backend_busy` 门控下派发；菜单打开期间不会应用，避免与 UI 线程竞争。150 秒截止/错误后冻结回调（`request=1` 清理、`request=2` 停止改动），等待清理/菜单关闭后由 installer 核对或补齐原厂根恢复，再恢复 manager vptr 与三个回调槽并逐项读回。若重启/身份或槽/根/manager/缓存/标签/图标任一核对失败，记录未确认并停止。
+- **保存隔离实现**：`e25_native_guard` 只在 ASTRO 相关（当前/上一分类>6，或即将从分类 6 右/分类 1 左进入 7）时清 `view+0x155`、夹紧 `view+0x14c`；关闭/清理时夹紧 `view+0x134` 到最近合法原厂分类；普通原厂分类下三个字段保持原值，保留原厂保存语义。不挂钩 `Bkup_Write` 本身，也未改动原厂 Flash/Backup 写入代码；扩展 ID 不会进入原厂 manager 的设置持久化模型。
+
+### 3. 与原 E25 私有页的差异
+
+旧版四字段私有画布（Display OFF/Mode1/Mode2、Bright、EVF、BULB、Apply 行、右键编辑、左键退出、六行文本覆盖）已从设备 blob 删除；新 blob 仅保留两项原生行、分类发布/恢复、manager 分流、标签/图标覆盖与保存护栏。模式 1、Bright HIGH、EVF 暖色物理后端不再提供（机主已放弃 EVF 暖色；本版 Astro ON 固定 Mode 2 MED）。宿主 C 模型保留既有四字段生命周期测试用于复用后端/回执验证，并新增原生两项映射与保存护栏断言。
+
+## 未证实假设清单（交付原型接受，实机必须核对/报告）
+
+1. **行与选项原生 ABI**：假设复制原厂两值行（display type 2、behavior 0、proc ID `0x0e`）与 OFF/ON 选项属性模板后，原厂渲染、焦点投影、提交/取消路径会按原厂行工作，并最终调用 manager 的 get/set；未在原生行上实机验证右键/中央键/波轮的具体事件链，也未证明二级弹窗选项标题/选中态完全正常（选项标题使用原厂 OFF/ON 资源，行标题仅覆盖列表两行标签，说明/guide 文本仍是原厂占位资源）。
+2. **选中选项同步**：未调用节点 `setItemSelected*` 主动同步选项选中态；期望原厂投影函数在行渲染/进入或弹窗确认时按 manager get 返回的 0/1 同步。若原厂只在内部私有路径同步而不触发，列表值仍由本版标签覆盖正确显示，但弹窗初始高亮或下一轮重入的选项选中态可能滞后，需实机核对。
+3. **分类栏布局与图标**：根 count=7 后原厂布局表第七项为零，本版在原厂渲染后手动放置第七槽图标；优先显示原创 RGBA4444 动态图像，失败回退原厂星标。格式 7/stride、动态 res_id 在 `GEN_Icon` 路径的接受度、96×66 到 91×66 布局的缩放/裁切、直通 alpha、动态资源释放时序及首帧可见性均未实机证明；顶栏高亮条/背景/第七槽命中矩形、全屏子页隐藏与返回重绑未证明。E14 只证明过预留星标在回调中显示与恢复、全屏进入时消失。
+4. **原厂控件缓存/刷新边界**：首次发布在 `VU+0x58308d` 渲染槽内 pre 换根、原厂刷新、post 核对缓存；“根、借用根、三层缓存同一更新边界”是依据本轮钩子调用顺序的设计落实，未实机证明无其他线程/消费者此时读取中间态（例如事件槽与管理器线程）。E30 已指出 M3 未提供全线程静默/排空的实机证明。
+5. **节点所有权/析构**：分类、页、行、选项使用基类 vptr `CC+0x918ec8`，借用原厂属性记录模板复制到自有数据页，父/子指针自洽；未调用 `initSettingNode/init`、也未调用原厂析构。若原厂在全屏/复制/取消路径对扩展节点调用基类 `clone()` 或 deleting destructor，可能复制数组或递归 delete 我们自有页中的节点/子表导致异常；本版假设常规两项行交互与关闭路径不触发该操作，恢复原厂六类根后不主动释放页 2。该风险需实机（尤其全屏、确认/取消、重复进出）验证；首轮建议不要从 ASTRO 进入全屏子页。
+6. **退出事件与关闭槽映射**：按 E19/E25 观察假设事件 15 及 `VU+0x87b6e4` 虚拟关闭槽覆盖 MENU/半按/owner 替换的退出保存路径；若某些退出方式绕过这两个入口，分类 7 进入退出保存键的风险未被排除。
+7. **保存路径完整性**：已用真实 M3 偏移核对 `view+0x134`（关闭保存键 `0x01070af9`）、`view+0x155` 与 `view+0x14c`（条件保存键 `0x010708b9`），并在事件/关闭槽/清理路径夹紧/清标志；但未挂钩 `Bkup_Write` 或截获调用参数，不能静态证明半按快门、换 owner、全屏返回或其它 stock 事件旁路不绕过事件槽/关闭槽，也不能证明 `0x215ed4` 分支（键 `0x01071baf`，由特定原厂事件/设置 0xb1 触发）在任意物理操作下都不可达（两个扩展 ID 不调用 0xb1，正常路径预期不影响原厂语义）。建议实机期间不做与 ASTRO 无关的特殊保存/删除操作。
+8. **manager 懒构造**：假设菜单打开时 `VU+0xa61c18` 已由原厂访问器构造为 `VU+0x87f720`，且第一次 ASTRO 参与前渲染 pre 能核对并替换；若构造值/时机不同，pre 会置错并停止而不是发布。
+9. **文本/控件布局与线程**：`w+0x9298` 行步长 `0x10a8`、标题 `+0x7a8`、值 `+0xb18` 来自 E21/E25 已实机验证的第一页布局，本版假设 2 行页同样使用前两个槽位；若不符 post 置 `err` 并停止。phase 锁为有界自旋（200000 次）；假设 UI 事件/渲染/manager 回调主要在同线程或短临界区，若其他线程长时间持锁超过自旋，事件仍透传但 manager set 可能返回失败或关闭护栏被跳过（需实机日志确认无错误）。
+10. **后端时序**：沿用 E25 Mode 2 MED 的 LCD→EVF→LCD 校准与 dirty 守卫，但原生版仅在菜单关闭后派发；假设用户在退出 MENU 后等待足够时间且不在此期间重开菜单。若重开菜单恰好落在 installer 2 秒 `backend_busy` 门内，manager set 被拒绝且 installer 记录 `E25_COMMIT_REFUSED_CONTEXT` 停止（保守失败而非继续）。
+11. **构建与主机证据边界**：C/Python 主机回归只证明状态机/契约、纹理生成/量化和发布模型、保存夹紧逻辑与映射，不证明真实 M3 节点布局、原生控件渲染、物理输入、线程时序、原厂保存旁路或析构行为；实机验收必须按设备文档逐项记录首个失败。旧 `tools/e25_log_check` 针对历史私有页日志，本版新增/复用标记见设备文档。
+12. **原创图标接口**：`createImage`/format 7/GraphicsImage 锁填充/动态 ImageData 析构均按 4.03 `libObj.so` 的 `GEN_QRCode`、`GEN_CacheInsImg` 调用点实现，并加失败回退与计数；具体证据、像素差异和完整未证实项见[图标接入记录](E25_TELESCOPE_ICON.md)。
+
+## C 正确性修复
+
+- ARM 关闭回调通过 r1 传第二个参数。渲染入口用当前调用的 pre 返回值决定是否执行 post，避免同一控件的重入回调提前释放外层锁。
+- 发布先接上七项子表再增 count。回滚先修复选中分类、缩减 count，再切回六项子表。收尾在冻结并确认锁空闲后执行主机回写。渲染期间收到的清理请求由下一次 pre 处理。
+- manager 写操作在锁内核对冻结和后端门。保存护栏用夹紧前的分类判断是否清条件保存标志。标签和图标无法核验时保留失败信号，图标恢复同时核验资源 ID 和标志。
+- 主机 C 回归增加无 ASTRO 提示时的异常分类保存断言及 INT_MIN / INT_MAX 旋钮步进断言。
+
+## 风险与失败保护
+
+- **RAM-only 边界**：不写 Flash、不写原厂持久化设置（不主动调用 `Bkup_Write`）、不自动启用、不建立持久入口、不网络发布；异常重启即回原厂运行状态（机主已接受一次风险）。
+- **发布失败回滚**：首次渲染 pre 检查根/manager/图标布局，post 核对根、控件借用根、count=7 与选中分类编号；任何不符立即恢复原六类子表/count/选中分类并置 `err/verify_fail`，installer 停止并尝试恢复显示/树/钩子。
+- **冻结与恢复顺序**：截止/错误先置 `request=1` 冻结状态写入并请求清理；等待 phase 空闲与菜单关闭（或 blob 清理渲染/关闭回调完成）；随后置 `request=2` 冻结，依次核对/恢复原厂六类根与选中分类、核对活动控件六类缓存、恢复 manager 原厂 vptr、恢复关闭/渲染/事件三个回调槽；每步均写后读回核对，最后检查根/manager/槽/文本/图标恢复标记，缺失或未确认时输出 `E25_RESTORE_UNCONFIRMED*`/`E25_STOP_*` 并返回失败。
+- **保存隔离保护**：进入/离开 ASTRO 的事件护栏、关闭槽与清理路径夹紧 `view+0x134/+0x14c` 并清 `view+0x155`；普通原厂分类路径不修改这三个字段（除非法值），避免破坏原厂保存语义。关闭 ASTRO 时原厂保存只写入最近合法原厂分类（通常 6），不写 7。
+- **渲染/文本/图标保护**：改动前校验控件、行、`GEN_Label` 与 `GEN_Icon` vptr/属性槽；不匹配置 `err/icon_error` 并停止；标签恢复按原厂资源 ID 写回核对，若原厂已重绘为其它资源则不覆盖；图标恢复先置零矩形并恢复原 ID/标志，再读回核对。
+- **资源/超时**：保留约 150 秒 uptime 截止；blob 4072/4096 B、无 TEXTREL；匿名映射固定 11 页，另在渲染回调中按需通过原厂 `createImage` 动态分配两帧图标（失败回退原厂星标，清理时释放）；菜单关闭/回调结束时恢复原厂双槽/三槽与根；若到点仍停留在活动菜单且无后续回调，installer 等待超时后报 `E25_STOP_ACTIVE_POWER_CYCLE`，按未确认处理，不继续盲目写回。
+
+## 主机回归与验证命令
+
+```sh
+cc -O2 -Wall -Wextra -Itools/e25_menu tools/e25_menu/test_lifecycle.c -o /tmp/test_lifecycle_r12
+/tmp/test_lifecycle_r12
+python3 -B -m unittest discover -s tools/e25_lifecycle_model
+python3 -B -m unittest discover -s tools/e25_log_check
+python3 -B -m unittest discover -s tools/e25_menu -p "test_native_publish_contract.py"
+sh tools/e25_menu/build.sh /tmp/e25new <rootfs_lib_dir>
+```
+
+结果：C 12 组通过（新增 `E25_ICON_4444_PASS` 覆盖 4-bit 量化/边界/摘要；`E25_NATIVE_TWO_ITEMS_PASS` 覆盖两扩展 ID、ON 固定 Mode2 MED/OFF 恢复、非法值/失败拒绝、重入保留；`E25_NATIVE_SAVE_GUARD_PASS` 覆盖 ASTRO 夹紧/清条件字节与普通原厂字段保持）；Python 25+14+11=50 项通过（新增纹理源一致性/padding/量化/摘要与图标回退/释放/重试契约）；新 ELF blob 4072 B、无 TEXTREL、blob 0 重定位；图标代码 512 B、纹理 25344 B 均在 ELF 内；原生星标旧版与 r10 备份哈希核对通过。未生成实机日志、未连接相机。
+
+## 设备验收
+
+实机前预检、150 秒操作步骤、两条项目切换与 OFF 恢复观察点、原生标记清单和失败停止规则见 [E25 设备验收文档](../../docs/A7M3_403_E25_DEVICE_TEST.md)。

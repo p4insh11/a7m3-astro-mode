@@ -1,0 +1,10 @@
+pic SetRawBitNum 0x636de77c 0x636de784 0x636de7d8 0x63ed84cd
+ 0x636de77c: ldr       r2, [pc, #0x58]
+ 0x636de77e: add       r0, pc
+ 0x636de780: ldr       r3, [pc, #0x58]
+ 0x636de782: movs      r5, #0
+ 0x636de784: add       r2, pc
+ 0x636de786: movs      r6, #0x10
+ 0x636de788: add       r3, pc
+ 0x636de78a: bl        #0x63c21e62
+ 0x636de78e: ldr       r0, [pc, #0x50]
