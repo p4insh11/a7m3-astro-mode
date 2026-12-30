@@ -6,8 +6,8 @@ from tools.long_session_model.replay import Run, replay
 
 
 OLD = Preferences(1)
-NEW = Preferences(2, 1)
-LATEST = Preferences(2, 0, 1, 1)
+NEW = Preferences(1, 1)
+LATEST = Preferences(0, 1)
 
 
 class LongSessionTest(unittest.TestCase):
@@ -31,7 +31,7 @@ class LongSessionTest(unittest.TestCase):
 
     def edit(self, preferences=NEW):
         self.event("menu")
-        self.event("draft", values=list(vars(preferences).values()))
+        self.event("draft", values=[preferences.astro_mode, preferences.bulb_test])
         return self.event("confirm")
 
     def source(self):
@@ -151,7 +151,7 @@ class LongSessionTest(unittest.TestCase):
     def test_l04_l05_display_ack_reentry_cancel_and_off(self):
         self.start()
         self.event("menu")
-        self.event("draft", values=[2, 1, 0, 0])
+        self.event("draft", values=[0, 0])
         self.event("cancel")
         self.assertEqual(self.session.current, OLD)
         self.assertIsNone(self.session.due)
@@ -161,13 +161,14 @@ class LongSessionTest(unittest.TestCase):
         self.assertEqual(self.session.due, due)
         for backend in ("lcd", "evf", "playback"):
             self.event("display_backend", backend=backend, generation=10, available=True)
-            ack = dict(backend=backend, generation=10, revision=1, mode=2)
+            ack = dict(backend=backend, generation=10, revision=1,
+                       mode=2 if backend == "lcd" else 0)
             self.assertIsNone(self.model.displays[backend].actual)
             self.assertEqual(self.event("display_ack", observed=False, **ack), "display_unconfirmed")
             self.assertEqual(self.event("display_ack", observed=True, **ack), "display_confirmed")
         self.event("display_backend", backend="lcd", generation=11, available=False)
         self.assertIsNone(self.model.displays["lcd"].actual)
-        self.assertEqual(self.model.displays["evf"].actual, 2)
+        self.assertEqual(self.model.displays["evf"].actual, 0)
         self.assertFalse(self.session.asleep)
         self.edit(DEFAULT)
         self.assertEqual(self.event("display_ack", observed=True, **ack), "stale_display_ack")
@@ -323,7 +324,7 @@ class LongSessionTest(unittest.TestCase):
 
     def test_l08_damaged_requires_authorization_and_unknown_version_is_read_only(self):
         for record, expected in ((b"X", "DAMAGED"),
-                                 (b"A7CF\x02" + encode(OLD)[5:], "UNSUPPORTED")):
+                                 (b"A7CF\x03" + encode(OLD)[5:], "UNSUPPORTED")):
             with self.subTest(status=expected):
                 self.setUp()
                 self.card(formal=record.hex())

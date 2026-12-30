@@ -83,6 +83,13 @@ shasum -a 256 tests/e25_menu/e25_preview.elf
 - **历史实机证据**按原构建和场景使用。E25 原版的局部结果不能给修订版整体验收放行。历史 R4 B 门 9/9 样本支持该批存储码值结论，E27 仍需实际菜单启停及恢复后 RAW。
 - **实机待办**包括 E25 中央 OK／波轮／MENU／半按、重入与旧视图销毁、回执和物理显示、双槽及原厂恢复。E26 须分别验证忙闲状态及转换、RTOS 执行与同步。写入还需相关槽位的端到端排空及原厂调度协调证据。E27 须验证真实 B 门和关闭恢复。V0.5 须完成 A／B／C 各自的卡和摄影验收。
 
+
+## 2026-12-30 追加产出
+
+- [STAGE2_SD_RUNTIME_FLOW.md](STAGE2_SD_RUNTIME_FLOW.md)：上游 R3 v3.6.0 SD 运行机制深读（主机 RAM / SD 固化入口、A7R3EXT 文件布局、CONFIG.CFG 行为）与 M3 4.03 V0.5「冷启动保持原厂 → 手动 RAM 会话 → 选槽绑定 → SD 只读加载」候选流程与实机闸门细化。
+- A7CF v2 配置模型对齐两项精简菜单（28 B 双开关：天文模式 ON/OFF + 14-bit B 门 TEST；v1 保留锁写）；`tools/astro_config_model/sd_config.py`、`card_samples.py`（39 个有效/故障样本生成）、README 与相关测试更新（7 套 143 项主机回归通过）。
+- [STAGE3_PERSISTENCE_STARTUP_STUDY.md](STAGE3_PERSISTENCE_STARTUP_STUDY.md)：阶段三原厂设置保存/读取/启动链检查点静态研究，V1.0 独立双槽配置协议、保存时机、恢复与救援设计，以及主机/实机缺口清单。
+
 ## 闸门与实机排期
 
 | 顺序 | 阶段与入口 | 放行依据 |

@@ -262,8 +262,8 @@ class Model:
                 display.requested is not None for display in self.displays.values()):
             return "unchanged"
         self.revision += 1
-        for display in self.displays.values():
-            display.requested = session.current.mode
+        for backend, display in self.displays.items():
+            display.requested = 2 * session.current.astro_mode if backend == "lcd" else 0
             display.actual = None
         return "confirmed"
 

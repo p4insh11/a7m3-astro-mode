@@ -10,9 +10,10 @@ from sd_config import (
 
 
 OLD = Preferences(1)
-NEW = Preferences(2, 1, 0, 1)
-THIRD = Preferences(0, 1, 1)
-SAMPLE = bytes.fromhex(
+NEW = Preferences(1, 1)
+THIRD = Preferences(0, 1)
+SAMPLE = bytes.fromhex("41374346020000001c0000000100000001000000935b6f70454e4421")
+LEGACY_SAMPLE = bytes.fromhex(
     '4137434601000000240000000200000001000000000000000100000055db044b454e4421'
 )
 
@@ -20,7 +21,7 @@ SAMPLE = bytes.fromhex(
 def change_word(record, offset, value):
     changed = bytearray(record)
     struct.pack_into('<I', changed, offset, value)
-    struct.pack_into('<I', changed, 28, zlib.crc32(changed[:28]))
+    struct.pack_into('<I', changed, 20, zlib.crc32(changed[:20]))
     return bytes(changed)
 
 
@@ -28,7 +29,7 @@ class CodecTests(unittest.TestCase):
     def test_fixed_sample_and_all_field_combinations(self):
         self.assertEqual(encode(NEW), SAMPLE)
         self.assertEqual(decode(SAMPLE), NEW)
-        for fields in itertools.product(range(3), range(2), range(2), range(2)):
+        for fields in itertools.product(range(2), repeat=2):
             p = Preferences(*fields)
             self.assertEqual(decode(encode(p)), p)
         self.assertEqual(decode(encode(THIRD)), THIRD)
@@ -45,8 +46,8 @@ class CodecTests(unittest.TestCase):
                     decode(changed)
 
     def test_invalid_input_types_and_values(self):
-        for p in (Preferences(True), Preferences(-1), Preferences(3),
-                  Preferences(0, 2), Preferences(0, 0, 2), Preferences(0, 0, 0, 2)):
+        for p in (Preferences(True), Preferences(-1), Preferences(2),
+                  Preferences(0, 2), Preferences(0, True)):
             with self.subTest(p=p), self.assertRaises(ValueError):
                 encode(p)
 
@@ -59,13 +60,14 @@ class CodecTests(unittest.TestCase):
             ('trailing', SAMPLE + b'x', ReadStatus.DAMAGED, DEFAULT),
             ('oversized', SAMPLE + bytes(4096), ReadStatus.DAMAGED, DEFAULT),
             ('magic', change_word(SAMPLE, 0, 0), ReadStatus.DAMAGED, DEFAULT),
-            ('length', change_word(SAMPLE, 8, 35), ReadStatus.DAMAGED, DEFAULT),
+            ('length', change_word(SAMPLE, 8, 27), ReadStatus.DAMAGED, DEFAULT),
             ('end', SAMPLE[:-4] + b'end!', ReadStatus.DAMAGED, DEFAULT),
-            ('checksum', SAMPLE[:28] + bytes(4) + b'END!', ReadStatus.DAMAGED, DEFAULT),
-            ('version', change_word(SAMPLE, 4, 2), ReadStatus.UNSUPPORTED, DEFAULT),
+            ('checksum', SAMPLE[:20] + bytes(4) + b'END!', ReadStatus.DAMAGED, DEFAULT),
+            ('legacy version', LEGACY_SAMPLE, ReadStatus.UNSUPPORTED, DEFAULT),
+            ('version', change_word(SAMPLE, 4, 3), ReadStatus.UNSUPPORTED, DEFAULT),
         ) + tuple(
             ('field ' + str(offset), change_word(SAMPLE, offset, 3),
-             ReadStatus.DAMAGED, DEFAULT) for offset in (12, 16, 20, 24)
+             ReadStatus.DAMAGED, DEFAULT) for offset in (12, 16)
         )
         for name, data, state, expected in cases:
             with self.subTest(name=name):
@@ -385,7 +387,8 @@ class SessionTests(unittest.TestCase):
         self.assertIsNone(self.session.due)
 
     def test_damaged_requires_authorization_and_unknown_version_blocks_it(self):
-        for data, supported in ((b'bad', True), (change_word(SAMPLE, 4, 2), False)):
+        for data, supported in ((b'bad', True), (change_word(SAMPLE, 4, 3), False),
+                                (LEGACY_SAMPLE, False)):
             with self.subTest(supported=supported):
                 self.setUp()
                 self.card.formal = data

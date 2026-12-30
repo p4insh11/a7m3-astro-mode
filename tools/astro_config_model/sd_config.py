@@ -9,15 +9,18 @@ from zlib import crc32
 
 @dataclass(frozen=True)
 class Preferences:
-    mode: int = 0
-    brightness: int = 0
-    evf: int = 0
+    astro_mode: int = 0
     bulb_test: int = 0
 
 
 DEFAULT = Preferences()
-SIZE = 36
-_HEADER = Struct('<4s6I')
+VERSION = 2
+_PREFIX = Struct('<4sII')
+_HEADER = Struct('<4s4I')
+SIZE = 28
+_LEGACY_SIZE = 36
+FORMAL_PATH = 'A7M3AST/ASTRO.CFG'
+TEMPORARY_PATH = 'A7M3AST/ASTRO.TMP'
 _U32 = Struct('<I')
 
 
@@ -26,28 +29,35 @@ class UnsupportedVersion(ValueError):
 
 
 def encode(p: Preferences) -> bytes:
-    values = (p.mode, p.brightness, p.evf, p.bulb_test)
-    if any(type(value) is not int or not 0 <= value < limit
-           for value, limit in zip(values, (3, 2, 2, 2))):
+    values = (p.astro_mode, p.bulb_test)
+    if any(type(value) is not int or value not in (0, 1) for value in values):
         raise ValueError('preference out of range')
-    body = _HEADER.pack(b'A7CF', 1, SIZE, *values)
+    body = _HEADER.pack(b'A7CF', VERSION, SIZE, *values)
     return body + _U32.pack(crc32(body)) + b'END!'
 
 
 def decode(data: bytes) -> Preferences:
-    # A real bounded reader can supply at most SIZE + 1 bytes.
-    if len(data) != SIZE:
+    # One extra byte beyond the largest recognized envelope detects overflow.
+    if len(data) not in (SIZE, _LEGACY_SIZE):
         raise ValueError('wrong record size or EOF')
-    magic, version, size, *values = _HEADER.unpack_from(data)
+    magic, version, size = _PREFIX.unpack_from(data)
     if magic != b'A7CF':
         raise ValueError('wrong magic')
-    if version != 1:
+    if size != len(data):
+        raise ValueError('wrong length field')
+    if version == 1 and size == _LEGACY_SIZE:
         raise UnsupportedVersion(version)
-    if size != SIZE or data[32:] != b'END!':
-        raise ValueError('wrong length field or end marker')
-    if _U32.unpack_from(data, 28)[0] != crc32(data[:28]):
+    if size != SIZE:
+        raise ValueError('wrong record size')
+    if version != VERSION:
+        raise UnsupportedVersion(version)
+    checksum_offset = _HEADER.size
+    if data[-4:] != b'END!':
+        raise ValueError('wrong end marker')
+    if _U32.unpack_from(data, checksum_offset)[0] != crc32(data[:checksum_offset]):
         raise ValueError('wrong checksum')
-    p = Preferences(*values)
+    _, _, _, astro_mode, bulb_test = _HEADER.unpack_from(data)
+    p = Preferences(astro_mode, bulb_test)
     encode(p)  # Reuse the writer's field validation.
     return p
 
