@@ -20,14 +20,14 @@ typedef u32 (*icon_fn)(void*,void*,u32);
 extern const char *e25_text(unsigned);
 
 static LOCAL int lock(volatile struct e25_marker*m){
-    for(int i=0;i<200000;i++){
-        u32 z=0;
-        if(__atomic_compare_exchange_n(&m->phase,&z,1u,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 1;
-        __asm__ volatile("nop":::"memory");
-    }
-    return 0;
+    u32 z=0;
+    if(!__atomic_compare_exchange_n(&m->phase,&z,1u,1,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+        return 0;
+    m->callback_enter++;
+    return 1;
 }
 static LOCAL void unlock(volatile struct e25_marker*m){
+    m->callback_exit++;
     BAR();m->phase=0;
 }
 static LOCAL int view_ok(void*s,const struct e25_params*p){
@@ -88,10 +88,6 @@ static LOCAL int paint_icon(void*w,const struct e25_params*p,
     for(unsigned i=0;i<4;i++)r[i]=nv->icon_rect[i];
     place(w,icon,r,1);
     u32 want=selected?0x020cc12fu:0x020cc117u;
-    if(nv->icon_ops){
-        u32 id=((icon_fn)(u32)nv->icon_ops)((void*)p,(void*)nv,(u32)selected);
-        if(id&&id!=~0u)want=id;
-    }
     if(W(icon,0x210)!=want||B(icon,0x207))image(icon,want,0);
     if(W(icon,0x210)!=want||B(icon,0x207))return 0;
     nv->icon_render++;
@@ -112,7 +108,6 @@ static LOCAL int restore_icon(void*w,const struct e25_params*p,
     place(w,icon,r,0);
     image(icon,nv->icon_id,(int)nv->icon_flag);
     if(W(icon,0x210)!=nv->icon_id||B(icon,0x207)!=nv->icon_flag)return 0;
-    if(nv->icon_ops)((icon_fn)(u32)nv->icon_ops)((void*)p,(void*)nv,2u);
     nv->icon_saved=0;
     nv->icon_restore++;m->icon_restore++;m->restore_mask|=0x20u;
     return 1;

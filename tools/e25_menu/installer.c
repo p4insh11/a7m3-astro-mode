@@ -137,7 +137,11 @@ static int remote_sys(u32 nr,const u32 args[6],u32*out){
     struct regs orig,r,v;struct vfp vf={{0}},vv={{0}};
     int s=0,changed=0,ok=0;
     if(epoch()!=epoch0||!tr(ATTACH,0))return 0;
-    if(!stop_wait(&s))hold();
+    if(!stop_wait(&s)){
+        note("E25_WD_ATTACH_WAIT");
+        if(!tr(DETACH,0))note("E25_WD_ATTACH_DETACH_UNCONFIRMED");
+        return 0;
+    }
     if(s!=19){if(!tr(DETACH,(void*)(u32)s))hold();return 0;}
     if(!tr(GETREGS,&orig)||!tr(GETVFP,&vf)||(orig.r[16]&31u)!=16u)goto detach;
     r=orig;for(int i=0;i<6;i++)r.r[i]=args[i];
@@ -147,12 +151,22 @@ static int remote_sys(u32 nr,const u32 args[6],u32*out){
     if(!tr(SETREGS,&r))goto restore;
     for(int i=0;i<2;i++){
         if(!tr(SYSCALL,0))goto restore;
-        if(!stop_wait(&s))hold();
+        if(!stop_wait(&s)){
+            note("E25_WD_TRACE_WAIT");
+            goto restore;
+        }
         if(s!=133||!tr(GETREGS,&v)||v.r[15]!=lc+SVC+4||v.r[7]!=nr)goto restore;
     }
     *out=v.r[0];ok=1;
 restore:
-    if(changed&&(!tr(SETVFP,&vf)||!tr(SETREGS,&orig)||!tr(GETREGS,&v)||!tr(GETVFP,&vv)||!same(&orig,&v,72)||!same(&vf,&vv,260)))hold();
+    if(changed){
+        int restored=0;
+        for(int i=0;i<3;i++){
+            if(tr(SETVFP,&vf)&&tr(SETREGS,&orig)&&tr(GETREGS,&v)&&tr(GETVFP,&vv)&&
+               same(&orig,&v,72)&&same(&vf,&vv,260)){restored=1;break;}
+        }
+        if(!restored)hold();
+    }
 detach:
     if(!tr(DETACH,(void*)(u32)((s!=19&&s!=133)?s:0)))hold();
     return ok&&epoch()==epoch0;
@@ -261,7 +275,7 @@ static int disc_word(const char*stage,u32 addr,u32 expected){
     hex("E25_DISC_EXPECTED",expected);
     return ok&&actual==expected;
 }
-static int preflight(void){
+static int preflight(int discover_only){
     u32 mgrv;
     unsigned char sig[sizeof(signature)>sizeof(render_sig)?sizeof(signature):sizeof(render_sig)];
     epoch0=epoch();
@@ -272,7 +286,7 @@ static int preflight(void){
     if(!file_id(LC,984292u,0x66a3611eu))return preflight_fail("FILE_LIBC");
     if(!file_id(OBJ,19825508u,0x28c5b5abu))return preflight_fail("FILE_OBJ");
     if(!file_id(CC,10206464u,0xfb61b21fu))return preflight_fail("FILE_CC");
-    fd=open(MEM,2);
+    fd=open(MEM,discover_only?0:2);
     if(fd<0)return preflight_fail("MEM_OPEN");
     if(epoch()!=epoch0)return preflight_fail("EPOCH_CHANGED");
     if(!disc_word("E25_DISC_SVC",lc+SVC,0xef000000u))return preflight_fail("SVC");
@@ -641,8 +655,9 @@ static void log_native(const struct e25_native*nv,const struct e25_marker*m,u32 
 int main(int argc,char**argv){
     signal(1,(void(*)(int))1);signal(2,(void(*)(int))1);signal(15,(void(*)(int))1);
     note("E25_BEGIN");note("E25_NATIVE_BUILD");
-    (void)argv;
-    if((argc!=1&&!preflight_fail("ARGV"))||!preflight()){note("E25_STOP_PREFLIGHT");return 1;}
+    int discover_only=argc==2&&!strcmp(argv[1],"--discover");
+    int smoke=argc==2&&!strcmp(argv[1],"--menu-smoke");
+    if((argc!=1&&!discover_only&&!smoke&&!preflight_fail("ARGV"))||!preflight(discover_only)){note("E25_STOP_PREFLIGHT");return 1;}
     hex("E25_EPOCH",epoch0);hex("E25_VU",vu);
     int old=open(STATE,0);if(old>=0){close(old);note("E25_STOP_ALREADY_TESTED");return 1;}
     u32 start=uptime_sec();
@@ -655,18 +670,38 @@ int main(int argc,char**argv){
         note("E25_DISC_FAIL");note(failure?failure:"SNAPSHOT_CHANGED");return 1;
     }
     if(!discover_tab_rect()){note("E25_DISC_FAIL");note("TAB_LAYOUT");return 1;}
+    if(discover_only){note("E25_DISC_ONLY_DONE");return 0;}
     if(!assets()){note("E25_STOP_ASSETS");return 1;}
+    note("E25_INSTALL_BEGIN");
     if(!install()){note("E25_STOP_INSTALL");return 1;}
     struct e25_marker m,check;u32 req=1,seen=0,actual=0,error=0,applied=0,restored=0,profiles=0;
+    note("E25_ICON_STOCK_ONLY");
+    u32 smoke_start=uptime_sec(),busy_since=0,busy_entry=0;
+    int saw_callback=0;
     u32 lastbeat=0,lastpub=0,lastenter=0,lastleave=0,lastmgr=0,lastsave=0;
     for(int i=0;i<800;i++){
         if(epoch()!=epoch0){note("E25_STOP_EPOCH_CHANGED_POWER_CYCLE");return 1;}
         u32 now=uptime_sec();
-        if(start&&now&&now-start>=150){note("E25_DEADLINE");break;}
+        if(start&&now&&(now-start>=150||(smoke&&now-smoke_start>=20))){note("E25_DEADLINE");break;}
         if(!hook_ok()){note("E25_HOOK_CHANGED");error=1;break;}
         struct e25_native nv;
         if(!rd(mem+2*PAGE,&nv,sizeof(nv))){note("E25_STOP_NATIVE_READ");error=1;break;}
         if(!rd(mem+PAGE,&m,MARKER_STATE_SIZE)){note("E25_STOP_MARKER_READ");error=1;break;}
+        if(m.callback_enter&&!saw_callback){
+            saw_callback=1;
+            hex("E25_WD_FIRST_ENTER",m.callback_enter);
+            hex("E25_WD_FIRST_EXIT",m.callback_exit);
+        }
+        if(m.phase){
+            if(!busy_since||busy_entry!=m.callback_enter){
+                busy_since=now;busy_entry=m.callback_enter;
+            }
+            if(now&&busy_since&&now-busy_since>=3u){
+                hex("E25_WD_PHASE_TIMEOUT",m.callback_enter);
+                hex("E25_WD_EXIT_COUNT",m.callback_exit);
+                error=1;break;
+            }
+        }else busy_since=0;
         if(m.phase==0){
             if(nv.publish_count!=lastpub){lastpub=nv.publish_count;hex("E25_PUBLISH_VERIFIED",lastpub);}
             if(nv.enter_count!=lastenter){lastenter=nv.enter_count;hex("E25_LIVE_ENTER",lastenter);}
@@ -677,7 +712,7 @@ int main(int argc,char**argv){
             if(now&&now-lastbeat>=10){lastbeat=now;hex("E25_HEARTBEAT_UPTIME",now);hex("E25_HEARTBEAT_ACTIVE",m.active);hex("E25_HEARTBEAT_ERR",m.err);}
             if(m.err||m.icon_error){hex("E25_MENU_ERROR",m.err);hex("E25_MENU_ICON_ERROR",m.icon_error);error=1;break;}
         }
-        if(!error&&m.seq!=seen&&!(nv.flags&E25_NF_MENU_OPEN)&&!m.active&&!m.request&&!m.err&&!m.icon_error){
+        if(!smoke&&!error&&m.seq!=seen&&!(nv.flags&E25_NF_MENU_OPEN)&&!m.active&&!m.request&&!m.err&&!m.icon_error){
             const u32 gate=mem+PAGE+__builtin_offsetof(struct e25_marker,backend_busy);
             const u32 busy=1,idle=0;
             if(!wr(gate,&busy,sizeof(busy))){note("E25_COMMIT_REFUSED_CONTEXT");error=1;break;}
@@ -810,6 +845,15 @@ int main(int argc,char**argv){
     int icon_custom_ok=nv.icon_ops&&nv.icon_custom_seen==3u&&!nv.icon_custom_fail&&
         nv.icon_custom_create>=2u&&nv.icon_custom_release>=2u&&
         !nv.icon_custom_ready&&!nv.icon_custom_failed;
+    if(smoke&&native_ok){
+        if(!error&&!actual&&!mf.err&&!mf.icon_error&&!nv.verify_fail&&
+           nv.publish_count&&mf.icon_render&&mf.icon_restore&&
+           !nv.icon_saved&&!nv.label_mask&&(mf.restore_mask&0x20u)){
+            note("E25_SMOKE_STOCK_RESTORED");return 0;
+        }
+        note("E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED");
+        return error?1:2;
+    }
     if(native_ok&&icon_custom_ok&&nv.label_mask==0&&(mf.restore_mask&0x2fu)==0x2fu&&!mf.err&&!mf.icon_error&&
        mf.icon_render&&mf.icon_restore&&mf.enter&&mf.leave&&mf.render&&!nv.verify_fail&&
        mf.lc.revision==mf.lc.applied_revision&&!error&&!actual&&!mf.lc.failure){

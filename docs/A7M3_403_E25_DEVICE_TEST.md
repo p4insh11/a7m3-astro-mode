@@ -1,18 +1,27 @@
 # E25 — ASTRO 原生第七分类设备原型验收（ILCE-7M3 4.03）
 
 
+## 本轮只做分阶段复测
+
+先冷启动，核对本页 ELF 哈希，从绝对路径加 `--discover` 运行，输出到独立日志。只打开 MENU 等 `E25_DISC_ONLY_DONE`，取回日志后再判断是否需要安装测试。此模式只读打开目标内存，完成布局检查后直接退出。下方完整交互验收暂缓。
+
+仅在独立复审通过后，另一次冷启动用 `--menu-smoke` 做安装测试。打开 MENU 看第七槽原厂星标，立即退出到取景。不导航、不改值。该模式安装后约 20 秒发出清理请求，跳过显示后端提交。只有无宿主或回调错误、已发布且图标恢复证据完整才输出 `E25_SMOKE_STOCK_RESTORED`。若只确认根、manager 与槽已恢复，短测仍未通过，记录 `E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED`。自定义图标创建和释放已暂时从回调关闭，旧望远镜验收项暂不适用。
+
+两次分别保留完整日志。若后台退出前出现 `E25_WD_ATTACH_DETACH_UNCONFIRMED`，表示初始 attach 等待超时且显式 detach 未获确认。若服务环境仍能应答，先立即 pull 到主机另存，再做其他处理。断电会清除临时日志。留意 `E25_INSTALL_BEGIN`、`E25_ARMED_NATIVE_MENU`、`E25_WD_FIRST_ENTER/EXIT`、`E25_WD_PHASE_TIMEOUT` 及实际操作时间。看门狗只请求已有所有权门控的清理，无法抢占已经阻塞的原厂函数。
+
+
 ## 当前版本
 
 当前产物为**原生第七分类两项目菜单 + 原创望远镜/四角星图标原型**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`d9979eb03ad9d0bdb9d3b201597a65487e35ef83e5ca261c90c1c1bbd8f4da4b`
-- blob：4044 B（上限 4096 B，余 52 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 139964 B。
+- SHA256：`6f68d6eff59b4eecabdd7fce52747accf25971da3e57a11b7d695af094701365`
+- blob：3984 B（上限 4096 B，余 112 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 140564 B。
 - 图标载荷：ELF 内 `.text.e25icon` 辅助代码 760 B + `.rodata.e25icon` 两帧 96×66 RGBA4444 纹理 25344 B，不新增 `/tmp_network` 外部文件。
-- 运行 RAM：11 页匿名映射共 45056 B：页 0 blob RX；页 1 marker RW（3880 B）；页 2 原厂树/属性/manager 替身数据 RW（`struct e25_native` 1288 B）；页 3 图标辅助代码 RX；页 4–10 纹理数据 RW。blob 仍复用现有 ptrace/mmap 注入外壳与构建链；菜单清理会释放两帧动态 ImageData，但匿名映射沿用旧版不 unmap 行为。
+- 运行 RAM：11 页匿名映射共 45056 B：页 0 blob RX；页 1 marker RW（3888 B）；页 2 原厂树/属性/manager 替身数据 RW（`struct e25_native` 1288 B）；页 3 图标辅助代码 RX；页 4–10 纹理数据 RW。blob 仍复用现有 ptrace/mmap 注入外壳与构建链；本轮不创建动态 ImageData，但匿名映射沿用旧版不 unmap 行为。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
-- 主机回归：C 13 组（既有回归 12 组和根头/恢复门控用例 1 组）通过；Python 59 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 20）通过。本轮未连接相机、未执行设备操作。
+- 主机回归：C 13 组（既有回归 12 组和根头/恢复门控用例 1 组）通过；Python 63 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 24）通过。本轮未连接相机、未执行设备操作。
 
 ### 本版菜单与行为
 
@@ -54,7 +63,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `d9979eb03ad9d0bdb9d3b201597a65487e35ef83e5ca261c90c1c1bbd8f4da4b`。哈希不符不上传。
+3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `6f68d6eff59b4eecabdd7fce52747accf25971da3e57a11b7d695af094701365`。哈希不符不上传。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```

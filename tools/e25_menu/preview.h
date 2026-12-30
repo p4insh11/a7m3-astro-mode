@@ -103,6 +103,7 @@ struct e25_marker {
     /* E25 diagnostics */
     u32 draft_canceled, confirm_count, last_exit_event, wheel_hits, wheel_unknown;
     u32 reverse_enters, reverse_left_ignored, reverse_left_pending;
+    u32 callback_enter,callback_exit;
     u32 trace_head;
     struct e25_trace_record trace[E25_TRACE_CAPACITY];
 };

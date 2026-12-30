@@ -477,5 +477,36 @@ class LinkedPayloadContract(unittest.TestCase):
         self.assertNotIn("it!=E25_ICON_TEX_BYTES", source)
 
 
+class FreezeHardeningContract(unittest.TestCase):
+    def test_discovery_returns_before_writes_and_smoke_skips_backend(self):
+        source = Path(__file__).with_name("installer.c").read_text()
+        main = source[source.index("int main("):]
+        self.assertIn("fd=open(MEM,discover_only?0:2)", source)
+        self.assertLess(main.index("E25_DISC_ONLY_DONE"), main.index("assets()"))
+        self.assertIn("if(!smoke&&!error&&m.seq!=seen", main)
+        self.assertIn("E25_WD_PHASE_TIMEOUT", main)
+
+    def test_callbacks_try_once_and_render_uses_stock_icon(self):
+        source = Path(__file__).with_name("preview.c").read_text()
+        lock = source[source.index("static LOCAL int lock("):source.index("static LOCAL void unlock(")]
+        self.assertNotIn("for(", lock)
+        self.assertEqual(lock.count("__atomic_compare_exchange_n"), 1)
+        paint = source[source.index("static LOCAL int paint_icon("):source.index("static LOCAL int restore_icon(")]
+        self.assertNotIn("nv->icon_ops", paint)
+
+
+    def test_smoke_success_requires_clean_host_and_icon_restore(self):
+        source = Path(__file__).with_name("installer.c").read_text()
+        branch = source[source.index("if(smoke&&native_ok)"):source.index('note("E25_SMOKE_STOCK_RESTORED")')]
+        for check in ("!error", "!mf.err", "mf.icon_restore", "!nv.icon_saved", "mf.restore_mask&0x20u"):
+            self.assertIn(check, branch)
+        self.assertIn('note("E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED")', source)
+
+    def test_attach_timeout_reports_failed_detach(self):
+        source = Path(__file__).with_name("installer.c").read_text()
+        wait = source[source.index('note("E25_WD_ATTACH_WAIT")'):source.index("if(s!=19)")]
+        self.assertIn('if(!tr(DETACH,0))note("E25_WD_ATTACH_DETACH_UNCONFIRMED")', wait)
+
+
 if __name__ == "__main__":
     unittest.main()
