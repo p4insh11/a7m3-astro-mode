@@ -363,5 +363,87 @@ class IconTextureContract(unittest.TestCase):
 
 
 
+class AdaptiveRootContract(unittest.TestCase):
+    def test_wait_is_bounded_and_precedes_target_install(self):
+        source = Path(__file__).with_name("installer.c").read_text()
+        main = source[source.index("int main("):]
+        self.assertLess(main.index("wait_root(start)"), main.index("install()"))
+        self.assertIn("now-start>=45u", source)
+        self.assertIn("now-start>=150", main)
+
+    def test_dynamic_table_is_rechecked_and_restored(self):
+        installer = Path(__file__).with_name("installer.c").read_text()
+        preview = Path(__file__).with_name("preview.c").read_text()
+        self.assertIn("mapped_node_data(r[1],24,0)", installer)
+        self.assertIn("same(kids,kids_again,24)", installer)
+        main = installer[installer.index("int main("):]
+        self.assertLess(main.index("discover_root(live_root"), main.index("assets()"))
+        self.assertIn('return "TABLE_MAP"', installer)
+        self.assertIn('return "UNSTABLE"', installer)
+        self.assertIn("if(table_read)for", installer)
+        helper = Path(__file__).with_name("icon_code.c").read_text()
+        self.assertLess(helper.index("if(!e25_root_owned"), helper.index("r[6]=nv->root_publish_selection"))
+        self.assertIn("live_root[1]!=root_snapshot[1]", installer)
+        self.assertIn("r[1]=nv->stock_children", helper)
+        self.assertIn("r[6]=nv->root_publish_selection", helper)
+
+
+    def test_render_rechecks_root_after_first_publish(self):
+        source = Path(__file__).with_name("preview.c").read_text()
+        render = source[source.index("void e25_render("):]
+        self.assertLess(render.index("root_pub_ok(p,nv)"), render.index("E25_NF_PUBLISH_PEND"))
+        self.assertIn("nv->verify_fail++", render)
+        self.assertIn("if(restore_root_stock(p,nv))", render)
+
+    def test_tab_rect_is_verified_before_install_and_used_after_render(self):
+        installer = Path(__file__).with_name("installer.c").read_text()
+        main = installer[installer.index("int main("):]
+        self.assertLess(main.index("discover_tab_rect()"), main.index("assets()"))
+        self.assertIn("0x790db4u", installer)
+        self.assertIn("0x790e34u", installer)
+        self.assertIn("tab_rect[0]=(short)(previous[0]+86)", installer)
+        preview = Path(__file__).with_name("preview.c").read_text()
+        self.assertIn("r[i]=nv->icon_rect[i]", preview)
+        self.assertIn("place(w,icon,r,1)", preview)
+        self.assertIn("place(w,icon,r,0)", preview)
+
+
+    def test_publish_checks_live_children_before_installing_manager(self):
+        preview = Path(__file__).with_name("preview.c").read_text()
+        publish = preview[preview.index("if(!(nv->flags&E25_NF_PUBLISHED)){"):]
+        self.assertLess(publish.index("E25_ERR_CHILD_CHANGED"), publish.index("W(mgr,0)=fake"))
+        helper = Path(__file__).with_name("icon_code.c").read_text()
+        self.assertIn("if(table[i]!=nv->top[i])return 0", helper)
+        self.assertIn("node[0]!=p->cc+0x918ec8u||node[4]!=p->root", helper)
+
+    def test_widget_replacement_retains_recovery_state(self):
+        preview = Path(__file__).with_name("preview.c").read_text()
+        pre = preview[preview.index("int e25_render_pre("):]
+        self.assertLess(pre.index("if(m->err&E25_ERR_OWNER_CHANGED)"), pre.index("nv->widget=(u32)w"))
+        self.assertNotIn("nv->widget=0;nv->label_mask=0;nv->icon_saved=0", preview)
+        self.assertIn("nv->widget&&!replaced", preview)
+        installer = Path(__file__).with_name("installer.c").read_text()
+        self.assertIn('note("E25_WIDGET_RESTORE_UNCONFIRMED")', installer)
+        self.assertIn("restore_fail=!!(mf.err&E25_ERR_OWNER_CHANGED)", installer)
+
+
+    def test_replaced_owner_events_still_guard_save_without_reading_topbar(self):
+        preview = Path(__file__).with_name("preview.c").read_text()
+        event = preview[preview.index("u32 e25_event("):preview.index("void e25_close_pre(")]
+        self.assertIn("int entering=!(m->err&E25_ERR_OWNER_CHANGED)&&", event)
+        self.assertLess(event.index("view_ok(self,p)"), event.index("guard_apply(self,nv,0,astro)"))
+        self.assertIn("guard_apply(self,nv,1,a15)", event)
+
+    def test_verified_replacement_close_releases_owned_resources(self):
+        preview = Path(__file__).with_name("preview.c").read_text()
+        close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
+        self.assertLess(close.index("view_ok(self,p)"), close.index("if(current||replaced)"))
+        self.assertIn("if(nv->widget&&!replaced)", close)
+        self.assertIn("if(m->request||replaced)", close)
+        self.assertLess(close.index("restore_root_stock(p,nv)"), close.index("E25_NF_CLEANED"))
+        installer = Path(__file__).with_name("installer.c").read_text()
+        self.assertIn("!(errors&E25_ERR_OWNER_CHANGED)", installer)
+
+
 if __name__ == "__main__":
     unittest.main()

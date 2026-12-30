@@ -18,6 +18,12 @@
 #define E25_ICON_TEX_PAGE     4u
 #define E25_ICON_TOTAL_PAGES  11u
 
+#define E25_HELPER_RESTORE_ROOT 4u
+
+/* Sticky failures shared by the callbacks and installer. */
+#define E25_ERR_OWNER_CHANGED  16u
+#define E25_ERR_CHILD_CHANGED  32u
+
 /* Native seventh-category flags (data page). */
 #define E25_NF_MENU_OPEN   1u
 #define E25_NF_ACTIVE      2u
@@ -72,6 +78,8 @@ struct e25_native {
     u32 icon_custom_create;          /* successful dynamic image creations */
     u32 icon_custom_fail;            /* failed dynamic image creations */
     u32 icon_custom_release;         /* dynamic ImageData releases */
+    u32 stock_depth, root_publish_selection;
+    short icon_rect[4];
     u32 icon_img[4];                 /* two 8-byte libra::ImageData objects */
 };
 

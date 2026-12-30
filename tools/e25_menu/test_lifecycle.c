@@ -8,6 +8,7 @@
 #include <assert.h>
 #include <string.h>
 #include "preview.h"
+#include "root_contract.h"
 #include "e25_lifecycle.inc"
 #include "e25_astro_icon.inc"
 
@@ -742,6 +743,35 @@ static void test_large_wheel_steps(void) {
     assert(L.draft_value == 0);
 }
 
+static void test_root_header(void){
+    u32 root[10]={0};
+    assert(!e25_root_header(root,0x23456780u));
+    root[0]=0x23456780u;
+    root[1]=0x43210000u;
+    root[2]=6;
+    root[6]=6;
+    assert(e25_root_header(root,root[0]));
+    root[5]=42;
+    assert(e25_root_header(root,root[0]));
+    root[2]=7;
+    assert(!e25_root_header(root,root[0]));
+    root[2]=6;
+    root[6]=7;
+    assert(!e25_root_header(root,root[0]));
+    root[5]=1;
+    root[1]=0x43210004u;
+    root[2]=7;
+    assert(!e25_root_owned(root,0,root[0],root[1],1));
+    assert(!e25_root_owned(root,E25_NF_PUBLISHED,root[0],root[1]+4,1));
+    assert(!e25_root_owned(root,E25_NF_PUBLISHED,root[0],root[1],0));
+    assert(e25_root_owned(root,E25_NF_PUBLISHED,root[0],root[1],1));
+    root[2]=6;
+    assert(e25_root_owned(root,E25_NF_PUBLISHED,root[0],root[1],1));
+    root[2]=5;
+    assert(!e25_root_owned(root,E25_NF_PUBLISHED,root[0],root[1],1));
+    puts("E25_NATIVE_ROOT_HEADER_PASS");
+}
+
 int main(void) {
     /* a fresh model is a fresh volatile session, independent of the last */
     struct e25_lifecycle fresh;
@@ -765,6 +795,7 @@ int main(void) {
     test_sequences();
     test_native_two_items();
     test_native_save_guard();
+    test_root_header();
     puts("E25_DEVICE_MODEL_HOST_REGRESSION_OK");
     return 0;
 }

@@ -6,12 +6,12 @@
 
 ## 待测 1 · E25 原生第七分类两项菜单 + 原创望远镜图标（优先）
 
-- 产物：本机 `tests/e25_menu/e25_preview.elf`（138,100 B）
-- SHA256：`60d25aa02bac3bf921f2afb95cac40a59f1333c71683de05746ddfe44a4f7771`
+- 产物：本机 `tests/e25_menu/e25_preview.elf`（139,816 B）
+- SHA256：`e729d79a5baf7214ba9383c5689d9e8cd53e5685630451f8bcb20ac6834f9a92`
 - 详细验收规格（必读）：[A7M3_403_E25_DEVICE_TEST.md](A7M3_403_E25_DEVICE_TEST.md)
 - 要点：正常关机重启 → 确认 `/tmp_network` 为 tmpfs 且 `/tmp_network/e25.state` 不存在 → 核对哈希 → `push` 到 `/tmp_network` → `shell` 后台运行（150 秒窗口；约 220–250 秒后 `pull /tmp_network/e25.log e25.log`）。
 - 观察：第 6 类右（或第 1 类左回绕）进入最右 **ASTRO** 第七分类；第七槽原创灰色望远镜/四角星、选中变白（失败回退原厂星标并标 `E25_PARTIAL_CUSTOM_ICON`）；单页两行 `Astro Mode` / `14-bit Bulb`；`Astro Mode` ON 退出 MENU 等 8–10 秒看 LCD UI 暖红、取景与 EVF 保持原色；重入切 OFF 等恢复；`14-bit Bulb` 只做 TEST 切换（不应真实曝光/写卡）。
-- 本版修复 preflight 槽比较重定位错误并新增 `E25_PREFLIGHT_FAIL <原因>`；若再次停在预检，日志会给出具体原因（`E25_BEGIN / E25_NATIVE_BUILD` 后）。
+- 本版（参考 forchen86/A7M3-Extension-Menu 4.03 适配）改为运行时根发现+发布门控，日志依次应出现 `E25_DISC_WAIT_ROOT`、`E25_DISC_ROOT_READY`、`E25_DISC_TAB_LAYOUT`、`E25_ARMED_NATIVE_MENU`、`E25_PUBLISH_VERIFIED`；启动后须在 45 秒观察窗口内打开原厂 MENU 让根布局就绪；若见 `E25_STOP_PREFLIGHT`/`E25_STOP_DISC_ROOT`/`E25_DISC_FAIL` 保留完整日志（含后一行的阶段名）。
 - 停止规则：出现 `E25_STOP_*`、`E25_RESTORE_UNCONFIRMED*`、`E25_NATIVE_CACHE_UNCONFIRMED`、`E25_NATIVE_VERIFY_FAIL`、`E25_MENU_ERROR`、`E25_MENU_ICON_ERROR`、`E25_HOOK_CHANGED`、菜单/取景异常或意外重启 → 立即停止交互、保留日志、正常关机重开确认原色；同一开机不重跑。
 - 取回的日志先交 Codex 解析（原生格式，旧 `tools/e25_log_check/check.py` 不适用），再更新验收矩阵/文档。
 - 关键通过标记：`E25_PASS_NATIVE_MENU_STOCK_RESTORED`（两态自定义图标创建并释放成功、`E25_NATIVE_ROOT_STOCK=E25_NATIVE_MANAGER_STOCK=E25_NATIVE_SLOTS_STOCK=1`、`E25_NATIVE_LABEL_MASK=0`、`E25_RESTORE_MASK=0000002f`、`E25_NATIVE_ICON_CUSTOM_SEEN=3`、`E25_NATIVE_ICON_CUSTOM_FAIL=0`、`CREATE/RELEASE>=2`）。
@@ -39,5 +39,5 @@
 
 | 项 | ELF SHA256 | 结果（PASS/PARTIAL/UNCONFIRMED/FAIL） | 日志/证据文件 | 备注（观察、按键映射、异常） |
 | --- | --- | --- | --- | --- |
-| E25 原生菜单+图标 | `60d25aa0…` | | | |
+| E25 原生菜单+图标 | `e729d79a…` | | | |
 | 只读探针能力诊断 | `8d5253c9…` | | | |

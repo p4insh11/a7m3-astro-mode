@@ -37,31 +37,18 @@ static LOCAL int view_ok(void*s,const struct e25_params*p){
 static LOCAL int widget_ok(void*w,const struct e25_params*p){
     return w && W(w,0)==p->vu+0x8d5498u && W(w,0x181ac)==p->root;
 }
-static LOCAL int root_stock_ok(const struct e25_params*p){
+static LOCAL int root_stock_ok(const struct e25_params*p,volatile struct e25_native*nv){
     volatile u32*r=(void*)p->root;
-    return r[0]==p->cc+0x918ec8u && r[1]==p->vu+0x8f311cu &&
-           r[2]==6u && r[5]==1u && r[6]>=1u && r[6]<=6u;
+    return r[0]==p->cc+0x918ec8u && r[1]==nv->stock_children &&
+           r[2]==6u && r[5]==nv->stock_depth && r[6]>=1u && r[6]<=6u;
 }
 static LOCAL int root_pub_ok(const struct e25_params*p,volatile struct e25_native*nv){
     volatile u32*r=(void*)p->root;
     return r[0]==p->cc+0x918ec8u && r[1]==(u32)&nv->top[0] &&
-           r[2]==7u && r[5]==1u && r[6]>=1u && r[6]<=7u;
+           r[2]==7u && r[5]==nv->stock_depth && r[6]>=1u && r[6]<=7u;
 }
 static LOCAL int restore_root_stock(const struct e25_params*p,volatile struct e25_native*nv){
-    volatile u32*r=(void*)p->root;
-    if(r[0]!=p->cc+0x918ec8u)return 0;
-    if(r[6]<1u||r[6]>6u){
-        u32 last=nv->last_cat;
-        r[6]=(last>=1u&&last<=6u)?last:6u;
-    }
-    if(r[1]==(u32)&nv->top[0]){
-        r[2]=6u;
-        BAR();
-        r[1]=p->vu+0x8f311cu;
-    }
-    BAR();
-    return r[0]==p->cc+0x918ec8u && r[1]==p->vu+0x8f311cu &&
-           r[2]==6u && r[5]==1u && r[6]>=1u && r[6]<=6u;
+    return ((icon_fn)(u32)nv->icon_ops)((void*)p,(void*)nv,E25_HELPER_RESTORE_ROOT);
 }
 static LOCAL int topbar(const struct e25_params*p,volatile struct e25_native*nv){
     u32 w=nv->widget;
@@ -98,7 +85,7 @@ static LOCAL int paint_icon(void*w,const struct e25_params*p,
     typedef void (*image_fn)(void*,u32,int);
     image_fn image=(image_fn)(u32)W(vp,0x104);
     short r[4];
-    r[0]=533;r[1]=0;r[2]=91;r[3]=66;
+    for(unsigned i=0;i<4;i++)r[i]=nv->icon_rect[i];
     place(w,icon,r,1);
     u32 want=selected?0x020cc12fu:0x020cc117u;
     if(nv->icon_ops){
@@ -204,10 +191,7 @@ u32 e25_event(void*self,u32 event,const struct e25_params*p){
     if(!lock(m))return 0;
     if(m->request>=2u){unlock(m);return 0;}
     if(view_ok(self,p)){
-        if(nv->view && nv->view!=(u32)self){
-            nv->widget=0;nv->label_mask=0;nv->icon_saved=0;
-            nv->flags&=~(E25_NF_ACTIVE|E25_NF_MENU_OPEN);
-        }
+        if(nv->view&&nv->view!=(u32)self&&nv->widget)m->err|=E25_ERR_OWNER_CHANGED;
         nv->view=(u32)self;
         nv->flags|=E25_NF_MENU_OPEN;
         u32 cat=W(self,0x134);
@@ -223,8 +207,8 @@ u32 e25_event(void*self,u32 event,const struct e25_params*p){
             m->active=1;
         }
         u32 prev=W(self,0x14c);
-        int entering=(event==4u&&cat==6u&&topbar(p,nv))||
-                     (event==5u&&cat==1u&&topbar(p,nv));
+        int entering=!(m->err&E25_ERR_OWNER_CHANGED)&&
+                     ((event==4u&&cat==6u)||(event==5u&&cat==1u))&&topbar(p,nv);
         int astro=(cat==7u||prev>6u||entering);
         if(guard_apply(self,nv,0,astro))nv->save_guard++;
         if(event==15u){
@@ -252,20 +236,22 @@ void e25_close_pre(void*self,const struct e25_params*p){
         int astro=(cat>6u||prev>6u);
         if(guard_apply(self,nv,1,astro))nv->close_guard++;
         int current=(nv->view==0||nv->view==(u32)self);
-        if(current){
-            if(nv->widget){
+        if(!current&&nv->widget)m->err|=E25_ERR_OWNER_CHANGED;
+        u32 replaced=m->err&E25_ERR_OWNER_CHANGED;
+        if(current||replaced){
+            if(nv->widget&&!replaced){
                 u32 w=nv->widget;
                 if(nv->label_mask)restore_text((void*)w,p,m,nv);
                 if(nv->icon_saved&&!restore_icon((void*)w,p,m,nv))m->icon_error++;
-                nv->widget=0;
+                if(!nv->label_mask&&!nv->icon_saved)nv->widget=0;
             }
             if(nv->flags&E25_NF_ACTIVE){
                 nv->flags&=~E25_NF_ACTIVE;m->leave++;nv->leave_count++;
             }
             nv->flags&=~E25_NF_MENU_OPEN;
             m->active=0;
-            if(nv->view==(u32)self)nv->view=0;
-            if(m->request){
+            nv->view=0;
+            if(m->request||replaced){
                 if(nv->flags&E25_NF_PUBLISHED){
                     if(restore_root_stock(p,nv))nv->flags&=~E25_NF_PUBLISHED;
                     else m->err|=4;
@@ -283,10 +269,8 @@ int e25_render_pre(void*w,const struct e25_params*p){
     volatile struct e25_native*nv=(void*)(p->marker+E25_PAGE);
     if(!lock(m))return 0;
     if(m->request>=2u||!widget_ok(w,p)){unlock(m);return 0;}
-    if(nv->widget && nv->widget!=(u32)w){
-        nv->widget=0;nv->label_mask=0;nv->icon_saved=0;
-        nv->flags&=~(E25_NF_ACTIVE|E25_NF_MENU_OPEN);
-    }
+    if(nv->widget&&nv->widget!=(u32)w)m->err|=E25_ERR_OWNER_CHANGED;
+    if(m->err&E25_ERR_OWNER_CHANGED){unlock(m);return 0;}
     nv->widget=(u32)w;
     if(m->request){
         if(nv->label_mask)restore_text(w,p,m,nv);
@@ -296,9 +280,10 @@ int e25_render_pre(void*w,const struct e25_params*p){
             if(v&&view_ok((void*)v,p)){
                 if(guard_apply((void*)v,nv,1,1))nv->close_guard++;
             }
-            if(!restore_root_stock(p,nv))m->err|=4;
+            if(restore_root_stock(p,nv))nv->flags&=~E25_NF_PUBLISHED;
+            else m->err|=4;
             if(nv->flags&E25_NF_ACTIVE){m->leave++;nv->leave_count++;}
-            nv->flags&=~(E25_NF_PUBLISHED|E25_NF_ACTIVE);
+            nv->flags&=~E25_NF_ACTIVE;
             nv->flags|=E25_NF_CLEAN_PEND;
             m->active=0;
         }else{
@@ -310,9 +295,12 @@ int e25_render_pre(void*w,const struct e25_params*p){
     }
     nv->flags|=E25_NF_MENU_OPEN;
     if(!(nv->flags&E25_NF_PUBLISHED)){
-        if(!root_stock_ok(p)||W(w,0x181ac)!=p->root){m->err|=1;BAR();return 1;}
+        if(!root_stock_ok(p,nv)||!((icon_fn)(u32)nv->icon_ops)((void*)p,(void*)nv,3u)){
+            m->err|=E25_ERR_CHILD_CHANGED;BAR();return 1;
+        }
         u32 mgr=p->vu+0xa61c18u;
         u32 cur=W(mgr,0);
+        if(!cur){BAR();return 1;}
         u32 fake=(u32)&nv->fake_vtbl[0];
         if(!(nv->flags&E25_NF_MGR_PATCHED)){
             if(cur==nv->stock_vtbl){
@@ -329,12 +317,15 @@ int e25_render_pre(void*w,const struct e25_params*p){
             nv->icon_id=W(icon,0x210);nv->icon_flag=B(icon,0x207);nv->icon_saved=1;
         }
         volatile u32*r=(void*)p->root;
+        nv->root_publish_selection=r[6];
+        nv->flags|=E25_NF_PUBLISHED;
         r[1]=(u32)&nv->top[0];
         BAR();
         r[2]=7u;
         BAR();
         if(r[1]!=(u32)&nv->top[0]||r[2]!=7u){
-            restore_root_stock(p,nv);m->err|=1;BAR();return 1;
+            if(restore_root_stock(p,nv))nv->flags&=~E25_NF_PUBLISHED;
+            m->err|=1;BAR();return 1;
         }
         nv->flags|=E25_NF_PUBLISHED|E25_NF_PUBLISH_PEND;
     }
@@ -350,7 +341,7 @@ void e25_render(void*w,const struct e25_params*p){
         /* A request that arrived during stock rendering needs another pre pass. */
         if(nv->flags&E25_NF_PUBLISHED){unlock(m);return;}
         if(nv->flags&E25_NF_CLEAN_PEND){
-            int ok=root_stock_ok(p)&&W(w,0x181ac)==p->root&&
+            int ok=root_stock_ok(p,nv)&&
                    W(w,0x1c8)==6u&&W(w,0x1d4)>=1u&&W(w,0x1d4)<=6u;
             if(!ok)m->err|=4;
             nv->flags&=~E25_NF_CLEAN_PEND;
@@ -360,17 +351,17 @@ void e25_render(void*w,const struct e25_params*p){
         unlock(m);return;
     }
     if(!(nv->flags&E25_NF_PUBLISHED)){unlock(m);return;}
-    if(nv->flags&E25_NF_PUBLISH_PEND){
+    {
         volatile u32*r=(void*)p->root;
-        int ok=root_pub_ok(p,nv)&&W(w,0x181ac)==p->root&&
+        int ok=root_pub_ok(p,nv)&&
                W(w,0x1c8)==7u&&W(w,0x1d4)>=1u&&W(w,0x1d4)<=7u&&
                W(w,0x1d4)==r[6];
         if(ok){
+            if(nv->flags&E25_NF_PUBLISH_PEND)nv->publish_count++;
             nv->flags&=~E25_NF_PUBLISH_PEND;
-            nv->publish_count++;
         }else{
-            restore_root_stock(p,nv);
-            nv->flags&=~(E25_NF_PUBLISHED|E25_NF_PUBLISH_PEND);
+            if(restore_root_stock(p,nv))nv->flags&=~E25_NF_PUBLISHED;
+            nv->flags&=~E25_NF_PUBLISH_PEND;
             nv->verify_fail++;m->err|=1;
             BAR();unlock(m);return;
         }

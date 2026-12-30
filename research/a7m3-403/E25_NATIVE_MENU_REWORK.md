@@ -1,5 +1,63 @@
 # M3 4.03 原生 ASTRO 第七分类 · 可行性与原生原型实现记录
 
+## 换代关闭清理复审修订
+
+进入换代状态后，已验证的 view 事件仍执行保存护栏，跳过基于旧 widget 的顶栏读取。仅通过身份校验的关闭回调可作为换代清理边界，新 view 可触发本轮根恢复与宿主 manager/槽回收。宿主等待关闭确认，即使事件已清除 MENU_OPEN 也不会提前把换代收尾视为完成。旧 widget 的未确认状态保留，关闭路径不访问该控件。没有可信关闭回调时仍按超时未确认处理。根恢复函数移到现有独立 RX 辅助页以留出 blob 预算，所有权校验和读回保持一致。
+
+新版 SHA256 `e729d79a5baf7214ba9383c5689d9e8cd53e5685630451f8bcb20ac6834f9a92`，139816 B，blob 4044/4096 B，余 52 B，辅助代码 760 B。两次构建逐字节一致，无 TEXTREL，两段代码范围内无动态重定位。C 13 组、Python 58 项通过。旧构建备份至 `tests/e25_menu/e25_preview_owner_gate_01380c00.elf`。未连接相机。
+
+
+## 子表与控件所有权复审修订
+
+发布回调在 manager 和根写入前核对现行六个子指针是否与快照逐项相同，再检查每个节点的原厂 vptr 和 backlink。指针不同时不解引用未知节点。失败记 `E25_DISC_CHILD_CHANGED` 并拒绝发布。此回调检查和之前的进程映射复核分别覆盖安装后的表变化和安装前的读写边界。
+
+控件或视图换代时保留原 widget、label mask 和图标快照，设粘滞错误并停止更新。关闭路径不解引用已经失去所有权的 widget。根和槽仍按本轮所有权门控清理，旧控件恢复明确标记 `E25_WIDGET_RESTORE_UNCONFIRMED`，未获得清理回调时保留原超时退出。未验证旧对象生命周期。
+
+本版 SHA256 `01380c00fe14e7489e05b661b6d989557d8a4f4afebe2d3bec89362c6ce361c8`，139620 B，blob 4084/4096 B，辅助代码 600 B，无 TEXTREL，两段均无动态重定位。两次构建逐字节一致，C 13 组与 Python 56 项通过。旧版备份为 `tests/e25_menu/e25_preview_reference_db3238b2.elf`。未连接相机。
+
+
+## 4.04 参考与 4.03 适配
+
+参考 [forchen86/A7M3-Extension-Menu](https://github.com/forchen86/A7M3-Extension-Menu)（GPLv3，基于 Kevin2651486613/a7r3-ram-extension-menu），感谢其公开真机验证和逆向记录。本版独立实现，未复制参考源码。
+
+| 4.04 参考项 | 4.03 提取件核验 |
+| --- | --- |
+| VU ROOT / PAS | ROOT `a673dc` 在 .bss。PAS vtable `8d5498`，槽 `8d5644` 的 R_ARM_RELATIVE addend 为 `58308d`。事件及关闭对应 `87b6f8→21fd8f`、`87b6e4→21e375`。 |
+| VU 文本与 popup GOT | `8e5ae8` 为 GEN_Label::setText，`8e4d88` 为 PAS_MenuListPopup::openMenuPopup，addend `54fefd`。两项菜单沿用原厂 OFF/ON 资源与当前两行 setTextDirect，避免引入合成 ID 或 popup hook。 |
+| libObj 4.04 GOT | `126d3e4/126d254/126b544/126c4ac` 在 4.03 分别是 Get4KStillHdmiWaitTime、sinf、ResourceUpdater 构造、SetStillRemainCalculateMode。正确 4.03 GOT 分别为 `126d38c`（osal）、`126d1fc`（Label）、`126b4ec`（Sprite）、`126c454`（Icon）。 |
+| libObj 直接入口 | `10dcc5/10d26b/5f5311/5f54a9` 对应 Label setText/setTextDirect 和 Sprite 两个 setString 重载。Icon setImage 为 `123861`，仍核验现有控件虚表和入口。 |
+| manager | 对象 `a61c18`、vptr `87f720`、七槽的 4.03 addend 见本报告预检段。参考同时托管 +24/+2c 灰显槽，本版替换 +c/+34/+38/+44/+54，保留灰显原厂方法。两扩展项的灰显与确认仍需实机验收。 |
+| 图标坐标 | `790db4/790e34` 的前六项一致，每项 8 B；横坐标 17、103、189、275、361、447，尺寸 91×66。第七项均全零。 |
+
+根发现沿用读取实际 children、count 和六指针的做法，要求根所在私有可写映射及完整可读子表。接受任意捕获 depth，验证六个子节点地址互异、可读且 vptr 与 parent 符合原厂根。首次接管仅接受 count=6，count=7 可能是已有扩展，因此拒绝接管。保持上一轮的写前复核和按本轮所有权恢复。此前 ROOT_LAYOUT 的确切失败字段仍未知。4.04 参考使子表指针或 depth 假设更值得怀疑，但不能替代 4.03 当次字段证据。
+
+从两张经校验的 4.03 表推导第七矩形 533,0,91,66，并在原厂渲染后定位第七 Icon 控件，再绑定原创纹理或原厂回退资源。退出执行现有零矩形、图像与根恢复。两张共享表无 COW 修改；未移植前景 0x2720 或全局底框资源覆盖，首帧合成、前景及底框观感待实机验收。每次渲染都核对根、count 与缓存；如果引擎重建或失去所有权，当前试验停止并按门控清理，不通过 osal GOT 自动重挂未知树。可区分初始 `E25_DISC_TAB_LAYOUT`、`E25_PUBLISH_VERIFIED` 和后续 `E25_NATIVE_VERIFY_FAIL`。
+
+此版 SHA256 `db3238b27f87af79e59a0595da0c84167e69fd5c2b6b115e908314e9b9593050`，139316 B，blob 4056/4096 B，无 TEXTREL，blob 和辅助代码均无动态重定位。两次构建逐字节一致，C 13 组、Python 54 项通过。上轮备份 `tests/e25_menu/e25_preview_adaptive_gate_d9ebea46.elf`。未连接相机。
+
+
+## 复审修订
+
+新版 SHA256 `d9ebea46a7102f9a43e1a3ce3f7fd87983d3b6529c1c1990d56caed3d3f1fe8e`，ELF 138772 B，blob 4048/4096 B，余 48 B，无 TEXTREL，两个复制代码范围无动态重定位。两次构建逐字节一致，C 13 个通过标记与 Python 52 项通过。上轮构建备份为 `tests/e25_menu/e25_preview_adaptive_review_2684790c.elf`。
+
+根和六项子表的双读复核移至资产和目标映射创建之前。发现阶段分别记录 ROOT_READ、ROOT_VPTR、TABLE_MAP、TABLE_READ、ROOT_HEADER、TABLE_CONTENT、RECHECK_READ 和 UNSTABLE，末次复核还可返回 SNAPSHOT_CHANGED。仅成功读取的数组打印原值。宿主和 blob 使用同一恢复门控，要求本轮发布标记、原厂 vptr、捕获深度、本轮替代表指针和可识别的计数均匹配。计数 6 可表示已替换表指针但尚未写入计数的中间状态。若门控失败，保留失败证据并跳过根字段写入。
+
+原厂根游标 1–6 的假设与根深度 0 时扩展节点维持 2–5 的兼容性仍需实机确认。本轮未连接相机。
+
+
+## 自适应根发现构建
+
+新构建 SHA256 `2684790cfe73f681eb7ad86c9e40e891248dc36eef7f6adf020f464e7e9a55d1`，139124 B；blob 4024/4096 B，余 72 B，图标辅助代码 512 B，无 TEXTREL，两处代码载荷范围内零动态重定位。两次构建完全一致。旧 `60d25aa0…` 保存在 `tests/e25_menu/e25_preview_root_layout_2026-12-30.elf`。原有 C 回归和新增根头用例通过，Python 52 项通过。以下旧构建记录保留其当时的值。
+
+4.03 VU 的 `ROOT=0xa673dc` 落在 .bss，静态子表 `0x8f311c` 在 .data，六项均有重定位。CC 的 Thumb `CmnViewSettingNodeC2EPPS_iPK24CmnViewSettingProperties`（0x68338c）在 0x68339a、0x68339e、0x6833a0、0x6833a2 分别写入传入的子表、计数、vptr 和 properties。这证明前三个关键角色的 ABI，也证明指针由调用方提供。它未写 +0x10 起的 parent/depth/selected/srnum/index/state，后者仍沿用 E25/E29 的字段模型和实机证据。具体根实例构造调用方与时点尚未独立定位，也未证实运行时曾复制子表或启动时一定懒初始化。
+
+`ROOT_LAYOUT` 已通过 vptr 检查。优先排查传入不同子表或深度取值变化，其次排查计数未就绪或所处菜单状态使用不同计数。E29 的游标变化在 +0x18，与失败的三项不同。没有失败现场字段，无法在三项之间确定根因。槽和 manager 方法仍由签名、文件身份和重定位证明，因此保持严格验证，并在预检输出实际和期望。manager vptr 为零时等待后续渲染。
+
+安装前最多等 45 秒，在 150 秒总窗口内用双快照读根与子表。表指针由运行时读取并验证映射范围，再要求六个已知节点按原厂顺序排列。深度接受 0 或 1 并绑定到观察值。安装前重新发现并比较。根子表恢复采用捕获的指针，计数恢复为已核验的六类；如果退出时仍处于扩展分类，恢复发布前捕获的选择，已合法回到原厂分类则保留用户当前选择。原厂槽与 manager 写入仍依赖唯一已核验原值并读回。这个边界拒绝陌生根 ABI、不同分类集合和不同虚表。完整字段角色不靠数值猜测。
+
+保留现有渲染接入点发布，是因为现有原生遍历与渲染核对都依赖根计数，目前没有证据表明某个单独回调能让原厂导航与渲染共同访问第七类。根发现失败返回 `E25_STOP_DISC_ROOT`，此时尚未写入安装资产或挂钩。若发现成功但发布失败，需对照 `E25_DISC_ROOT_READY`、`E25_ARMED_NATIVE_MENU`、错误码和恢复标记。尚未连接相机。
+
+
 
 首次原生版实测在 `E25_STOP_PREFLIGHT` 停止。4.03 提取件中事件、渲染、关闭和七个 manager 槽均为 `R_ARM_RELATIVE`，文件内的值是加载时加上 VU 基址的 addend。旧 E24B 预检已对渲染槽使用 `vu+0x58308d`。原生版用裸偏移比较，原厂根检查通过后必在渲染槽拒绝。原日志无法确认当时是否先被其他检查拒绝。本次预检、安装、回滚和最终恢复统一使用已重定位的指针，保留首次失败原因。
 

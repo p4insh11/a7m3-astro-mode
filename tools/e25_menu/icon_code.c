@@ -11,6 +11,7 @@
  *   bitmap lock/unlock wrappers (GEN_QRCode path)    libObj+0x669c0c/0x669c3c
  * Any failure leaves the stock star path untouched and records a counter. */
 #include "preview.h"
+#include "root_contract.h"
 
 #define ICON_FN __attribute__((section(".text.e25icon"),noinline))
 
@@ -69,9 +70,31 @@ fail:
     return 0;
 }
 
+static ICON_FN u32 restore_owned_root(const struct e25_params *p, struct e25_native *nv){
+    volatile u32*r=(void*)p->root;
+    if(!e25_root_owned(r,nv->flags,p->cc+0x918ec8u,(u32)&nv->top[0],nv->stock_depth))return 0;
+    if(r[6]<1u||r[6]>6u)r[6]=nv->root_publish_selection;
+    r[2]=6u;
+    __asm__ volatile("dmb ish" ::: "memory");
+    r[1]=nv->stock_children;
+    __asm__ volatile("dmb ish" ::: "memory");
+    return r[0]==p->cc+0x918ec8u&&r[1]==nv->stock_children&&r[2]==6u&&
+           r[5]==nv->stock_depth&&r[6]>=1u&&r[6]<=6u;
+}
+
 ICON_FN __attribute__((visibility("hidden")))
 u32 e25_icon_helper(const struct e25_params *p, struct e25_native *nv, u32 mode) {
     if(mode<2u)return icon_state(p,nv,mode);
+    if(mode==E25_HELPER_RESTORE_ROOT)return restore_owned_root(p,nv);
+    if(mode==3u){
+        const volatile u32 *table=(const volatile u32*)nv->stock_children;
+        for(unsigned i=0;i<6u;i++)if(table[i]!=nv->top[i])return 0;
+        for(unsigned i=0;i<6u;i++){
+            const volatile u32 *node=(const volatile u32*)nv->top[i];
+            if(node[0]!=p->cc+0x918ec8u||node[4]!=p->root)return 0;
+        }
+        return 1;
+    }
     u32 obj=p->obj;
     for(u32 st=0;st<2u;st++){
         u32 bit=1u<<st;

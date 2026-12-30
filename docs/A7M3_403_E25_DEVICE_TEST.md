@@ -1,17 +1,18 @@
 # E25 — ASTRO 原生第七分类设备原型验收（ILCE-7M3 4.03）
 
+
 ## 当前版本
 
 当前产物为**原生第七分类两项目菜单 + 原创望远镜/四角星图标原型**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`60d25aa02bac3bf921f2afb95cac40a59f1333c71683de05746ddfe44a4f7771`
-- blob：4072 B（上限 4096 B，余 24 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 138100 B。
-- 图标载荷：ELF 内 `.text.e25icon` 辅助代码 512 B + `.rodata.e25icon` 两帧 96×66 RGBA4444 纹理 25344 B，不新增 `/tmp_network` 外部文件。
-- 运行 RAM：11 页匿名映射共 45056 B：页 0 blob RX；页 1 marker RW（3880 B）；页 2 原厂树/属性/manager 替身数据 RW（`struct e25_native` 1272 B）；页 3 图标辅助代码 RX；页 4–10 纹理数据 RW。blob 仍复用现有 ptrace/mmap 注入外壳与构建链；菜单清理会释放两帧动态 ImageData，但匿名映射沿用旧版不 unmap 行为。
+- SHA256：`e729d79a5baf7214ba9383c5689d9e8cd53e5685630451f8bcb20ac6834f9a92`
+- blob：4044 B（上限 4096 B，余 52 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 139816 B。
+- 图标载荷：ELF 内 `.text.e25icon` 辅助代码 760 B + `.rodata.e25icon` 两帧 96×66 RGBA4444 纹理 25344 B，不新增 `/tmp_network` 外部文件。
+- 运行 RAM：11 页匿名映射共 45056 B：页 0 blob RX；页 1 marker RW（3880 B）；页 2 原厂树/属性/manager 替身数据 RW（`struct e25_native` 1288 B）；页 3 图标辅助代码 RX；页 4–10 纹理数据 RW。blob 仍复用现有 ptrace/mmap 注入外壳与构建链；菜单清理会释放两帧动态 ImageData，但匿名映射沿用旧版不 unmap 行为。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
-- 主机回归：C 12 组（原 9 组 + 原生两项/保存守卫 2 组 + 图标 RGBA4444 1 组）通过；Python 50 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标契约 11）通过。本轮未连接相机、未执行设备操作。
+- 主机回归：C 13 组（既有回归 12 组和根头/恢复门控用例 1 组）通过；Python 58 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现契约 19）通过。本轮未连接相机、未执行设备操作。
 
 ### 本版菜单与行为
 
@@ -53,7 +54,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `60d25aa02bac3bf921f2afb95cac40a59f1333c71683de05746ddfe44a4f7771`。哈希不符不上传。
+3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `e729d79a5baf7214ba9383c5689d9e8cd53e5685630451f8bcb20ac6834f9a92`。哈希不符不上传。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```
@@ -67,7 +68,11 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
    Ctrl+C 返回平台 `>`，输入 `exit` 回到 PowerShell，**从启动时刻开始计时**。正常情况下程序在约 150 秒进入收尾，之后等待回调/清理与收尾轮询；若每次回调/收尾较慢，约 220 秒后再取日志。
 6. 取日志：重新进入 serviceshell/平台 `>` 后 `pull /tmp_network/e25.log e25.log`。保持相机开机，避免重启丢失 `/tmp_network` 日志。出现 `E25_STOP_*`、`E25_RESTORE_UNCONFIRMED*`、`E25_NATIVE_CACHE_UNCONFIRMED`、`E25_NATIVE_VERIFY_FAIL`、`E25_MENU_ERROR`、`E25_HOOK_CHANGED` 或菜单/取景异常、意外重启时立即停止交互，保留日志，正常关机重启确认原色；同一开机不重跑。若日志尚无终止标记且相机正常，稍后重取。
 
-本次重跑沿用上述步骤，只启动一次。以绝对路径运行且不带参数，工作目录不限。若再次出现 `E25_STOP_PREFLIGHT`，立即取回完整日志，保留 `E25_PREFLIGHT_FAIL` 后一行的原因及可选的 `E25_PREFLIGHT_INDEX`。出现 `E25_EPOCH` 表示已通过这一阶段，继续按下面步骤验收。
+本次重跑须先完成独立审核。沿用上述步骤，只启动一次。启动后打开原厂 MENU，让根布局在 45 秒观察窗口内就绪。日志依次应出现 `E25_DISC_WAIT_ROOT`、`E25_DISC_ROOT_READY`、`E25_DISC_TAB_LAYOUT`、`E25_ARMED_NATIVE_MENU`、`E25_PUBLISH_VERIFIED`。`E25_STOP_DISC_ROOT` 表示观察窗口内未发现可验证根，尚未安装钩子。若见 `E25_DISC_FAIL`，保留后一行的阶段名。读取失败的字段组不输出占位值。复核失败发生在写入资产和申请目标映射前。保留全部 `E25_DISC_*` 日志，根索引 1/2/5/6 分别为子表、计数、根深度与分类游标。以绝对路径运行且不带参数，工作目录不限。若再次出现 `E25_STOP_PREFLIGHT`，立即取回完整日志，保留 `E25_PREFLIGHT_FAIL` 后一行的原因及可选的 `E25_PREFLIGHT_INDEX`。出现 `E25_EPOCH` 表示已通过这一阶段，继续按下面步骤验收。
+
+原厂根游标在取景与首次打开时是否落在 1–6，以及实测 depth 与扩展节点固定使用 2–5 是否兼容，均待实机验证。
+
+`E25_DISC_CHILD_CHANGED` 表示发布前六个现行子项或根身份核对失败。`E25_WIDGET_RESTORE_UNCONFIRMED` 表示控件或视图换代，旧控件的文字或图标状态无法确认恢复。通过身份检查的新 view 关闭也可触发受控清理，根、manager 和槽的恢复标记与旧控件未确认标记可同时出现。出现任一标记时停止菜单交互，保留日志，按前述停止规则处理。
 
 ## 实机验证步骤（约 150 秒窗口内）
 
