@@ -10,13 +10,13 @@
 当前产物为**原生第七分类两项目菜单 + 原厂第七槽星标**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`26ff8c2ed15e98dcba078b5056da907c34f5b9c37ecb725d9e036dbc715c1c3d`
-- blob：3680 B（上限 4096 B，余 416 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 114872 B。
+- SHA256：`4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced`
+- blob：3336 B（上限 4096 B，余 760 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 114920 B。
 - 辅助代码 856 B，使用原厂图标资源。
 - 匿名映射 4 页共 16384 B，分别承载主 blob、marker、原厂树替身和辅助代码。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
-- 主机回归：C 12 组（含原厂图标资源与根头/恢复门控）通过；Python 62 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 23）通过。本轮未连接相机、未执行设备操作。
+- 主机回归：C 12 组（含原厂图标资源与根头/恢复门控）通过；Python 64 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 25）通过。本轮未连接相机、未执行设备操作。
 
 ### 本版菜单与行为
 
@@ -58,7 +58,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `26ff8c2ed15e98dcba078b5056da907c34f5b9c37ecb725d9e036dbc715c1c3d`。哈希不符不上传。
+3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced`。哈希不符不上传。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```
@@ -80,11 +80,18 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 ## 本轮关闭诊断
 
-待复审后只测一次。冷启动，核对文首哈希，不带参数运行；打开 MENU 进入 ASTRO，观察两行后直接按 MENU 一次，不移动行、不确认、不改值。关闭后停止交互并取回完整日志。若服务仍响应但菜单冻结，先取日志再按既有恢复流程操作。
+复审后先冷启动，用 `--close-no-labels`，将输出重定向到 `/tmp_network/e25close.log`。进入第七页后不改值，直接按 MENU 一次。此构建停用了回调内标签写入，因此可能显示原厂占位文字。不要按文字验收。两个诊断模式均不派发设置后端，安装后约 35 秒到期。
 
-`E25_CLOSE_STAGE` 值 1 为关闭前置、2 为进入原厂关闭、3 为原厂关闭已返回。宿主轮询可能只看到最后一个值。若看到 `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`，表示本轮根、manager 和三个槽已核验恢复，但已关闭控件的标签和星标恢复仍未确认。此结果仅用于诊断，不能视为阶段 A 完整通过；未获得安全关闭边界时仍按停止规则处理。
+仅当前一轮仍冻结且完成安全恢复后，另一次冷启动用 `--close-stock`。操作相同，但保存护栏之后、原厂关闭之前会尝试按所有权恢复根与 manager。对比：
 
-## 分阶段全模式验收
+- `E25_CLOSE_STAGE` 值 1、2、3 分别为前置、原厂关闭、原厂关闭返回。轮询可能跳过中间值。
+- `E25_CLOSE_PREP` 值 1 为尝试原厂树交接，2 为根恢复，3 为 manager 原厂 vptr 也读回并清除安装标记。仅第二模式应达到 3。
+- `E25_CLOSE_MGR_STOCK`、`E25_CLOSE_MGR_EXTENSION` 是关闭窗口内替身入口观测计数。回调阻塞时看门狗先打超时标记；收尾阶段每约 5 秒输出 `E25_CLOSE_WAIT_STAGE`，不会强制解除原厂线程。
+- `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED` 表示原厂关闭返回且核心资源已复核，控件仍未确认。本轮不是阶段 A 完整验收。
+
+若卡死而 serviceshell 仍应答，保持开机，回到平台 `>` 后立即 `pull /tmp_network/e25close.log e25close.log`。保留完整日志和按键时间。若服务也不响应，按既有恢复流程处理；断电会清临时日志。
+
+## 分阶段全模式验收（当前暂停）
 
 三个阶段各自冷启动，使用同一个 ELF，按部署步骤**不带参数**运行。150 秒从程序启动计，包括最多 45 秒的根发现窗口。每轮在 150 秒前退出 MENU 回到取景，等待该轮收尾并取回完整 `e25.log`，主机分别保存。先判定阶段 A，再做阶段 B；B 通过后另开一轮做阶段 C。
 

@@ -12,12 +12,9 @@
 #define B(p,o) (*(volatile unsigned char*)((u32)(p)+(o)))
 #define BAR() __asm__ volatile("dmb ish":::"memory")
 #define LOCAL __attribute__((section(".text.e25blob"),noinline))
-typedef void (*direct_fn)(void*,const char*);
-typedef void (*set_fn)(void*,u32);
 typedef void (*place_fn)(void*,void*,const short*,int);
 typedef u32 (*mgr_fn)(u32,u32,u32);
 typedef u32 (*icon_fn)(void*,void*,u32);
-extern const char *e25_text(unsigned);
 
 static LOCAL int lock(volatile struct e25_marker*m){
     u32 z=0;
@@ -77,70 +74,15 @@ static LOCAL int restore_icon(void*w,const struct e25_params*p,
     nv->icon_restore++;m->icon_restore++;m->restore_mask|=0x20u;
     return 1;
 }
-static LOCAL int label_ok(void*w,int i,const struct e25_params*p,
-                          unsigned char**t,unsigned char**v){
-    unsigned char*r=(unsigned char*)w+0x9298+0x10a8*(u32)i;
-    if(W(r,0)!=p->vu+0x8ddd68u)return 0;
-    *t=r+0x7a8;*v=r+0xb18;
-    return W(*t,0)==p->obj+0x121d578u && W(*v,0)==p->obj+0x121d578u;
-}
-static LOCAL int paint_text(void*w,const struct e25_params*p,
-                            volatile struct e25_native*nv){
-    direct_fn direct=(void*)(p->obj+0x10d26bu);
-    for(int i=0;i<2;i++){
-        unsigned char*t,*v;
-        if(!label_ok(w,i,p,&t,&v))return 0;
-        unsigned k=(unsigned)i*2u;
-        if(!(nv->label_mask&(1u<<k))){
-            nv->label_ids[k]=W(t,0x2dc);
-            nv->label_mask|=1u<<k;
-        }
-        if(!(nv->label_mask&(1u<<(k+1u)))){
-            nv->label_ids[k+1u]=W(v,0x2dc);
-            nv->label_mask|=1u<<(k+1u);
-        }
-        u32 val=i==0?(nv->astro_val?1u:0u):(nv->bulb_val?1u:0u);
-        direct(t,e25_text((unsigned)i));
-        direct(v,e25_text(2u+val));
-    }
-    nv->label_render++;
-    return 1;
-}
-static LOCAL void restore_text(void*w,const struct e25_params*p,
-                               volatile struct e25_marker*m,volatile struct e25_native*nv){
-    if(!nv->label_mask)return;
-    if(!widget_ok(w,p)){
-        m->err|=8;
-        return;
-    }
-    set_fn set=(void*)(p->obj+0x10dcc5u);
-    int on_astro=(W(w,0x1d4)==7u);
-    for(unsigned i=0;i<2;i++){
-        unsigned char*t,*v;
-        if(!label_ok(w,(int)i,p,&t,&v)){m->err|=8;return;}
-        unsigned char*lab[2];
-        lab[0]=t;lab[1]=v;
-        for(unsigned j=0;j<2;j++){
-            unsigned bit=i*2u+j;
-            if(!(nv->label_mask&(1u<<bit)))continue;
-            u32 saved=nv->label_ids[bit];
-            if(W(lab[j],0x2dc)==saved||on_astro){
-                set(lab[j],saved);
-                if(W(lab[j],0x2dc)==saved){
-                    nv->label_mask&=~(1u<<bit);
-                    m->restore_mask|=1u<<bit;
-                    nv->label_restore++;
-                }
-            }else{
-                /* Stock renderer already replaced this text resource. */
-                nv->label_mask&=~(1u<<bit);
-                m->restore_mask|=1u<<bit;
-                nv->label_restore++;
-            }
-        }
-    }
+static LOCAL void close_mgr_call(const struct e25_params*p,int extension){
+    volatile struct e25_marker*m=(void*)p->marker;
+    u32 stage=m->close_stage;
+    if(stage!=1u&&stage!=2u)return;
+    if(extension)m->close_mgr_extension++;
+    else m->close_mgr_stock++;
 }
 static LOCAL u32 fwd(const struct e25_params*p,u32 off,u32 a,u32 b,u32 c){
+    close_mgr_call(p,0);
     u32 fn=W(p->vu,0x87f720u+off);
     return ((mgr_fn)fn)(a,b,c);
 }
@@ -199,7 +141,25 @@ void e25_close_pre(void*self,const struct e25_params*p){
         if(!current&&nv->widget)m->err|=E25_ERR_OWNER_CHANGED;
         u32 replaced=m->err&E25_ERR_OWNER_CHANGED;
         if(current||replaced){
-            if(nv->label_mask)nv->flags|=E25_NF_DEFER_WIDGET;
+            if(nv->render_count)nv->flags|=E25_NF_DEFER_WIDGET;
+            if(current&&(nv->flags&E25_NF_CLOSE_STOCK)&&nv->render_count){
+                nv->flags|=E25_NF_DEFER_WIDGET;
+                m->close_prep=1u;
+                u32 mgr=nv->mgr,cur=W(mgr,0);
+                u32 fake=(u32)&nv->fake_vtbl[0];
+                if((cur==fake||cur==nv->stock_vtbl)&&
+                   (nv->flags&E25_NF_PUBLISHED)&&restore_root_stock(p,nv)){
+                    nv->flags&=~E25_NF_PUBLISHED;
+                    m->close_prep=2u;
+                    if(cur==fake)W(mgr,0)=nv->stock_vtbl;
+                    BAR();
+                    if(W(mgr,0)==nv->stock_vtbl){
+                        nv->flags&=~E25_NF_MGR_PATCHED;
+                        BAR();
+                        m->close_prep=3u;
+                    }else m->err|=4u;
+                }else m->err|=4u;
+            }
             if(nv->widget&&!replaced&&!(nv->flags&E25_NF_DEFER_WIDGET)){
                 u32 w=nv->widget;
                 if(nv->icon_saved&&!restore_icon((void*)w,p,m,nv))m->icon_error++;
@@ -233,7 +193,6 @@ int e25_render_pre(void*w,const struct e25_params*p){
     if(m->err&E25_ERR_OWNER_CHANGED){unlock(m);return 0;}
     nv->widget=(u32)w;
     if(m->request){
-        if(nv->label_mask)restore_text(w,p,m,nv);
         if(nv->icon_saved&&!restore_icon(w,p,m,nv))m->icon_error++;
         if(nv->flags&E25_NF_PUBLISHED){
             u32 v=nv->view;
@@ -331,14 +290,12 @@ void e25_render(void*w,const struct e25_params*p){
             nv->flags|=E25_NF_ACTIVE;m->enter++;nv->enter_count++;
         }
         m->active=1;m->render++;nv->render_count++;
-        if(!paint_text(w,p,nv))m->err|=8;
         if(!paint_icon(p,nv))m->icon_error++;else m->icon_render++;
     }else{
         if(nv->flags&E25_NF_ACTIVE){
             nv->flags&=~E25_NF_ACTIVE;m->leave++;nv->leave_count++;
         }
         m->active=0;
-        restore_text(w,p,m,nv);
         if(!paint_icon(p,nv))m->icon_error++;else m->icon_render++;
     }
     unlock(m);
@@ -348,6 +305,7 @@ u32 e25_mgr_get(u32 self,u32 proc,u32 out,u32 pa){
     struct e25_params*p=(void*)pa;
     volatile struct e25_native*nv=(void*)(p->marker+E25_PAGE);
     if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB){
+        close_mgr_call(p,1);
         if(out)*(volatile u32*)out=(proc==E25_EXT_ASTRO)?(nv->astro_val?1u:0u):(nv->bulb_val?1u:0u);
         return 1;
     }
@@ -359,6 +317,8 @@ u32 e25_mgr_set(u32 self,u32 proc,u32 val,u32 pa){
     volatile struct e25_marker*m=(void*)p->marker;
     volatile struct e25_native*nv=(void*)(p->marker+E25_PAGE);
     if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB){
+        close_mgr_call(p,1);
+        if(nv->flags&E25_NF_CLOSE_DIAG)return 0;
         if(val>1u||!lock(m))return 0;
         int r=0;
         if(!m->request&&!m->backend_busy)
@@ -375,18 +335,18 @@ u32 e25_mgr_set(u32 self,u32 proc,u32 val,u32 pa){
 __attribute__((section(".text.e25blob"),noinline,visibility("hidden")))
 u32 e25_mgr_disable(u32 self,u32 proc,u32 arg,u32 pa){
     struct e25_params*p=(void*)pa;
-    if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB)return 0;
+    if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB){close_mgr_call(p,1);return 0;}
     return fwd(p,0x34u,self,proc,arg);
 }
 __attribute__((section(".text.e25blob"),noinline,visibility("hidden")))
 u32 e25_mgr_valdisable(u32 self,u32 proc,u32 val,u32 pa){
     struct e25_params*p=(void*)pa;
-    if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB)return 0;
+    if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB){close_mgr_call(p,1);return 0;}
     return fwd(p,0x38u,self,proc,val);
 }
 __attribute__((section(".text.e25blob"),noinline,visibility("hidden")))
 u32 e25_mgr_exec(u32 self,u32 proc,u32 arg,u32 pa){
     struct e25_params*p=(void*)pa;
-    if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB)return 1;
+    if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB){close_mgr_call(p,1);return 1;}
     return fwd(p,0x54u,self,proc,arg);
 }

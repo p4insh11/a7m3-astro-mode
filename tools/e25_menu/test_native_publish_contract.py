@@ -231,7 +231,7 @@ class AdaptiveRootContract(unittest.TestCase):
     def test_wait_is_bounded_and_precedes_target_install(self):
         source = Path(__file__).with_name("installer.c").read_text()
         main = source[source.index("int main("):]
-        self.assertLess(main.index("wait_root(start)"), main.index("install()"))
+        self.assertLess(main.index("wait_root(start)"), main.index("install(close_flags)"))
         self.assertIn("now-start>=45u", source)
         self.assertIn("now-start>=150", main)
 
@@ -345,7 +345,7 @@ class FreezeHardeningContract(unittest.TestCase):
         main = source[source.index("int main("):]
         self.assertIn("fd=open(MEM,discover_only?0:2)", source)
         self.assertLess(main.index("E25_DISC_ONLY_DONE"), main.index("assets()"))
-        self.assertIn("if(!smoke&&!error&&m.seq!=seen", main)
+        self.assertIn("if(!smoke&&!close_diag&&!error&&m.seq!=seen", main)
         self.assertIn("E25_WD_PHASE_TIMEOUT", main)
 
     def test_callbacks_try_once_and_render_uses_stock_icon(self):
@@ -387,7 +387,7 @@ class FreezeHardeningContract(unittest.TestCase):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
         render = preview[preview.index("void e25_render("):]
-        stock_rows = render[render.index("restore_text(w,p,m,nv);"):]
+        stock_rows = render[render.index("    }else{", render.index("u32 cat=W(w,0x1d4)")):]
         self.assertIn("paint_icon(p,nv)", stock_rows)
         self.assertNotIn("if(topbar(p,nv))", stock_rows)
         helper = (tools / "icon_code.c").read_text()
@@ -402,7 +402,7 @@ class FreezeHardeningContract(unittest.TestCase):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
         close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
-        self.assertIn("if(nv->label_mask)nv->flags|=E25_NF_DEFER_WIDGET", close)
+        self.assertIn("if(nv->render_count)nv->flags|=E25_NF_DEFER_WIDGET", close)
         self.assertNotIn("restore_text(", close)
         self.assertIn("guard_apply(self,nv,1,astro)", close)
         entry = (tools / "entry.S").read_text()
@@ -412,6 +412,34 @@ class FreezeHardeningContract(unittest.TestCase):
         installer = (tools / "installer.c").read_text()
         self.assertIn("close_stage==3u", installer)
         self.assertIn('note("E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED");return 2;', installer)
+
+
+    def test_close_modes_disable_label_setters_and_isolate_stock_handoff(self):
+        tools = Path(__file__).parent
+        preview = (tools / "preview.c").read_text()
+        for setter in ("0x10d26b", "0x10dcc5", "paint_text(", "restore_text("):
+            self.assertNotIn(setter, preview)
+        self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&nv->render_count", preview)
+        self.assertLess(preview.index("&&restore_root_stock(p,nv)"), preview.index("W(mgr,0)=nv->stock_vtbl"))
+        self.assertIn("if(nv->flags&E25_NF_CLOSE_DIAG)return 0", preview)
+        installer = (tools / "installer.c").read_text()
+        self.assertIn('"--close-no-labels"', installer)
+        self.assertIn('"--close-stock"', installer)
+        self.assertIn("if(!close_diag&&!assets())", installer)
+
+
+    def test_close_stock_manager_handoff_is_accepted_and_verified(self):
+        tools = Path(__file__).parent
+        preview = (tools / "preview.c").read_text()
+        close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
+        self.assertLess(close.index("if(W(mgr,0)==nv->stock_vtbl)"), close.index("nv->flags&=~E25_NF_MGR_PATCHED"))
+        self.assertLess(close.index("nv->flags&=~E25_NF_MGR_PATCHED"), close.index("m->close_prep=3u"))
+        installer = (tools / "installer.c").read_text()
+        check = installer[installer.index("static int hook_ok("):installer.index('#include "ui_backend.inc"')]
+        self.assertIn("mgr!=vu+MGRSTOCK||!(nv.flags&E25_NF_CLOSE_STOCK)", check)
+        self.assertIn("offsetof(struct e25_native,flags),&flags", check)
+        self.assertIn("(E25_NF_CLOSE_STOCK|E25_NF_DEFER_WIDGET|E25_NF_PUBLISHED)", check)
+        self.assertIn("(nv.flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))||mf.err||error", installer)
 
 
 if __name__ == "__main__":

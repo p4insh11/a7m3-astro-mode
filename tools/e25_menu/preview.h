@@ -31,6 +31,8 @@
 #define E25_NF_VERIFY_FAIL 128u
 #define E25_NF_READY      256u
 #define E25_NF_DEFER_WIDGET 512u
+#define E25_NF_CLOSE_STOCK 1024u
+#define E25_NF_CLOSE_DIAG 2048u
 
 struct e25_params {
     u32 slot, stock, vptr, root, marker, hook, obj, cc, vu, renderstock, renderslot, renderhook;
@@ -95,6 +97,7 @@ struct e25_marker {
     u32 reverse_enters, reverse_left_ignored, reverse_left_pending;
     u32 callback_enter,callback_exit;
     u32 close_stage; /* 1 pre-close, 2 inside stock close, 3 returned */
+    u32 close_prep,close_mgr_stock,close_mgr_extension;
     u32 trace_head;
     struct e25_trace_record trace[E25_TRACE_CAPACITY];
 };
