@@ -16,7 +16,9 @@ Sony α7 III (ILCE-7M3) astrophotography research.
 | ASTRO 机内菜单 | 多轮实机整机交互调试通过（右键/Apply 确认、Mode 1/2 MED/HIGH、校准着色、OFF 恢复、约 150 秒限时恢复、波轮/半按/MENU/双向入口、重入配置保留、双槽/文本/图标恢复）；当前构建为**原生第七分类两项菜单原型**（`Astro Mode` OFF/ON 固定 Mode 2 MED + `14-bit Bulb` OFF/ON TEST），待实机验证；中央键映射与星标首入仍待 |
 | ASTRO 原创图标 | 望远镜/四角星两态已按动态纹理接口接入原生第七分类槽（96×66 RGBA4444，失败回退原厂星标），随当前 ELF 一起打包，待实机验证 |
 | RAW 空间滤波（吃星） | 上游 PR #37（Open）与 `star-divine` PoC 已对照；M3 4.03 完成 S4 离线定位与可行性（首选 Lim28：源 `0x64689e01` → 副本 `0x64689db8`，中等可行），尚未实机；下一步只读探针 + 单字节 A/B/A |
-| 间隔拍摄测光 Bug | 初步研究，待实拍复现及进一步分析 |
+| 只读诊断探针 | P1 只读探针已构建并获独立 Codex 复审放行（条件：先做全程空闲能力诊断）：`tests/m3_ro_probe/m3_ro_probe.elf` 15,312 B，SHA256 `8d5253c9…`；P2（RTOS/内核/记录/冷启）缺合格只读来源，如实未确认 |
+| 间隔拍摄测光 Bug | 静态深度分析完成（RTOS 计时递增/重装分支与区间计数通知已定位；定时→每帧 AE 取值链未闭合）；待实拍复现及逐帧数据 |
+| 静态补证收口 | Stage3（backup/电源/MENU/CamShadow）、E26 执行链、14-bit B 门（g/LENR/Q 表）、吃星 CamShadow（168 项 + 73 项 subsystem-0xd 全枚举）静态补证 3 轮已完成；E27 闸门保持关闭 |
 
 E25 当前原型 ELF `4eebab10…`（原生第七分类两项菜单 + 原创图标；blob 4072/4096 B，无 TEXTREL，主机回归 C 12 组 + Python 50 项通过）尚未实机验证；前一版私有页 E25 的实机证据与各轮修复记录见 [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) 与 `research/a7m3-403/E25_*`。设备端 ELF 不随仓库分发。
 
@@ -37,7 +39,8 @@ E25 当前原型 ELF `4eebab10…`（原生第七分类两项菜单 + 原创图�
 - [A7R3 Custom Menu](https://github.com/CamCorePilot/a7r3-custom-menu)：部分自定义选项使用机内独立配置数据；菜单功能验收与安装、故障恢复验收须分别判断。
 - A7M3 4.03：本地用户态主要组件为 ARM32、小端、EABI 5，与 R3 公开平台信息相近；原厂测光设置退出菜单及正常休眠后保留。
 - 阶段二主机侧：SD 配置格式/写入协议、卡场景与故障注入测试、长会话状态机（L01–L09）、挂载环境静态查证、ELF 兼容矩阵、第七分类差距与最小设计、尺寸预算（blob 4024/4096 B 起，现原生原型 4072 B）等；未验证真实 SD 卡存储或机内加载，写卡排空/可协调窗口证据不足，配置保存维持只读或 RAM 暂缓。
-- 下一步：原厂正常冷启动与配置保留对照、独立配置模型回归、SD 卡辅助运行的兼容性与故障隔离评估；E25 原生原型实机验证；E26/E27 闸门（当前 RTOS 同步/捕获状态证据未确认，E27 关闭）；吃星与 14-bit B 门按 S4 报告继续只读探针/主机补证。
+- 下一步：机主实机测试（见 [A7M3 实机测试队列](docs/A7M3_TEST_QUEUE_2026-12-30.md)：E25 原生菜单+图标、M3 只读探针全程空闲能力诊断）；E25 整体验收后复核 E26/E27 闸门（当前关闭）；Lim28 单字节 A/B/A 离线分析包已就绪（`tools/lim28_ab_analysis/`），待只读探针与单独授权；阶段三静态补证 3 轮已收口。
+- 新项目 [a7r3-astro-mode](https://github.com/p4insh11/a7r3-astro-mode)：A7R3 3.10 天文摄影研究，初始规划（能力矩阵、v0.1 范围、里程碑）已发布，待 M3 收口后启动。
 
 空间滤波、延时测光与定时 B 门作为后续功能研究，不阻塞当前核心路线。
 
@@ -62,7 +65,7 @@ E25 当前原型 ELF `4eebab10…`（原生第七分类两项菜单 + 原创图�
 
 ## 研究资料
 
-[开发路线](docs/A7M3_403_V1_ROADMAP.md) · [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) · [阶段二主机索引](research/a7m3-403/STAGE2_HOST_OFFLINE_INDEX.md) · [图标预览](assets/astro_icon/astro-icon-preview.png)
+[开发路线](docs/A7M3_403_V1_ROADMAP.md) · [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) · [M3 只读探针说明](../research/a7m3-403/M3_RO_PROBE_BUILD.md) · [实机测试队列](docs/A7M3_TEST_QUEUE_2026-12-30.md) · [阶段二主机索引](research/a7m3-403/STAGE2_HOST_OFFLINE_INDEX.md) · [图标预览](assets/astro_icon/astro-icon-preview.png)
 
 - [全部实验与验收文档](docs/)
 - [研究记录与数据分析](research/)
