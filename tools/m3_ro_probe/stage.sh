@@ -7,50 +7,80 @@ export PATH
 umask 077
 stop() { printf 'M3_STAGE_STOP %s\n' "$1" >&2; exit 2; }
 
-for tool in stat df mkdir chmod rm id awk sha256sum base64 timeout sleep; do
-    command -v "$tool" >/dev/null 2>&1 || stop "missing_$tool"
+# Discover all providers before entering the staging mount.
+applets=
+for box in /bin/busybox /usr/bin/busybox; do
+    [ -x "$box" ] || continue
+    listing=$("$box" --list 2>/dev/null) || continue
+    for applet in $listing; do
+        applets="$applets $box:$applet"
+    done
 done
-[ "$(printf '%s' YQ== | base64 -d)" = a ] || stop "base64_incompatible"
-timeout -s KILL 2 /bin/sh -c ':' || stop "timeout_incompatible"
+provider() {
+    if command -v "$1" >/dev/null 2>&1; then
+        printf '%s\n' PATH
+        return
+    fi
+    for entry in $applets; do
+        case "$entry" in *:"$1") printf '%s\n' "${entry%:*}"; return;; esac
+    done
+    return 1
+}
+run() {
+    tool=$1
+    shift
+    path=$(provider "$tool") || stop "missing_$tool"
+    if [ "$path" = PATH ]; then command "$tool" "$@"
+    else "$path" "$tool" "$@"
+    fi
+}
+for tool in stat df mkdir chmod rm id awk sha256sum base64 timeout; do
+    provider "$tool" >/dev/null || stop "missing_$tool"
+done
+[ "$(printf '%s' YQ== | run base64 -d)" = a ] || stop "base64_incompatible"
+hash=$(printf '%s' a | run sha256sum) || stop "sha256sum_incompatible"
+[ "${hash%% *}" = ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb ] ||
+    stop "sha256sum_incompatible"
+run timeout -s KILL 2 /bin/sh -c ':' || stop "timeout_incompatible"
 
 cd -P /tmp_network || stop "staging_missing"
 [ "$(pwd -P)" = /tmp_network ] || stop "staging_alias"
-owner=$(id -u) || stop "staging_owner"
-[ "$(stat -f -c %t .)" = 1021994 ] || stop "staging_not_tmpfs"
-device=$(stat -c %d .) || stop "staging_device"
-staging_inode=$(stat -c %d:%i .) || stop "staging_identity"
-available=$(df -Pk . | awk 'NR == 2 { print $4 }') || stop "staging_capacity"
+owner=$(run id -u) || stop "staging_owner"
+[ "$(run stat -f -c %t .)" = 1021994 ] || stop "staging_not_tmpfs"
+device=$(run stat -c %d .) || stop "staging_device"
+staging_inode=$(run stat -c %d:%i .) || stop "staging_identity"
+available=$(run df -Pk . | run awk 'NR == 2 { print $4 }') || stop "staging_capacity"
 case "$available" in ''|*[!0-9]*) stop "staging_capacity";; esac
 [ "$available" -ge 128 ] || stop "staging_capacity"
 
 name=m3ro.$$-@@TAG@@.d
-mkdir -m 700 "$name" || stop "staging_create"
+run mkdir -m 700 "$name" || stop "staging_create"
 cd -P "./$name" || stop "staging_enter"
 validate() {
-    [ "$(stat -f -c %t .)" = 1021994 ] &&
-    [ "$(stat -c %d .)" = "$device" ] &&
-    [ "$(stat -c %d:%i /tmp_network)" = "$staging_inode" ] &&
-    [ "$(stat -c %a .)" = 700 ] &&
-    [ "$(stat -c %u .)" = "$owner" ]
+    [ "$(run stat -f -c %t .)" = 1021994 ] &&
+    [ "$(run stat -c %d .)" = "$device" ] &&
+    [ "$(run stat -c %d:%i /tmp_network)" = "$staging_inode" ] &&
+    [ "$(run stat -c %a .)" = 700 ] &&
+    [ "$(run stat -c %u .)" = "$owner" ]
 }
 validate || stop "staging_changed"
 set -C
 : >m3_ro_probe.b64 || stop "staging_base64_create"
-trap 'rm -f ./m3_ro_probe.b64' 0
+trap 'run rm -f ./m3_ro_probe.b64' 0
 trap 'exit 2' HUP INT TERM
 @@PAYLOAD@@
-base64 -d <m3_ro_probe.b64 >m3_ro_probe.elf || stop "staging_decode"
-actual=$(sha256sum m3_ro_probe.elf) || stop "staging_hash"
+run base64 -d <m3_ro_probe.b64 >m3_ro_probe.elf || stop "staging_decode"
+actual=$(run sha256sum m3_ro_probe.elf) || stop "staging_hash"
 [ "${actual%% *}" = '@@HASH@@' ] || stop "staging_hash"
-rm -f ./m3_ro_probe.b64 || stop "staging_base64_cleanup"
+run rm -f ./m3_ro_probe.b64 || stop "staging_base64_cleanup"
 trap - 0 HUP INT TERM
-chmod 500 m3_ro_probe.elf || stop "staging_permissions"
+run chmod 500 m3_ro_probe.elf || stop "staging_permissions"
 validate || stop "log_directory_changed"
 printf 'M3_STAGE_PATH /tmp_network/%s\n' "$name"
 # GNU/BusyBox timeout is a process separate from the probe. Keep its exit
 # status on the trusted control channel and the probe's stdout in pinned cwd.
 status=0
-timeout -s KILL 158 ./m3_ro_probe.elf >m3ro.log || status=$?
+run timeout -s KILL 158 ./m3_ro_probe.elf >m3ro.log || status=$?
 printf 'M3_STAGE_EXIT %s\n' "$status"
 exit "$status"
 )

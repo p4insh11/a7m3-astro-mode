@@ -18,7 +18,7 @@ shasum -a 256 /tmp/m3-ro-{a,b}/m3_ro_probe.elf
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/m3_ro_probe -v
 ```
 
-19 项 M3 测试全通过，覆盖目录绑定、缺少 VmFlags 降级、看门狗保留部分日志以及 smaps 预算。211 项既有 unittest 中 210 项通过、1 项跳过。5 个独立回归脚本通过。
+21 项 M3 测试全通过，覆盖目录绑定、缺少 VmFlags 降级、看门狗保留部分日志以及 smaps 预算。211 项既有 unittest 中 210 项通过、1 项跳过。5 个独立回归脚本通过。
 
 ## P1 运行期字段
 
@@ -93,7 +93,7 @@ python3 tools/m3_ro_probe/check.py m3ro.log --baseline m3-stock.json --actions m
 
 ### Windows 投递
 
-在装有 Python 3 的任一主机生成输入。也可以在 Mac 预生成 `m3-stage-input.sh` 再复制到 Windows，机主的 Windows 无需安装 Python。保留 ASCII 和 LF，旧单行载荷版作废。新版为 101 行，最长行 482 字节，加 LF 为 483 字节。
+在装有 Python 3 的任一主机生成输入。也可以在 Mac 预生成 `m3-stage-input.sh` 再复制到 Windows，机主的 Windows 无需安装 Python。保留 ASCII 和 LF，旧单行载荷版作废。新版为 131 行，最长行 482 字节，加 LF 为 483 字节。
 
 推荐在 CMD 中运行下列命令。出现平台提示符后输入 `shell`，等相机 BusyBox 提示符出现，再粘贴新版脚本。若整段粘贴出现漏行，重新进入已核验的 shell 后分批粘贴短行，并等待提示符或回显。等待 `M3_STAGE_EXIT` 或 `M3_STAGE_STOP` 后，按仓库已有操作流程用 Ctrl+C 从相机终端返回平台，再在平台提示符输入 `exit`。不要把两条 `exit` 预排进串行输入。
 
@@ -112,3 +112,20 @@ cmd.exe /d /c '(echo shell & type m3-stage-input.sh) | pmca-console-v0.18-22-ga8
 ```
 
 脚本只能进入授权相机 shell 的标准输入。不要使用平台 `push` 上传 ELF 或脚本。每个 Base64 分片独立写入已核验私有目录中的临时相对文件，解码并校验 SHA-256 后立即清理。普通失败和可捕获信号也尝试清理，强制终止或断电可能留下临时文件。峰值空间预检为 128 KiB。
+
+### 相机工具清单与缺失处理
+
+历史 D10 流程使用 `/bin/busybox grep` 和 `/bin/busybox sleep`，挂载报告也记录过 `df/stat` applet 缺失。单次 `missing_stat` 只说明旧脚本的 PATH 检查没有找到该命令。新版先查固定 PATH，再从 `/bin/busybox`、`/usr/bin/busybox` 的 `--list` 发现可直接调用的 applet。所有工具都先定位，Base64、SHA-256 和 timeout 再做兼容预检。缺失或不兼容时保留对应的 `M3_STAGE_STOP` 原因。
+
+在相机 BusyBox shell 先运行以下只读清单，回报原始输出：
+
+```sh
+printf '%s\n' "$PATH"
+for b in /bin/busybox /usr/bin/busybox; do [ ! -x "$b" ] || "$b" --list; done
+for t in stat df mkdir chmod rm id awk sha256sum base64 timeout; do
+    command -v "$t" || printf 'PATH missing %s\n' "$t"
+done
+/bin/busybox grep ' /tmp_network ' /proc/mounts
+```
+
+若确实缺少 `stat` 或 `df`，当前版本停止。挂载表和 `ls -i` 可以帮助诊断，但无法单独证明已固定目录的文件系统类型、设备和 inode 绑定及可用容量。后续可复审已可信部署的助手，使用目录描述符、`fstatfs`、`fstat` 和相对创建接口补齐证明。若没有 `sha256sum`，可复审另一款能对落位 ELF 计算同一 SHA-256 的可信工具。探针启动后的检查无法代替执行前校验。若缺少兼容 `timeout`，可复审拥有子进程句柄、能发 SIGKILL 并回收子进程的独立启动器。现版没有启用上述替代，且不会降级到路径文本、弱校验或仅进程内闹钟。

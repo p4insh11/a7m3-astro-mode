@@ -162,6 +162,20 @@ class StageTests(unittest.TestCase):
                 'exec /bin/mkdir "$@"\n'
             )
             mkdir.chmod(0o755)
+            search_path = f"{tools}:/bin:/usr/bin:/sbin:/usr/sbin"
+            box_path = root / "busybox"
+            if fault in {"busybox_stat", "missing_stat"}:
+                search_path = str(tools)
+                stat.rename(root / "stat-applet")
+                for tool in ("df", "chmod", "rm", "id", "awk", "sha256sum", "base64", "timeout"):
+                    (tools / tool).symlink_to(shutil.which(tool))
+                if fault == "busybox_stat":
+                    box_path.write_text(
+                        "#!/bin/sh\ncase $1 in\n"
+                        f"--list) echo stat;;\nstat) shift; exec '{root / 'stat-applet'}' \"$@\";;\n"
+                        "*) exit 127;;\nesac\n"
+                    )
+                    box_path.chmod(0o755)
             dummy = root / "child"
             dummy.write_text("#!/bin/sh\nprintf 'first log line\n'\n" +
                              ("trap '' TERM INT; exec sleep 20\n" if stalled else "exit 3\n"))
@@ -170,7 +184,8 @@ class StageTests(unittest.TestCase):
             command = (stage.render(blob, hashlib.sha256(blob).hexdigest(), "0123456789abcdef")
                        .replace("/tmp_network", str(pinned))
                        .replace("PATH=/bin:/usr/bin:/sbin:/usr/sbin",
-                                f"PATH={tools}:/bin:/usr/bin:/sbin:/usr/sbin")
+                                f"PATH={search_path}")
+                       .replace("/bin/busybox /usr/bin/busybox", f"{box_path} {root}/absent")
                        .replace("158 ./m3_ro_probe.elf", f"1 {dummy}"))
             if fault == "hash":
                 command = command.replace(hashlib.sha256(blob).hexdigest(), "0"*64)
@@ -220,6 +235,20 @@ class StageTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("staging_hash", result.stderr)
         self.assertEqual((logs, artifacts), ([], 1))
+
+    @unittest.skipUnless(shutil.which("timeout"), "host timeout unavailable")
+    def test_busybox_stat_without_path_symlink(self):
+        result, logs, artifacts = self.run_stage("busybox_stat")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertEqual(artifacts, 1)
+        self.assertEqual(logs, [(ELF.read_bytes(), "first log line\n")])
+
+    @unittest.skipUnless(shutil.which("timeout"), "host timeout unavailable")
+    def test_missing_stat_fails_before_staging(self):
+        result, logs, artifacts = self.run_stage("missing_stat")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("M3_STAGE_STOP missing_stat", result.stderr)
+        self.assertEqual((logs, artifacts), ([], 0))
 
     def test_generator_rejects_mismatched_hash(self):
         with self.assertRaisesRegex(ValueError, "rejected"):
