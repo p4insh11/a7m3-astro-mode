@@ -23,7 +23,6 @@ extern unsigned char e25_blob_start[],e25_blob_end[],e25_blob_params[],e25_rende
 extern unsigned char e25_blob_params_end[];
 extern unsigned char e25_mgr_get_entry[],e25_mgr_disable_entry[],e25_mgr_valdisable_entry[],e25_mgr_set_entry[],e25_mgr_exec_entry[];
 extern unsigned char e25_icon_code_start[],e25_icon_code_end[],e25_icon_helper[];
-extern unsigned char e25_icon_tex_start[],e25_icon_tex_end[];
 #define PID 163
 #define VU "/usr/lib/viewUnified2.so"
 #define LC "/lib/libc-2.11.2.so"
@@ -72,12 +71,8 @@ _Static_assert(sizeof(struct e25_props)==8,"props size");
 _Static_assert(sizeof(struct e25_native)<=PAGE,"native page overflow");
 _Static_assert(sizeof(struct e25_marker)<=PAGE,"marker page overflow");
 _Static_assert(PAGE==E25_PAGE,"page size mismatch");
-_Static_assert(E25_ICON_CODE_PAGE==3u&&E25_ICON_TEX_PAGE==E25_ICON_CODE_PAGE+1u,
-               "icon pages must follow the native data page");
-_Static_assert(E25_ICON_TEX_PAGE+E25_ICON_TEX_PAGES==E25_ICON_TOTAL_PAGES&&
-               E25_ICON_TEX_TOTAL_BYTES<=E25_ICON_TEX_PAGES*PAGE,
-               "icon textures exceed their mapped pages");
-_Static_assert(__builtin_offsetof(struct e25_native,icon_img)%8==0,"icon image alignment");
+_Static_assert(E25_ICON_CODE_PAGE==3u&&E25_ICON_TOTAL_PAGES==E25_ICON_CODE_PAGE+1u,
+               "helper page must follow native data");
 static const unsigned char render_sig[]={0x00,0xf5,0xc0,0x33,0x03,0xf5,0xd4,0x73,0xb0,0xb5,0x04,0x46,0x1a,0x78,0x00,0xaf,0x1a,0xb1,0x00,0x22,0x1a,0x70,0xff,0xf7};
 static const unsigned char signature[]={0xb0,0xb5,0x04,0x46,0x00,0xaf,0x7a,0x29,0x00,0xf2,0xa8,0x82,0xdf,0xe8,0x11,0xf0,0x7b,0x00,0x7f,0x00,0x83,0x00,0x87,0x00};
 static void note(const char*s){unsigned n=0;while(s[n])n++;write(1,s,n);write(1,"\n",1);}
@@ -306,7 +301,7 @@ static int preflight(int discover_only){
     return 1;
 }
 static int map_ready(void){
-    char l[512],perm[5],path[256];u32 a,b,off;int code=0,data=0,icode=0,itex=0;
+    char l[512],perm[5],path[256];u32 a,b,off;int code=0,data=0,icode=0;
     FILE*f=fopen("/proc/163/maps","r");if(!f)return 0;
     while(fgets(l,sizeof(l),f)){
         path[0]=0;
@@ -315,9 +310,8 @@ static int map_ready(void){
         if(a<=mem&&b>=mem+PAGE&&!strcmp(perm,"r-xp"))code=1;
         if(a<=mem+PAGE&&b>=mem+3*PAGE&&!strcmp(perm,"rw-p"))data=1;
         if(a<=mem+E25_ICON_CODE_PAGE*PAGE&&b>=mem+(E25_ICON_CODE_PAGE+1u)*PAGE&&!strcmp(perm,"r-xp"))icode=1;
-        if(a<=mem+E25_ICON_TEX_PAGE*PAGE&&b>=mem+E25_ICON_TOTAL_PAGES*PAGE&&!strcmp(perm,"rw-p"))itex=1;
     }
-    fclose(f);return code&&data&&icode&&itex;
+    fclose(f);return code&&data&&icode;
 }
 static int copy_verify(u32 addr,const unsigned char*src,unsigned n){
     unsigned pos=0,c;
@@ -499,9 +493,8 @@ static int install(void){
         note("E25_STOP_BLOB_PAYLOAD");return 0;
     }
     unsigned ic=(unsigned)(e25_icon_code_end-e25_icon_code_start);
-    unsigned it=(unsigned)(e25_icon_tex_end-e25_icon_tex_start);
     unsigned icon_off=(unsigned)(e25_icon_helper-e25_icon_code_start);
-    if(!ic||ic>PAGE||it!=E25_ICON_TEX_TOTAL_BYTES||
+    if(!ic||ic>PAGE||
        !(icon_off&1u)||(icon_off&~1u)>=ic){
         note("E25_STOP_ICON_PAYLOAD");return 0;
     }
@@ -515,7 +508,6 @@ static int install(void){
     u32 icon_page=mem+E25_ICON_CODE_PAGE*PAGE;
     u32 icon_fn=icon_page+icon_off;
     if(!copy_verify(icon_page,e25_icon_code_start,ic)){note("E25_STOP_ICON_CODE");return 0;}
-    if(!copy_verify(mem+E25_ICON_TEX_PAGE*PAGE,e25_icon_tex_start,it)){note("E25_STOP_ICON_TEXTURE");return 0;}
     args[0]=mem;args[1]=mem+n;args[2]=0;args[3]=args[4]=args[5]=0;
     if(!remote_sys(0xf0002,args,&rc)||rc){note("E25_STOP_CACHEFLUSH");return 0;}
     args[0]=icon_page;args[1]=icon_page+ic;args[2]=0;args[3]=args[4]=args[5]=0;
@@ -637,14 +629,6 @@ static void log_native(const struct e25_native*nv,const struct e25_marker*m,u32 
     hex("E25_NATIVE_LABEL_MASK",nv->label_mask);
     hex("E25_NATIVE_ICON_RENDER",nv->icon_render);hex("E25_NATIVE_ICON_RESTORE",nv->icon_restore);
     hex("E25_NATIVE_ICON_OPS",nv->icon_ops);
-    hex("E25_NATIVE_ICON_CUSTOM_CREATE",nv->icon_custom_create);
-    hex("E25_NATIVE_ICON_CUSTOM_FAIL",nv->icon_custom_fail);
-    hex("E25_NATIVE_ICON_CUSTOM_RELEASE",nv->icon_custom_release);
-    hex("E25_NATIVE_ICON_CUSTOM_SEEN",nv->icon_custom_seen);
-    hex("E25_NATIVE_ICON_CUSTOM_READY",nv->icon_custom_ready);
-    hex("E25_NATIVE_ICON_CUSTOM_FAILED",nv->icon_custom_failed);
-    hex("E25_NATIVE_ICON_CUSTOM_ID_NORMAL",nv->icon_custom_id[0]);
-    hex("E25_NATIVE_ICON_CUSTOM_ID_SELECTED",nv->icon_custom_id[1]);
     hex("E25_NATIVE_MANAGER_PATCH",nv->manager_patch);
     hex("E25_NATIVE_ROOT_STOCK",(u32)root_ok);hex("E25_NATIVE_MANAGER_STOCK",(u32)mgr_ok);
     hex("E25_NATIVE_SLOTS_STOCK",(u32)slots_ok);
@@ -709,7 +693,7 @@ int main(int argc,char**argv){
             if(nv.manager_patch!=lastmgr){lastmgr=nv.manager_patch;hex("E25_MANAGER_PATCHED",lastmgr);}
             if(nv.save_guard!=lastsave){lastsave=nv.save_guard;hex("E25_LIVE_SAVE_GUARD",lastsave);}
             if(nv.verify_fail){note("E25_NATIVE_VERIFY_FAIL");error=1;break;}
-            if(now&&now-lastbeat>=10){lastbeat=now;hex("E25_HEARTBEAT_UPTIME",now);hex("E25_HEARTBEAT_ACTIVE",m.active);hex("E25_HEARTBEAT_ERR",m.err);}
+            if(now&&now-lastbeat>=5){lastbeat=now;hex("E25_HEARTBEAT_UPTIME",now);hex("E25_HEARTBEAT_ACTIVE",m.active);hex("E25_HEARTBEAT_ERR",m.err);hex("E25_HEARTBEAT_CALLBACKS",m.callback_exit);}
             if(m.err||m.icon_error){hex("E25_MENU_ERROR",m.err);hex("E25_MENU_ICON_ERROR",m.icon_error);error=1;break;}
         }
         if(!smoke&&!error&&m.seq!=seen&&!(nv.flags&E25_NF_MENU_OPEN)&&!m.active&&!m.request&&!m.err&&!m.icon_error){
@@ -842,9 +826,6 @@ int main(int argc,char**argv){
     log_native(&nv,&mf,actual,error,root_ok,mgr_ok,slots_ok);
     hex("E25_RESTORED",restored);
     int native_ok=root_ok&&mgr_ok&&slots_ok&&!restore_fail;
-    int icon_custom_ok=nv.icon_ops&&nv.icon_custom_seen==3u&&!nv.icon_custom_fail&&
-        nv.icon_custom_create>=2u&&nv.icon_custom_release>=2u&&
-        !nv.icon_custom_ready&&!nv.icon_custom_failed;
     if(smoke&&native_ok){
         if(!error&&!actual&&!mf.err&&!mf.icon_error&&!nv.verify_fail&&
            nv.publish_count&&mf.icon_render&&mf.icon_restore&&
@@ -854,7 +835,7 @@ int main(int argc,char**argv){
         note("E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED");
         return error?1:2;
     }
-    if(native_ok&&icon_custom_ok&&nv.label_mask==0&&(mf.restore_mask&0x2fu)==0x2fu&&!mf.err&&!mf.icon_error&&
+    if(native_ok&&!nv.icon_saved&&nv.label_mask==0&&(mf.restore_mask&0x2fu)==0x2fu&&!mf.err&&!mf.icon_error&&
        mf.icon_render&&mf.icon_restore&&mf.enter&&mf.leave&&mf.render&&!nv.verify_fail&&
        mf.lc.revision==mf.lc.applied_revision&&!error&&!actual&&!mf.lc.failure){
         note("E25_NATIVE_RESTORE_VERIFIED");
@@ -866,7 +847,6 @@ int main(int argc,char**argv){
         return 1;
     }
     if(mf.lc.revision!=mf.lc.applied_revision){note("E25_PARTIAL_PENDING_REVISION");return 2;}
-    if(!icon_custom_ok){note("E25_PARTIAL_CUSTOM_ICON");return 2;}
     note("E25_PARTIAL");
     return 2;
 }

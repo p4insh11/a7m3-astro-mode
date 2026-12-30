@@ -64,50 +64,15 @@ static LOCAL u32 guard_apply(void*self,volatile struct e25_native*nv,int clamp,i
     if(ch)BAR();
     return ch;
 }
-static LOCAL int icon_ok(void*w,const struct e25_params*p,unsigned char**out){
-    unsigned char*icon=(unsigned char*)w+0x1840;
-    u32 vp=p->obj+0x121e7f0u;
-    if(W(icon,0)!=vp || W(vp,0x104)!=p->obj+0x123861u)return 0;
-    *out=icon;
-    return 1;
-}
-static LOCAL int paint_icon(void*w,const struct e25_params*p,
-                            volatile struct e25_native*nv,int selected){
-    unsigned char*icon;
-    if(!icon_ok(w,p,&icon))return 0;
-    if(!nv->icon_saved){
-        nv->icon_id=W(icon,0x210);
-        nv->icon_flag=B(icon,0x207);
-        nv->icon_saved=1;
-    }
-    place_fn place=(void*)(p->vu+0x58186bu);
-    u32 vp=p->obj+0x121e7f0u;
-    typedef void (*image_fn)(void*,u32,int);
-    image_fn image=(image_fn)(u32)W(vp,0x104);
-    short r[4];
-    for(unsigned i=0;i<4;i++)r[i]=nv->icon_rect[i];
-    place(w,icon,r,1);
-    u32 want=selected?0x020cc12fu:0x020cc117u;
-    if(W(icon,0x210)!=want||B(icon,0x207))image(icon,want,0);
-    if(W(icon,0x210)!=want||B(icon,0x207))return 0;
+static LOCAL int paint_icon(const struct e25_params*p,volatile struct e25_native*nv){
+    if(!((icon_fn)(u32)nv->icon_ops)((void*)p,(void*)nv,1u))return 0;
     nv->icon_render++;
     return 1;
 }
 static LOCAL int restore_icon(void*w,const struct e25_params*p,
                               volatile struct e25_marker*m,volatile struct e25_native*nv){
     if(!nv->icon_saved)return 1;
-    unsigned char*icon;
-    if(!widget_ok(w,p))return 0;
-    if(!icon_ok(w,p,&icon)){m->icon_error++;return 0;}
-    place_fn place=(void*)(p->vu+0x58186bu);
-    u32 vp=p->obj+0x121e7f0u;
-    typedef void (*image_fn)(void*,u32,int);
-    image_fn image=(image_fn)(u32)W(vp,0x104);
-    short r[4];
-    r[0]=r[1]=r[2]=r[3]=0;
-    place(w,icon,r,0);
-    image(icon,nv->icon_id,(int)nv->icon_flag);
-    if(W(icon,0x210)!=nv->icon_id||B(icon,0x207)!=nv->icon_flag)return 0;
+    if(!widget_ok(w,p)||!((icon_fn)(u32)nv->icon_ops)((void*)p,(void*)nv,2u))return 0;
     nv->icon_saved=0;
     nv->icon_restore++;m->icon_restore++;m->restore_mask|=0x20u;
     return 1;
@@ -306,10 +271,8 @@ int e25_render_pre(void*w,const struct e25_params*p){
             nv->flags|=E25_NF_MGR_PATCHED;
             BAR();
         }else if(cur!=fake){m->err|=1;BAR();return 1;}
-        if(!nv->icon_saved){
-            unsigned char*icon;
-            if(!icon_ok(w,p,&icon)){m->err|=1;BAR();return 1;}
-            nv->icon_id=W(icon,0x210);nv->icon_flag=B(icon,0x207);nv->icon_saved=1;
+        if(!nv->icon_saved&&!((icon_fn)(u32)nv->icon_ops)((void*)p,(void*)nv,0u)){
+            m->err|=1;BAR();return 1;
         }
         volatile u32*r=(void*)p->root;
         nv->root_publish_selection=r[6];
@@ -369,14 +332,14 @@ void e25_render(void*w,const struct e25_params*p){
         }
         m->active=1;m->render++;nv->render_count++;
         if(!paint_text(w,p,nv))m->err|=8;
-        if(!paint_icon(w,p,nv,1))m->icon_error++;else m->icon_render++;
+        if(!paint_icon(p,nv))m->icon_error++;else m->icon_render++;
     }else{
         if(nv->flags&E25_NF_ACTIVE){
             nv->flags&=~E25_NF_ACTIVE;m->leave++;nv->leave_count++;
         }
         m->active=0;
         restore_text(w,p,m,nv);
-        if(!paint_icon(w,p,nv,0))m->icon_error++;else m->icon_render++;
+        if(!paint_icon(p,nv))m->icon_error++;else m->icon_render++;
     }
     unlock(m);
 }

@@ -8,16 +8,13 @@
 
 #define E25_PAGE 4096u
 
-/* Original ASTRO icon payload (ELF .rodata -> target anonymous pages). */
-#define E25_ICON_TEX_WIDTH    96u   /* 91 px artwork + 5 transparent columns */
-#define E25_ICON_TEX_HEIGHT   66u
-#define E25_ICON_TEX_BYTES    (E25_ICON_TEX_WIDTH * E25_ICON_TEX_HEIGHT * 2u)
-#define E25_ICON_TEX_FRAMES   2u
-#define E25_ICON_TEX_TOTAL_BYTES (E25_ICON_TEX_FRAMES * E25_ICON_TEX_BYTES)
-#define E25_ICON_TEX_PAGES    7u
-#define E25_ICON_CODE_PAGE    3u
-#define E25_ICON_TEX_PAGE     4u
-#define E25_ICON_TOTAL_PAGES  11u
+/* Three state/code pages plus the checked callback helper. */
+#define E25_ICON_CODE_PAGE 3u
+#define E25_ICON_TOTAL_PAGES 4u
+
+#define E25_STOCK_STAR 0x020cc117u
+#define E25_STOCK_FOREGROUND 0x0205c6bdu
+#define E25_STOCK_BACKGROUND 0x020cc146u
 
 #define E25_HELPER_RESTORE_ROOT 4u
 
@@ -64,7 +61,8 @@ struct e25_native {
     u32 stock_vtbl, mgr;
     u32 view, widget;
     u32 last_cat, astro_val, bulb_val;
-    u32 icon_id, icon_flag, icon_saved;
+    u32 icon_id[3], icon_flag[3], icon_saved;
+    u32 icon_geometry[3][4], icon_mode[3];
     u32 label_ids[4], label_mask;
     u32 publish_count, verify_fail, rollback_count;
     u32 enter_count, leave_count, render_count;
@@ -72,16 +70,8 @@ struct e25_native {
     u32 save_guard, close_guard, manager_patch;
     u32 render_owner;
     u32 icon_ops;                    /* target address of .text.e25icon helper */
-    u32 icon_custom_id[2];           /* dynamic res IDs: normal, selected */
-    u32 icon_custom_seen;            /* states successfully created (bits 0/1) */
-    u32 icon_custom_ready;           /* states currently allocated (bits 0/1) */
-    u32 icon_custom_failed;          /* states failed this session (bits 0/1) */
-    u32 icon_custom_create;          /* successful dynamic image creations */
-    u32 icon_custom_fail;            /* failed dynamic image creations */
-    u32 icon_custom_release;         /* dynamic ImageData releases */
     u32 stock_depth, root_publish_selection;
     short icon_rect[4];
-    u32 icon_img[4];                 /* two 8-byte libra::ImageData objects */
 };
 
 #define E25_TRACE_CAPACITY 256u

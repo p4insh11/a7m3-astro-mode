@@ -2,10 +2,8 @@
 
 from dataclasses import dataclass, replace
 from pathlib import Path
-import importlib.util
 import os
 import subprocess
-import struct
 import unittest
 
 
@@ -125,64 +123,6 @@ def save_guard(clamp_cat, cat, prev, cond, astro, last_cat):
     return changed, cat, prev, cond
 
 
-def load_icon_generator():
-    here = Path(__file__).resolve().parent
-    spec = importlib.util.spec_from_file_location(
-        "e25_make_icon_texture", here / "make_icon_texture.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-class IconModel:
-    """Host mirror of the blob + .text.e25icon helper contract."""
-    def __init__(self, ops=True, fail_states=()):
-        self.ops = ops
-        self.fail_states = set(fail_states)
-        self.ready = set()
-        self.failed = set()
-        self.ids = {}
-        self.seen = set()
-        self.create = 0
-        self.fail = 0
-        self.release = 0
-        self.next_id = 0x10000000
-
-    def paint_want(self, state):
-        stock = STOCK_SELECTED_ICON if state else STOCK_NORMAL_ICON
-        if not self.ops:
-            return stock
-        if state in self.ready:
-            return self.ids[state]
-        if state in self.failed:
-            return stock
-        if state in self.fail_states:
-            self.failed.add(state)
-            self.fail += 1
-            return stock
-        self.next_id += 0x10
-        self.ids[state] = self.next_id
-        self.ready.add(state)
-        self.seen.add(state)
-        self.create += 1
-        return self.ids[state]
-
-    def restore(self):
-        if not self.ops:
-            return
-        for state in (0, 1):
-            if state in self.ready:
-                self.ready.remove(state)
-                self.release += 1
-        self.failed.clear()
-
-    @property
-    def complete(self):
-        return (self.ops and self.seen == {0, 1} and self.fail == 0
-                and self.create >= 2 and self.release >= 2
-                and not self.ready and not self.failed)
-
-
 class NativePublicationContract(unittest.TestCase):
     def test_publication_failure_restores_every_stock_reference(self):
         for stage in range(4):
@@ -287,84 +227,6 @@ class NativePublicationContract(unittest.TestCase):
         self.assertEqual(save_guard(1, 6, 7, 1, False, 4), (6, 6, 4, 0))
 
 
-class IconTextureContract(unittest.TestCase):
-    def test_icon_texture_binary_matches_design_sources(self):
-        gen = load_icon_generator()
-        data = (Path(__file__).resolve().parent / "e25_astro_icon_4444.bin").read_bytes()
-        self.assertEqual(len(data), ICON_FRAME_BYTES * 2)
-        self.assertEqual(data, gen.build_texture())
-
-    def test_icon_texture_padding_quantization_and_digests(self):
-        gen = load_icon_generator()
-        normal, selected = gen.read_sources()
-        data = (Path(__file__).resolve().parent / "e25_astro_icon_4444.bin").read_bytes()
-        for state, (rows, rgb) in enumerate(((normal, 160), (selected, 255))):
-            frame = data[state * ICON_FRAME_BYTES:(state + 1) * ICON_FRAME_BYTES]
-            words = struct.unpack("<%dH" % (ICON_STRIDE * ICON_H), frame)
-            rgb4 = gen.quant4(rgb)
-            self.assertEqual(words[0],
-                             (rgb4 << 12) | (rgb4 << 8) | (rgb4 << 4)
-                             | gen.quant4(rows[0][0][3]))
-            digest = 2166136261
-            for y in range(ICON_H):
-                for x in range(ICON_STRIDE):
-                    word = words[y * ICON_STRIDE + x]
-                    if x >= ICON_W:
-                        self.assertEqual(word, 0)
-                        continue
-                    a4 = gen.quant4(rows[y][x][3])
-                    self.assertEqual(word, (rgb4 << 12) | (rgb4 << 8) | (rgb4 << 4) | a4)
-                    digest = ((digest ^ (word & 255)) * 16777619) & 0xFFFFFFFF
-                    digest = ((digest ^ (word >> 8)) * 16777619) & 0xFFFFFFFF
-            expected = 0x34ECFE96 if state == 0 else 0xC9C44CE6
-            self.assertEqual(digest, expected)
-
-    def test_icon_helper_falls_back_to_stock_and_releases(self):
-        plain = IconModel(ops=False)
-        self.assertEqual(plain.paint_want(0), STOCK_NORMAL_ICON)
-        self.assertEqual(plain.paint_want(1), STOCK_SELECTED_ICON)
-        plain.restore()
-        self.assertFalse(plain.complete)
-
-        model = IconModel(fail_states=(1,))
-        self.assertNotEqual(model.paint_want(0), STOCK_NORMAL_ICON)
-        self.assertEqual(model.paint_want(1), STOCK_SELECTED_ICON)
-        self.assertEqual(model.fail, 1)
-        self.assertEqual(model.seen, {0})
-        self.assertEqual(model.release, 0)
-        model.restore()
-        self.assertEqual(model.ready, set())
-        self.assertEqual(model.failed, set())
-        self.assertEqual(model.release, 1)
-        self.assertFalse(model.complete)
-
-    def test_icon_helper_retries_after_release_and_requires_both_states(self):
-        model = IconModel(fail_states=(1,))
-        first_normal = model.paint_want(0)
-        self.assertEqual(model.paint_want(1), STOCK_SELECTED_ICON)
-        self.assertEqual(model.paint_want(1), STOCK_SELECTED_ICON)
-        self.assertEqual(model.fail, 1)
-        model.restore()
-        self.assertEqual(model.release, 1)
-        model.fail_states.clear()
-        second_normal = model.paint_want(0)
-        second_selected = model.paint_want(1)
-        self.assertNotEqual(second_normal, first_normal)
-        self.assertNotEqual(second_selected, STOCK_SELECTED_ICON)
-        self.assertEqual(model.fail, 1)
-        self.assertEqual(model.seen, {0, 1})
-        model.restore()
-        self.assertEqual(model.release, 3)
-        self.assertFalse(model.complete)  # fail counter is sticky for the run
-
-        clean = IconModel()
-        self.assertNotEqual(clean.paint_want(0), STOCK_NORMAL_ICON)
-        self.assertNotEqual(clean.paint_want(1), STOCK_SELECTED_ICON)
-        clean.restore()
-        self.assertTrue(clean.complete)
-
-
-
 class AdaptiveRootContract(unittest.TestCase):
     def test_wait_is_bounded_and_precedes_target_install(self):
         source = Path(__file__).with_name("installer.c").read_text()
@@ -404,10 +266,13 @@ class AdaptiveRootContract(unittest.TestCase):
         self.assertIn("0x790db4u", installer)
         self.assertIn("0x790e34u", installer)
         self.assertIn("tab_rect[0]=(short)(previous[0]+86)", installer)
-        preview = Path(__file__).with_name("preview.c").read_text()
-        self.assertIn("r[i]=nv->icon_rect[i]", preview)
-        self.assertIn("place(w,icon,r,1)", preview)
-        self.assertIn("place(w,icon,r,0)", preview)
+        helper = Path(__file__).with_name("icon_code.c").read_text()
+        self.assertIn("nv->icon_rect,1", helper)
+        self.assertIn("w+0x1840u,w+0x2720u,w+0x960u", helper)
+        for resource in ("E25_STOCK_STAR", "E25_STOCK_FOREGROUND", "E25_STOCK_BACKGROUND"):
+            self.assertIn(resource, helper)
+        self.assertIn("id=nv->icon_id[i];flag=nv->icon_flag[i]", helper)
+        self.assertNotIn("create_image", helper)
 
 
     def test_publish_checks_live_children_before_installing_manager(self):
@@ -469,12 +334,8 @@ class LinkedPayloadContract(unittest.TestCase):
         helper = symbols["e25_icon_helper"] - code
         self.assertEqual(helper & 1, 1)
         self.assertTrue(0 <= (helper & ~1) < code_size)
-        texture = symbols["e25_icon_tex_end"] - symbols["e25_icon_tex_start"]
-        self.assertEqual(texture, 2 * ICON_FRAME_BYTES)
-        self.assertLessEqual(texture, 7 * 4096)
-        source = (tools / "installer.c").read_text()
-        self.assertIn("it!=E25_ICON_TEX_TOTAL_BYTES", source)
-        self.assertNotIn("it!=E25_ICON_TEX_BYTES", source)
+        self.assertNotIn("e25_icon_tex_start",symbols)
+        self.assertNotIn("e25_icon_tex_end",symbols)
 
 
 class FreezeHardeningContract(unittest.TestCase):
@@ -492,7 +353,8 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertNotIn("for(", lock)
         self.assertEqual(lock.count("__atomic_compare_exchange_n"), 1)
         paint = source[source.index("static LOCAL int paint_icon("):source.index("static LOCAL int restore_icon(")]
-        self.assertNotIn("nv->icon_ops", paint)
+        self.assertIn("nv->icon_ops", paint)
+        self.assertNotIn("create_image", paint)
 
 
     def test_smoke_success_requires_clean_host_and_icon_restore(self):
@@ -506,6 +368,18 @@ class FreezeHardeningContract(unittest.TestCase):
         source = Path(__file__).with_name("installer.c").read_text()
         wait = source[source.index('note("E25_WD_ATTACH_WAIT")'):source.index("if(s!=19)")]
         self.assertIn('if(!tr(DETACH,0))note("E25_WD_ATTACH_DETACH_UNCONFIRMED")', wait)
+
+
+    def test_icon_restore_requires_geometry_and_mode_readback(self):
+        tools = Path(__file__).parent
+        helper = (tools / "icon_code.c").read_text()
+        self.assertIn("nv->icon_geometry[i][j]=icon_geometry", helper)
+        self.assertIn("nv->icon_mode[i]=ICON_BYTE", helper)
+        self.assertIn("icon_geometry(controls[i],j)!=saved[j])return 0", helper)
+        self.assertIn("ICON_BYTE(controls[i],0x21)!=nv->icon_mode[i])return 0", helper)
+        preview = (tools / "preview.c").read_text()
+        restore = preview[preview.index("static LOCAL int restore_icon("):]
+        self.assertLess(restore.index("nv,2u))return 0"), restore.index("m->restore_mask|=0x20u"))
 
 
 if __name__ == "__main__":

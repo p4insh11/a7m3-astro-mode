@@ -10,7 +10,6 @@
 #include "preview.h"
 #include "root_contract.h"
 #include "e25_lifecycle.inc"
-#include "e25_astro_icon.inc"
 
 /* edit: begin + move to an absolute value + optional confirm (as in
  * test_sequences.py). move() wraps within the field limit. */
@@ -467,72 +466,12 @@ static void test_row_labels(void) {
     puts("E25_ROW_LABELS_PASS");
 }
 
-/* Asset contract: exact pixels in both source states, choices and bounds. */
-static u32 icon_digest(const u32 *pixels) {
-    u32 hash = 2166136261u;
-    for (u32 i = 0; i < E25_ICON_PIXELS; i++) {
-        u32 word = pixels[i];
-        for (u32 b = 0; b < 4; b++) {
-            hash ^= word & 255u;
-            hash *= 16777619u;
-            word >>= 8;
-        }
-    }
-    return hash;
-}
-
-static void test_astro_icon_artwork(void) {
-    u32 buffer[E25_ICON_PIXELS + 2];
-    u32 *pixels = &buffer[1];
-    buffer[0] = buffer[E25_ICON_PIXELS + 1] = 0x12345678u;
-    pixels[0] = 0xabcdef01u;
-    assert(e25_icon_choice(0, 0) == E25_ICON_ORIGINAL);
-    assert(e25_icon_choice(0, 1) == E25_ICON_ORIGINAL);
-    assert(e25_icon_choice(1, 0) == E25_ICON_NORMAL);
-    assert(e25_icon_choice(1, 1) == E25_ICON_SELECTED);
-    assert(!e25_icon_decode(E25_ICON_ORIGINAL, pixels, E25_ICON_PIXELS));
-    assert(!e25_icon_decode(E25_ICON_NORMAL, pixels, E25_ICON_PIXELS - 1));
-    assert(!e25_icon_decode(99, pixels, E25_ICON_PIXELS));
-    assert(!e25_icon_decode(E25_ICON_NORMAL, 0, E25_ICON_PIXELS));
-    assert(pixels[0] == 0xabcdef01u);
-    assert(e25_icon_decode(E25_ICON_NORMAL, pixels, E25_ICON_PIXELS));
-    assert(icon_digest(pixels) == 0xe3f616d9u);
-    assert(e25_icon_decode(E25_ICON_SELECTED, pixels, E25_ICON_PIXELS));
-    assert(icon_digest(pixels) == 0xea5f9ca9u);
-    assert(buffer[0] == 0x12345678u);
-    assert(buffer[E25_ICON_PIXELS + 1] == 0x12345678u);
-    puts("E25_ICON_ARTWORK_PASS");
-}
-
-static u32 icon_4444_digest(const unsigned short *pixels) {
-    u32 hash = 2166136261u;
-    for (u32 i = 0; i < E25_ICON_PIXELS; i++) {
-        u32 word = pixels[i];
-        hash = (hash ^ (word & 255u)) * 16777619u;
-        hash = (hash ^ ((word >> 8) & 255u)) * 16777619u;
-    }
-    return hash;
-}
-
-static void test_astro_icon_texture_4444(void) {
-    unsigned short buffer[E25_ICON_PIXELS + 2];
-    unsigned short *pixels = &buffer[1];
-    buffer[0] = buffer[E25_ICON_PIXELS + 1] = 0x5aa5u;
-    pixels[0] = 0x1234u;
-    assert(!e25_icon_encode_4444(E25_ICON_ORIGINAL, pixels, E25_ICON_PIXELS));
-    assert(!e25_icon_encode_4444(E25_ICON_NORMAL, pixels, E25_ICON_PIXELS - 1));
-    assert(!e25_icon_encode_4444(99, pixels, E25_ICON_PIXELS));
-    assert(!e25_icon_encode_4444(E25_ICON_NORMAL, 0, E25_ICON_PIXELS));
-    assert(pixels[0] == 0x1234u);
-    assert(e25_icon_encode_4444(E25_ICON_NORMAL, pixels, E25_ICON_PIXELS));
-    assert(pixels[0] == 0x9990u);
-    assert(icon_4444_digest(pixels) == 0x34ecfe96u);
-    assert(e25_icon_encode_4444(E25_ICON_SELECTED, pixels, E25_ICON_PIXELS));
-    assert(pixels[0] == 0xfff0u);
-    assert(icon_4444_digest(pixels) == 0xc9c44ce6u);
-    assert(buffer[0] == 0x5aa5u);
-    assert(buffer[E25_ICON_PIXELS + 1] == 0x5aa5u);
-    puts("E25_ICON_4444_PASS");
+static void test_stock_icon_resources(void) {
+    assert(E25_STOCK_STAR==0x020cc117u);
+    assert(E25_STOCK_FOREGROUND==0x0205c6bdu);
+    assert(E25_STOCK_BACKGROUND==0x020cc146u);
+    assert(E25_ICON_TOTAL_PAGES==4u);
+    puts("E25_STOCK_ICON_RESOURCES_PASS");
 }
 
 /* Exercise both winners of the gate/phase interleaving using production
@@ -779,8 +718,7 @@ int main(void) {
     assert(fresh.confirmed.mode == 0 && fresh.confirmed.brightness == 0 &&
            fresh.confirmed.evf == 0 && fresh.confirmed.bulb == 0);
 
-    test_astro_icon_artwork();
-    test_astro_icon_texture_4444();
+    test_stock_icon_resources();
     test_row_labels();
     test_closed_editor();
     test_confirmed_revision_reentry();
