@@ -1,14 +1,9 @@
 # E25 — ASTRO 原生第七分类设备原型验收（ILCE-7M3 4.03）
 
 
-## 本轮只做分阶段复测
+## 当前验收进度
 
-先冷启动，核对本页 ELF 哈希，从绝对路径加 `--discover` 运行，输出到独立日志。只打开 MENU 等 `E25_DISC_ONLY_DONE`，取回日志后再判断是否需要安装测试。此模式只读打开目标内存，完成布局检查后直接退出。下方完整交互验收暂缓。
-
-仅在独立复审通过后，另一次冷启动用 `--menu-smoke` 做安装测试。打开 MENU 后先观察是否响应；若正常，按上到顶部分类栏，确认第七槽原厂星标，然后退出到取景。不进入 ASTRO、不改值。该模式安装后约 20 秒发出清理请求，跳过显示后端提交。只有无宿主或回调错误、已发布且图标恢复证据完整才输出 `E25_SMOKE_STOCK_RESTORED`。若只确认根、manager 与槽已恢复，短测仍未通过，记录 `E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED`。短测核对原厂星标，前景和底框由原厂管理。
-
-两次分别保留完整日志。若后台退出前出现 `E25_WD_ATTACH_DETACH_UNCONFIRMED`，表示初始 attach 等待超时且显式 detach 未获确认。若服务环境仍能应答，先立即 pull 到主机另存，再做其他处理。断电会清除临时日志。留意 `E25_INSTALL_BEGIN`、`E25_ANON_MAPPING`、`E25_INSTALL_HOOKS_BEGIN`、`E25_ARMED_NATIVE_MENU`、`E25_WD_FIRST_ENTER/EXIT`、`E25_WD_PHASE_TIMEOUT` 及实际操作时间。看门狗只请求已有所有权门控的清理，无法抢占已经阻塞的原厂函数。
-
+只读发现和原厂星标短测已通过。实机日志为 `tests/e25_menu/e25s_stock_star_pass_2026-12-30.log`，4078 B。星标从首次打开 MENU 起持续可见，退出正常。日志以 `E25_SMOKE_STOCK_RESTORED` 结束，星标渲染 8 次、恢复 1 次，根、manager 和槽恢复均为 1，运行、图标及后端错误均为 0。短测未进入 ASTRO 页，因此 `E25_RESTORE_MASK=00000020` 只包含星标恢复位。下一轮执行阶段 A。
 
 ## 当前版本
 
@@ -50,10 +45,10 @@ installer 最终日志新增/复用字段（八位十六进制）：
 - `E25_NATIVE_LABEL_RENDER` / `E25_NATIVE_LABEL_RESTORE` / `E25_NATIVE_LABEL_MASK`：两行标题/值四个标签的原厂文本写入、恢复/确认与最终未恢复位（最终应为 0）。
 - `E25_NATIVE_ICON_RENDER` / `E25_NATIVE_ICON_RESTORE` / `E25_ICON_RENDER` / `E25_ICON_RESTORE`：第七槽图标放置与恢复计数（成功需非零；`E25_ICON_ERROR` 应为 0）。恢复计数仅在全部快照字段核对成功后递增。
 - `E25_NATIVE_ICON_OPS` 为辅助函数入口。
-- `E25_RESTORE_MASK`：本版定义为四位标签恢复/原厂重绘确认（bit0-3）加第七槽图标原 ID 恢复确认（bit5），完整值 `0000002f`。`E25_BOTH_STOCK_SLOTS_VERIFIED` 核对事件/渲染两槽，`E25_NATIVE_CLOSE_SLOT_VERIFIED` 核对关闭槽；`E25_NATIVE_ROOT_STOCK`、`E25_NATIVE_MANAGER_STOCK`、`E25_NATIVE_SLOTS_STOCK` 为最终三项核对结果（均应为 1）。
+- `E25_RESTORE_MASK`：本版定义为四位标签恢复/原厂重绘确认（bit0-3）加第七槽星标资源与布局恢复确认（bit5），完整值 `0000002f`。`E25_BOTH_STOCK_SLOTS_VERIFIED` 核对事件/渲染两槽，`E25_NATIVE_CLOSE_SLOT_VERIFIED` 核对关闭槽；`E25_NATIVE_ROOT_STOCK`、`E25_NATIVE_MANAGER_STOCK`、`E25_NATIVE_SLOTS_STOCK` 为最终三项核对结果（均应为 1）。
 - `E25_NATIVE_SAVE_GUARD` / `E25_NATIVE_CLOSE_GUARD`：保存字段修改/夹紧次数，用于确认 ASTRO 进入、切换或退出确实经过护栏。
 - `E25_NATIVE_MANAGER_PATCH`：manager 替身 vptr 安装次数（正常为 1）。
-- `E25_NATIVE_CACHE_UNCONFIRMED`、`E25_RESTORE_UNCONFIRMED`、`E25_STOP_*`（含新增 `E25_STOP_ICON_PAYLOAD/CODE/TEXTURE/CACHEFLUSH/MPROTECT`）、`E25_NATIVE_VERIFY_FAIL`、`E25_MENU_ERROR`、`E25_MENU_ICON_ERROR`：任一出现即本轮失败/未确认，按下方停止规则处理。
+- `E25_NATIVE_CACHE_UNCONFIRMED`、`E25_RESTORE_UNCONFIRMED`、`E25_STOP_*`（含新增 `E25_STOP_ICON_PAYLOAD/CODE/CACHEFLUSH/MPROTECT`）、`E25_NATIVE_VERIFY_FAIL`、`E25_MENU_ERROR`、`E25_MENU_ICON_ERROR`：任一出现即本轮失败/未确认，按下方停止规则处理。
 - `E25_PASS_NATIVE_MENU_STOCK_RESTORED` 为完整验收标记。
 - 旧版 `tools/e25_log_check/check.py` 只针对第十轮及之前的私有页日志（要求 `restore_mask=3f` 等），不适用于本版原生日志；本版按本文清单人工核对。`E25_ACTIVE_EVENT` 直方图在本版未由 blob 记录（为空属预期）。
 
@@ -83,31 +78,43 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 `E25_DISC_CHILD_CHANGED` 表示发布前六个现行子项或根身份核对失败。`E25_WIDGET_RESTORE_UNCONFIRMED` 表示控件或视图换代，旧控件的文字或图标状态无法确认恢复。通过身份检查的新 view 关闭也可触发受控清理，根、manager 和槽的恢复标记与旧控件未确认标记可同时出现。出现任一标记时停止菜单交互，保留日志，按前述停止规则处理。
 
-## 实机验证步骤（约 150 秒窗口内）
+## 分阶段全模式验收
 
-**重要：显示后端只在原厂菜单关闭且无活动 ASTRO 页后派发。** 每次切换 `Astro Mode` 并退出 MENU 后，至少等 8–10 秒，不要立刻重开菜单；等待日志出现对应后端/显示标记后再重入。若在等待期间打开菜单，程序会记录 `E25_COMMIT_REFUSED_CONTEXT` 并停止，按失败处理。**到 150 秒前请先退出 MENU 回到取景**；若此时仍在 MENU/ASTRO，需要再按一次方向/MENU 触发渲染或关闭回调完成清理，否则会报 `E25_STOP_ACTIVE_POWER_CYCLE`。
+三个阶段各自冷启动，使用同一个 ELF，按部署步骤**不带参数**运行。150 秒从程序启动计，包括最多 45 秒的根发现窗口。每轮在 150 秒前退出 MENU 回到取景，等待该轮收尾并取回完整 `e25.log`，主机分别保存。先判定阶段 A，再做阶段 B；B 通过后另开一轮做阶段 C。
 
-1. **进入与图标原生外观**：核对原六类及右侧第七槽，观察星标是否在第七槽、前景与分隔线是否对齐、首帧是否可见。ASTRO 页预期只有 Astro Mode 和 14-bit Bulb 两行。
-2. **行导航**：在 ASTRO 页上下移动两行，核对选中行随原厂高亮变化；按左返回第 6 类（原厂分类切换），再进入核对仍为 7 类且原六类正常。
-3. **Astro Mode ON**：选中 `Astro Mode`，按原厂编辑/确认手势切到 `ON`（若弹出选项列表，选 `ON` 后中央确认）。核对值显示 `ON`，记录按键效果与事件日志。按 MENU 退出菜单，等待 8–10 秒：
-   - 日志应出现 `E25_UI_MODE_ARMED`（或相应派发/应用记录），随后在 LCD 上触发 `E25_UI_CAL_LCD1 → E25_UI_CAL_EVF → E25_UI_CAL_LCD2_OK`，再出现 `E25_UI_LCD_MED` 与 `E25_UI_APPLIED`，三处 UI 样本本地/邻接应为 `ff101080`。
-   - 观察：实时取景/取景画面保持原色，EVF 保持原色；LCD 菜单 UI 为 MED 暖红（可重新打开 MENU 观察菜单 UI 颜色）。若出现 `E25_UI_*` 失败/未知 dirty 值，记录并停止该轮。
-4. **重入保留与 OFF 恢复**：重开 MENU，重新进入 ASTRO（若菜单回到原厂分类，按步骤 1 进入），核对 `Astro Mode` 仍为 `ON`。选中该行切到 `OFF`，按 MENU 退出，等待 8–10 秒，核对日志 `E25_UI_OFF_VERIFIED`（或超时时的 `E25_TIMEOUT_OFF_RESULT=0`）、`E25_UI_STOCK_PAIR_OK` 与最终 UI 样本 `ffffffff`；观察 LCD UI、取景画面、EVF 均恢复原厂原色，原厂菜单可用。
-5. **14-bit Bulb TEST**：重新进入 ASTRO，选中 `14-bit Bulb` 切到 `ON`，观察值变为 `ON`；退出 MENU 等待 5–8 秒并核对日志无真实曝光/拍摄副作用（后端只记录 `E25_COMMIT_NO_CHANGE` 或等价干跑回执；不接管曝光）。重入核对 `ON` 保留，再切回 `OFF`、退出重入核对 `OFF` 保留。该过程不得触发实际曝光、写卡或 B 门控制。
-6. **保存与恢复观察**：切回原厂第 6 类或退出 MENU；核对日志无 `E25_STOP_*`、`E25_HOOK_CHANGED`、`E25_NATIVE_VERIFY_FAIL`、`E25_MENU_ERROR`、`E25_MENU_ICON_ERROR`；记录 `E25_NATIVE_SAVE_GUARD` / `E25_NATIVE_CLOSE_GUARD` > 0、`E25_NATIVE_MANAGER_PATCH=1`、`E25_NATIVE_PUBLISH >= 1`、`E25_NATIVE_ICON_RENDER/RESTORE > 0`、`E25_NATIVE_LABEL_RENDER/RESTORE > 0`，并观察原厂分类/页恢复与无异常重启。正常关机重开后确认原厂菜单、原厂图标/分类栏与颜色正常（RAM 状态清除）。
-7. **到点收尾**：保持相机开机至约 150 秒，日志应出现 `E25_DEADLINE`、`E25_CLOSE_REQUESTED`；在退出 MENU/回取景后，应依次看到 `E25_BOTH_STOCK_SLOTS_VERIFIED`、`E25_NATIVE_CLOSE_SLOT_VERIFIED`、`E25_NATIVE_RESTORE_VERIFIED`、`E25_PASS_NATIVE_MENU_STOCK_RESTORED`。核对最终：
-   - `E25_NATIVE_ROOT_STOCK=00000001`、`E25_NATIVE_MANAGER_STOCK=00000001`、`E25_NATIVE_SLOTS_STOCK=00000001`；
-   - `E25_NATIVE_LABEL_MASK=00000000`、`E25_RESTORE_MASK=0000002f`；
-   - `E25_NATIVE_ICON_RENDER`/`E25_NATIVE_ICON_RESTORE` > 0、`E25_NATIVE_ENTER`/`LEAVE`/`RENDER` > 0；
-   - `E25_ERRORS`、`E25_ICON_ERROR`、`E25_ACTUAL`、`E25_BACKEND_ERROR`、`E25_FAILURE`、`E25_NATIVE_VERIFY_FAIL` 均为 0；`E25_REVISION == E25_APPLIED_REVISION`。
-   若出现 `E25_PARTIAL`、`E25_PARTIAL_PENDING_REVISION`、`E25_RESTORE_UNCONFIRMED_POWER_CYCLE`、`E25_STOP_ACTIVE_POWER_CYCLE` 或缺少终止标记，保留日志判未确认/部分通过/失败。
+### 阶段 A · 只看页面和导航
+
+1. 冷启动并运行 ELF。45 秒内打开 MENU，等发布后按上到顶部分类栏。从第 6 类按右进入 ASTRO，或从第 1 类按左回绕。
+2. 确认第七槽显示原厂星标。ASTRO 只有 `Astro Mode` 和 `14-bit Bulb` 两行，两行均为 `OFF`。用上下键核对行高亮。回到顶栏后按左回第 6 类，再进入 ASTRO，复查两行和星标。
+3. **不按确认键，不改任何值。** 在 150 秒前按 MENU 退出到取景，保持开机直到收尾。取回完整 `e25.log`，同一开机不重跑。
+
+判读日志：
+
+- 启动及发布见 `E25_ARMED_NATIVE_MENU`、`E25_PUBLISH_VERIFIED`；最终 `E25_NATIVE_PUBLISH` 非零。
+- `E25_NATIVE_ENTER`、`E25_NATIVE_LEAVE`、`E25_NATIVE_RENDER`、`E25_NATIVE_LABEL_RENDER`、`E25_NATIVE_LABEL_RESTORE`、`E25_NATIVE_ICON_RENDER`、`E25_NATIVE_ICON_RESTORE` 均应非零。记录 `E25_NATIVE_SAVE_GUARD`、`E25_NATIVE_CLOSE_GUARD`；它们只在实际修正字段时增加，单项为 0 不单独判失败。
+- `E25_NATIVE_LABEL_MASK=00000000`，`E25_RESTORE_MASK` 应覆盖 `0x2f`，通常显示 `0000002f`。低四位是标签恢复或原厂重绘确认，bit 5 是星标恢复。全模式明确要求这五位，即使本轮没有改设置。
+- `E25_DEADLINE`、`E25_CLOSE_REQUESTED` 后应有 `E25_BOTH_STOCK_SLOTS_VERIFIED`、`E25_NATIVE_CLOSE_SLOT_VERIFIED`、`E25_NATIVE_RESTORE_VERIFIED`、`E25_PASS_NATIVE_MENU_STOCK_RESTORED`。最终 `E25_NATIVE_ROOT_STOCK`、`E25_NATIVE_MANAGER_STOCK`、`E25_NATIVE_SLOTS_STOCK` 均为 1。
+- `E25_ERRORS`、`E25_ICON_ERROR`、`E25_ACTUAL`、`E25_RUN_ERROR`、`E25_BACKEND_ERROR`、`E25_FAILURE`、`E25_NATIVE_VERIFY_FAIL` 均为 0，且 `E25_REVISION == E25_APPLIED_REVISION`。阶段 A 另要求 `E25_COMMIT_COUNT=0`。没有 `E25_UI_*` 后端操作属预期。
+- 缺最终通过标记，或出现 `E25_PARTIAL*`、`E25_STOP_*`、`E25_RESTORE_UNCONFIRMED*` 时，保留日志并暂停后续阶段。
+
+### 阶段 B · Astro Mode ON/OFF
+
+1. 阶段 A 通过后冷启动，仍不带参数。进入 ASTRO，把 `Astro Mode` 切到 `ON`，核对显示值。若出现原厂选项列表，选择 `ON` 后中央确认。`14-bit Bulb` 保持 `OFF`。
+2. 按 MENU 退出到取景，等待 8–10 秒并等后端确认。显示后端只在菜单关闭时派发，过早重开可能触发 `E25_COMMIT_REFUSED_CONTEXT`。按 LCD → EVF → LCD 的顺序完成校准，预期日志为 `E25_UI_MODE_ARMED`、`E25_UI_CAL_LCD1`、`E25_UI_CAL_EVF`、`E25_UI_CAL_LCD2_OK`、`E25_UI_LCD_MED`、`E25_UI_APPLIED`。观察 LCD 菜单 UI 为 MED 暖红，取景画面与 EVF 保持原色。
+3. 派发确认后重进 ASTRO，核对 ON 保留。切回 `OFF`，退出到取景并等待 8–10 秒，核对 `E25_UI_OFF_VERIFIED`、`E25_UI_STOCK_PAIR_OK` 以及原厂原色。若到点才自动恢复，记录 `E25_TIMEOUT_OFF_RESULT=0`，但仍缺主动 OFF 验收证据。
+4. 150 秒前退回取景，并按阶段 A 的根、槽与图标/标签恢复终止标记收尾。此阶段允许产生提交。出现校准或后端失败标记时保留日志并停止。
+
+### 阶段 C · 14-bit Bulb TEST
+
+1. 阶段 B 通过后冷启动，仍不带参数。保持 `Astro Mode=OFF`，仅将 `14-bit Bulb` 切到 `ON`。退出到取景，等待约 8–10 秒并核对 `E25_COMMIT_NO_CHANGE` 或等价干跑回执。全程不拍摄、不写卡、不操作 B 门。
+2. 重入核对 ON 保留，切回 `OFF`，退出等待提交后再重入核对 OFF 保留。150 秒前回到取景，按阶段 A 的恢复终止标记收尾。此阶段允许产生提交，预期无暖色后端应用，`E25_ACTUAL=0`。
 
 ## 失败与保护规则
 
 - 任一身份/映射/FNV/根/manager vtable/槽读回不符、发布核对失败、渲染缓存或标签/图标布局不符、恢复核对失败，程序立即停止交互并记录未确认；不继续盲按，不自动重开。
 - 所有写入仅在 RAM 与匿名页；不调用 Flash/Backup 写入，不持久化配置，不自动启用显示或 B 门功能，不发起网络连接。
 - 若发生意外重启、菜单卡死或原厂功能异常：不要重试，正常关机（卡死时按既有断电恢复流程），重新开机核对原厂菜单与原色；保留 `e25.log` 和操作时间线。
-- 本版原生行编辑物理按键、二级弹窗/说明文字、全屏子页隐藏与返回重绑、长时间重复进出以及保存路径所有旁路仍未实机证明，详见[原生可行性审查与实现记录](../research/a7m3-403/E25_NATIVE_MENU_REWORK.md)。原厂星标的首帧显示仍待实机确认。
+- 本版原生行编辑物理按键、二级弹窗/说明文字、全屏子页隐藏与返回重绑、长时间重复进出以及保存路径所有旁路仍未实机证明，详见[原生可行性审查与实现记录](../research/a7m3-403/E25_NATIVE_MENU_REWORK.md)。原厂星标在本轮短测的首次打开已实机可见；ASTRO 页两行与导航尚待阶段 A 验收。
 
 ## 历史版本（私有页，已由本版替代）
 
