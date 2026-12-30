@@ -35,8 +35,16 @@ monotonic_s,event,amplitude_ev,filename,uncertainty_s,notes
 
 ## 验证与实机待补
 
-系统 Python 3.9 和 macOS `sips` 已跑通。8 项新增测试覆盖合成小端 ARW/TIFF、大端 JPEG EXIF、恒定光离群、阶跃响应与时间不确定性、快门路径对照、缺帧/时钟倒退、EXIF-only、无效输入和真实 `sips` JPEG 转换。E26 capture model（11）、E27 RAW validation（11）、E30 call probe（10）和 M3 只读夹具（17）共 49 项既有离线回归通过。M0/M1 反汇编脚本需要系统未提供的 Capstone，本次沿用已记录的静态结果。
+系统 Python 3.9 和 macOS `sips` 已跑通。首版 8 项新增测试覆盖合成小端 ARW/TIFF、大端 JPEG EXIF、恒定光离群、阶跃响应与时间不确定性、快门路径对照、缺帧/时钟倒退、EXIF-only、无效输入和真实 `sips` JPEG 转换。E26 capture model（11）、E27 RAW validation（11）、E30 call probe（10）和 M3 只读夹具（17）共 49 项既有离线回归通过。M0/M1 反汇编脚本需要系统未提供的 Capstone，本次沿用已记录的静态结果。
 
 JPEG 与可被 `sips` 打开的 ARW 可提供显示亮度，工具将长边缩至最多 640 像素、转换 BMP，再按归一化 ROI 算加权 luma 中位数（0–255）。ARW 渲染值受系统色调处理影响，JPEG 也受白平衡和风格影响。仅比较同渲染来源、方向和相同区域，避开黑白剪裁。解码失败则保留该帧的 EXIF 分析，ROI 留空。 `--rawpy` 仅在主机已有 rawpy 时可选，用可见 RAW 区域中黑电平校正的绿色感光点中位数，单位 DN。该路径及真实 Sony ARW 尚待用机主样本验证，合成夹具不含 Sony 像素数据。
 
 仍需原厂 4.03 的重复序列和实拍光变/帧时序，才能判断是否有可复现异常。M1 的事后读数无法给出逐帧锁、AE 代际或写回执。本次工作为主机离线开发，没有连接相机、执行设备操作、写 Flash 或发布推送。
+
+## 机主症状更新 · A 档日转夜 ISO 停滞
+
+今晚先做 [ISO 最小实验](../../../docs/A7M3_403_INTERVAL_METERING_REPRO.md#iso-卡住最小实验)。第一组约 5–6 分钟、8 张，必要时补到 10 张；只有出现疑点才加 5–6 张普通单张临界对照。用稳定直流灯分档变暗约 4–6 EV，光变放在曝光之间，给 Tv 到达长端后保留 ISO 余量。已定位 ISO 范围和最小快门的命名键，但 30 s 后的交接、逐帧限幅和 1/3 EV 仍需从样本检验。[静态复核](ISO_AUTO_STATIC_REVIEW.md)
+
+复制 [ISO 设置模板](../../../tools/interval_metering_repro/templates/settings_iso.json)，填实际菜单范围、观察到的 Tv 边界和请求间隔。沿用上面的分析命令和对时方法，需要节省时间时加 `--no-preview`。在 `events.csv` 为每次变暗填一行，例如 `1080,dim,-1,,0.25,灯移到位置2`，负数是相对上一个灯位的变化，注明估算。若有外部照度记录，`--light-csv` 优先使用曝光前后包围且稳定的样本。工具输出每帧 ISO 变化 EV、接近 1/3 EV 网格的标记、Tv 首次达边界和同边界连续帧 ISO 增长的位置。平台报告要求至少 3 张连续有效帧，缺对齐或光变证据只保留描述性平台。配置的 Tv 边界和 ISO 范围来自设置/实测。
+
+最少回传每轮 `frames.csv`、`summary.json`、`events.csv`、`settings.json` 加手记菜单 AUTO 最小快门、跟踪及半按锁状态。照片先留本地，需核查亮度或时钟才补临界前、首个可疑、最暗三张 JPEG 或 ARW。工具原生读取本地 ARW/JPEG，回传 CSV 可供后续直接复核。机主症状更新后，新增套件共 10 项，既有离线回归 49 项。日转夜实拍、实际最长 Tv 和 AUTO ISO 行为仍待验证。

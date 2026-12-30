@@ -13,7 +13,7 @@ import unittest
 import analyze
 
 
-def tiff(clock, shutter, endian="<"):
+def tiff(clock, shutter, endian="<", iso=100):
     # IFD0 occupies exactly 18 bytes, so the ExifIFD starts at 26.
     root = struct.pack(endian + "HHHIII", 1, 0x8769, 4, 1, 26, 0)
     fields = [
@@ -21,7 +21,7 @@ def tiff(clock, shutter, endian="<"):
         (0x9291, 2, 4, b"250\0"),
         (0x829A, 5, 1, struct.pack(endian + "II", *shutter)),
         (0x829D, 5, 1, struct.pack(endian + "II", 4, 1)),
-        (0x8827, 3, 1, struct.pack(endian + "H", 100)),
+        (0x8827, 3, 1, struct.pack(endian + "H", iso)),
         (0x9204, 10, 1, struct.pack(endian + "ii", -1, 3)),
         (0x9207, 3, 1, struct.pack(endian + "H", 5)),
         (0x8822, 3, 1, struct.pack(endian + "H", 3)),
@@ -154,6 +154,42 @@ class ReproTests(unittest.TestCase):
         self.assertEqual(rows[1]["ev"], "")
         self.assertIn("EXIF", rows[1]["diagnostics"])
         self.assertEqual(summary["ev_frames"], 1)
+
+    def test_iso_ramp_plateaus_handoff_and_missing_alignment(self):
+        for suffix, levels, expected in (
+            ("stall", [100, 100, 100, 100, 100], "iso_stall_candidate"),
+            ("ceiling", [100, 100, 400, 400, 400], "configured_iso_max"),
+            ("handoff", [100, 100, 125, 160, 200], None),
+            ("unaligned", [100, 100, 100, 100, 100], "plateau_light_unconfirmed"),
+        ):
+            with self.subTest(suffix=suffix):
+                self.configure(lighting="ramp", requested_interval_s=45,
+                               iso_auto={"min": 100, "max": 400, "tv_limit_s": 30})
+                self.events.write_text(self.events.read_text() + (
+                    "1080,dim,-1,,,lamp position 2\n1125,dim,-1,,,lamp position 3\n"
+                    "1170,dim,-1,,,lamp position 4\n" if suffix != "unaligned" else ""))
+                self.output = self.root / suffix
+                for index, iso in enumerate(levels):
+                    clock = f"2026:12:30 20:{index * 45 // 60:02d}:{index * 45 % 60:02d}"
+                    shutter = (8, 1) if index == 0 else (30, 1)
+                    data = tiff(clock, shutter, iso=iso)
+                    (self.frames / f"DSC{index + 1:05d}.ARW").write_bytes(data)
+                rows, summary = self.run_analysis()
+                result = summary["iso_analysis"]
+                self.assertEqual(result["first_tv_limit_frame"], 2)
+                self.assertEqual(summary["anomaly_frames"], [])
+                if expected:
+                    self.assertIn(expected, [run["status"] for run in result["plateaus"]])
+                else:
+                    self.assertEqual(result["iso_increases_while_tv_at_limit"], [3, 4, 5])
+                    self.assertIn("iso_change_near_third_ev_grid", rows[2]["iso_flags"])
+
+    def test_iso_sparse_sequence(self):
+        self.configure(lighting="ramp", iso_auto={"min": 100, "max": 6400})
+        self.frame(1, 0, (30, 1))
+        _, summary = self.run_analysis()
+        self.assertEqual(summary["iso_analysis"]["plateaus"], [])
+        self.assertEqual(summary["iso_analysis"]["usable_frames"], 1)
 
     def test_parameters(self):
         self.configure(requested_interval_s=0)

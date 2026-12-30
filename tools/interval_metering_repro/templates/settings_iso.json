@@ -1,0 +1,11 @@
+{
+  "condition": "ISO-I",
+  "firmware": "4.03",
+  "capture_path": "internal",
+  "exposure_mode": "A",
+  "lighting": "ramp",
+  "requested_interval_s": 45,
+  "clock_anchor": null,
+  "clock_uncertainty_s": 0.25,
+  "iso_auto": {"min": 100, "max": 6400, "tv_limit_s": 30}
+}

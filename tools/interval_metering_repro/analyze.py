@@ -22,7 +22,7 @@ FRAME_FIELDS = (
     "filename", "paired_jpeg", "sequence", "file_counter", "camera_clock",
     "monotonic_s", "alignment_source", "time_uncertainty_s", "tv_s", "av_f", "iso",
     "comp_ev", "metering", "exposure_program", "ev", "interval_s",
-    "interval_uncertainty_s", "roi_median", "roi_source", "flags", "diagnostics",
+    "interval_uncertainty_s", "light_ev", "iso_step_ev", "iso_flags", "roi_median", "roi_source", "flags", "diagnostics",
 )
 
 
@@ -239,8 +239,8 @@ def load_settings(path):
         raise ValueError("settings must be a JSON object")
     if settings.get("capture_path") not in ("internal", "external"):
         raise ValueError("capture_path must be internal or external")
-    if settings.get("lighting") not in ("constant", "step"):
-        raise ValueError("lighting must be constant or step")
+    if settings.get("lighting") not in ("constant", "step", "ramp"):
+        raise ValueError("lighting must be constant, step or ramp")
     for key, default in (("requested_interval_s", None), ("ev_threshold", 0.5),
                          ("timing_tolerance_s", 0.35), ("clock_uncertainty_s", 0.0)):
         settings[key] = number(settings.get(key, default), key)
@@ -259,6 +259,16 @@ def load_settings(path):
             raise ValueError("clock_anchor must be null or an object")
         camera_time(anchor.get("camera_clock"))
         anchor["monotonic_s"] = number(anchor.get("monotonic_s"), "clock_anchor.monotonic_s")
+    config = settings.get("iso_auto")
+    if config is not None:
+        if not isinstance(config, dict) or settings["lighting"] != "ramp" or settings.get("exposure_mode") != "A":
+            raise ValueError("iso_auto requires an object, ramp lighting and A exposure_mode")
+        for key in ("min", "max", "tv_limit_s"):
+            config[key] = number(config.get(key, 30 if key == "tv_limit_s" else None), f"iso_auto.{key}")
+            if config[key] <= 0:
+                raise ValueError(f"iso_auto.{key} must be positive")
+        if config["min"] >= config["max"]:
+            raise ValueError("iso_auto.min must be below max")
     return settings
 
 
@@ -289,6 +299,8 @@ def load_events(path, settings):
                    if row["amplitude_ev"] else None, uncertainty_s=uncertainty)
         if kind == "step" and not row["amplitude_ev"]:
             raise ValueError("step requires a nonzero signed amplitude_ev")
+        if kind == "dim" and (row["amplitude_ev"] is None or row["amplitude_ev"] >= 0):
+            raise ValueError("dim requires a negative relative amplitude_ev")
         if kind == "frame":
             name = row.get("filename")
             if not name or name.casefold() in markers:
@@ -485,7 +497,7 @@ def summarize(rows, events, settings, light):
     threshold = settings["ev_threshold"]
     steps = [event for event in events if event["event"] == "step"]
     later = [row for row in rows[1:] if row["ev"] is not None]
-    baseline = midpoint([row["ev"] for row in later]) if not steps and len(later) >= 5 else None
+    baseline = midpoint([row["ev"] for row in later]) if settings["lighting"] == "constant" and len(later) >= 5 else None
     if baseline is not None:
         for row in rows:
             if row["ev"] is not None and abs(row["ev"] - baseline) >= threshold:
@@ -515,7 +527,7 @@ def summarize(rows, events, settings, light):
         hints.append("观测到曝光响应滞后，比较同光变下的 HIGH/LOW 与普通单张。")
     if not hints:
         hints.append("本轮没有足够的同帧证据指向定时或写卡耦合。")
-    return dict(condition=settings.get("condition"), capture_path=settings["capture_path"],
+    summary = dict(condition=settings.get("condition"), capture_path=settings["capture_path"],
                 settings=settings, frame_count=len(rows), ev_frames=sum(row["ev"] is not None for row in rows),
                 requested_interval_s=settings["requested_interval_s"], median_actual_interval_s=midpoint(cadence),
                 constant_baseline_ev=baseline, ev_threshold=threshold, lighting=settings["lighting"],
@@ -524,6 +536,99 @@ def summarize(rows, events, settings, light):
                 light_sample_count=len(readings), light_range_ev=max(readings) - min(readings) if readings else None,
                 flagged_frames={str(row["sequence"]): row["flags"] for row in rows if row["flags"]},
                 event_log=events)
+
+
+    if settings.get("iso_auto"):
+        summary["iso_analysis"] = analyze_iso(rows, events, settings["iso_auto"], light)
+    return summary
+
+
+def analyze_iso(rows, events, config, light):
+    """Screen observed plateaus; require aligned dimming and exposure headroom for a candidate."""
+    dim = [event for event in events if event["event"] == "dim"]
+    plateaus, run = [], []
+    transitions = []
+    previous = None
+
+    def finish_run():
+        if len(run) < 3:
+            return
+        first, last = run[0], run[-1]
+        drop = (first["light_ev"] - last["light_ev"]
+                if all(row["light_ev"] is not None for row in run) else None)
+        at_limit = all("tv_limit" in row["iso_flags"] for row in run)
+        stable_exposure = max(row["ev"] for row in run) - min(row["ev"] for row in run) < 0.25
+        if "iso_max" in first["iso_flags"]:
+            status = "configured_iso_max"
+        elif "iso_outside_range" in first["iso_flags"]:
+            status = "check_iso_settings"
+        elif drop is None or drop < 1:
+            status = "plateau_light_unconfirmed"
+        elif at_limit and stable_exposure:
+            status = "iso_stall_candidate"
+        else:
+            status = "iso_plateau_tv_not_confirmed"
+        plateaus.append(dict(first=first["sequence"], last=last["sequence"], iso=first["iso"],
+                             light_drop_ev=drop, at_tv_limit=at_limit, status=status))
+
+    for row in rows:
+        time, exposure = row["monotonic_s"], row["tv_s"]
+        flags = []
+        row["iso_flags"] = flags
+        if time is not None and exposure:
+            low = time - row["time_uncertainty_s"]
+            high = time + exposure + row["time_uncertainty_s"]
+            if light:
+                # Require bracketing samples, so an uncovered exposure is never extrapolated.
+                before = [ev for stamp, ev in light if stamp <= low]
+                after = [ev for stamp, ev in light if stamp >= high]
+                inside = [ev for stamp, ev in light if low < stamp < high]
+                if before and after:
+                    values = [before[-1], *inside, after[0]]
+                    if max(values) - min(values) <= 0.25:
+                        row["light_ev"] = midpoint(values)
+            elif dim and not any(low <= event["monotonic_s"] + event["uncertainty_s"]
+                                 and high >= event["monotonic_s"] - event["uncertainty_s"] for event in dim):
+                row["light_ev"] = sum(event["amplitude_ev"] for event in dim
+                                      if event["monotonic_s"] < low)
+        if exposure and math.isclose(exposure, config["tv_limit_s"], rel_tol=0.02):
+            flags.append("tv_limit")
+        iso = row["iso"]
+        if iso is not None:
+            if iso == config["min"]:
+                flags.append("iso_min")
+            if iso == config["max"]:
+                flags.append("iso_max")
+            if not config["min"] <= iso <= config["max"]:
+                flags.append("iso_outside_range")
+        usable = (row["ev"] is not None and row["exposure_program"] in ("A", None))
+        interrupted = (previous is not None and ({"file_counter_discontinuity", "clock_or_frame_order_reversal",
+                                                 "cadence_deviation", "unknown_interval"} & set(row["flags"])))
+        if usable and previous is not None and not interrupted:
+            change = math.log2(iso) - math.log2(previous["iso"])
+            row["iso_step_ev"] = change
+            if change:
+                thirds = round(change * 3)
+                on_grid = thirds != 0 and abs(change - thirds / 3) <= 0.08
+                flags.append("iso_change_near_third_ev_grid" if on_grid else "iso_change_off_third_ev_grid")
+                if change > 0 and "tv_limit" in previous["iso_flags"] and "tv_limit" in flags:
+                    transitions.append(row["sequence"])
+        new_segment = run and (run[-1]["iso"] != iso or
+                               ("tv_limit" in run[-1]["iso_flags"]) != ("tv_limit" in flags))
+        if not usable or interrupted or new_segment:
+            finish_run()
+            run.clear()
+        if usable:
+            run.append(row)
+        previous = row if usable else None
+    finish_run()
+    return dict(usable_frames=sum(row["ev"] is not None and row["exposure_program"] in ("A", None)
+                                  for row in rows),
+                aligned_light_frames=sum(row["light_ev"] is not None for row in rows),
+                light_source="measured" if light else "estimated_dim_events" if dim else "missing",
+                first_tv_limit_frame=next((row["sequence"] for row in rows if "tv_limit" in row["iso_flags"]), None),
+                first_iso_increase_frame=next((row["sequence"] for row in rows if (row["iso_step_ev"] or 0) > 0), None),
+                iso_increases_while_tv_at_limit=transitions, plateaus=plateaus)
 
 
 def compare(current, other):
@@ -536,8 +641,14 @@ def compare(current, other):
         raise ValueError("comparison requires internal and external summaries")
     if not isinstance(other.get("anomaly_frames"), list) or not isinstance(other.get("step_responses"), list):
         raise ValueError("comparison lacks analyzer result fields")
-    current_observed = bool(current["anomaly_frames"])
-    other_observed = bool(other["anomaly_frames"])
+    def has_candidate(summary):
+        iso = summary.get("iso_analysis")
+        if iso is None:
+            return bool(summary["anomaly_frames"])
+        return any(run["status"] == "iso_stall_candidate" for run in iso["plateaus"])
+
+    current_observed = has_candidate(current)
+    other_observed = has_candidate(other)
     internal, external = (current_observed, other_observed) if current["capture_path"] == "internal" else (
         other_observed, current_observed)
     return dict(other_condition=other.get("condition"), internal_candidates=internal, external_candidates=external,
@@ -554,7 +665,7 @@ def write_outputs(directory, rows, summary):
         writer = csv.DictWriter(stream, FRAME_FIELDS, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow({**row, "flags": "; ".join(row["flags"]), "diagnostics": "; ".join(row["diagnostics"])})
+            writer.writerow({**row, "flags": "; ".join(row["flags"]), "iso_flags": "; ".join(row["iso_flags"] or []), "diagnostics": "; ".join(row["diagnostics"])})
     files[1].write_text(json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     report = [
         "# 间隔测光主机分析", "",
@@ -586,6 +697,16 @@ def write_outputs(directory, rows, summary):
     report.extend(["", "## 解读", "", *summary["hints"],
                    "正 EV 变化代表更暗的曝光设置。亮度单位依来源而异。",
                    "None 表示缺失或无法确定。编号断点仅提示核对原始文件及实际拍摄计数。"])
+    if "iso_analysis" in summary:
+        iso = summary["iso_analysis"]
+        report.extend(["", "## 自动 ISO", "",
+                       f"有效帧 {iso['usable_frames']}，对齐光照帧 {iso['aligned_light_frames']}。",
+                       f"首个 Tv 达观察上限帧 {iso['first_tv_limit_frame']}，首次 ISO 增长帧 {iso['first_iso_increase_frame']}。",
+                       f"Tv 持续在上限时 ISO 上升的帧 {iso['iso_increases_while_tv_at_limit']}。",
+                       "同 ISO 平台至少需 3 张连续有效帧。候选仍需与普通单张对照。"])
+        for plateau in iso["plateaus"]:
+            report.append(f"- {plateau['first']}–{plateau['last']} 帧，ISO {plateau['iso']}，"
+                          f"光照下降 {plateau['light_drop_ev']} EV，`{plateau['status']}`")
     if "comparison" in summary:
         result = summary["comparison"]
         report.extend(["", f"同条件对照仅内置路径有标记候选 `{result['only_internal_candidates']}`。",
