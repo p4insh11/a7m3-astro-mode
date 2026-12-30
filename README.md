@@ -65,7 +65,7 @@ E25 当前原型 ELF `4eebab10…`（原生第七分类两项菜单 + 原创图�
 
 ## 研究资料
 
-[开发路线](docs/A7M3_403_V1_ROADMAP.md) · [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) · [M3 只读探针说明](../research/a7m3-403/M3_RO_PROBE_BUILD.md) · [实机测试队列](docs/A7M3_TEST_QUEUE_2026-12-30.md) · [阶段二主机索引](research/a7m3-403/STAGE2_HOST_OFFLINE_INDEX.md) · [图标预览](assets/astro_icon/astro-icon-preview.png)
+[开发路线](docs/A7M3_403_V1_ROADMAP.md) · [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) · [M3 只读探针说明](research/a7m3-403/M3_RO_PROBE_BUILD.md) · [实机测试队列](docs/A7M3_TEST_QUEUE_2026-12-30.md) · [阶段二主机索引](research/a7m3-403/STAGE2_HOST_OFFLINE_INDEX.md) · [图标预览](assets/astro_icon/astro-icon-preview.png)
 
 - [全部实验与验收文档](docs/)
 - [研究记录与数据分析](research/)
