@@ -2,6 +2,7 @@ import importlib.util
 import os
 import signal
 import hashlib
+import base64
 import shutil
 import tempfile
 import re
@@ -171,11 +172,14 @@ class StageTests(unittest.TestCase):
                        .replace("PATH=/bin:/usr/bin:/sbin:/usr/sbin",
                                 f"PATH={tools}:/bin:/usr/bin:/sbin:/usr/sbin")
                        .replace("158 ./m3_ro_probe.elf", f"1 {dummy}"))
+            if fault == "hash":
+                command = command.replace(hashlib.sha256(blob).hexdigest(), "0"*64)
             result = subprocess.run(["/bin/sh"], input=command, text=True, capture_output=True, timeout=5)
             location = root / "old" if fault == "remount" else pinned
             logs = [(log.parent.joinpath("m3_ro_probe.elf").read_bytes(), log.read_text())
                     for log in location.glob("*.d/m3ro.log")]
             artifacts = list(location.glob("*.d/m3_ro_probe.elf"))
+            self.assertEqual(list(location.glob("*.d/m3_ro_probe.b64")), [])
             self.assertEqual(list(diverted.iterdir()), [])
             return result, logs, len(artifacts)
 
@@ -199,6 +203,23 @@ class StageTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("M3_STAGE_EXIT", result.stdout)
         self.assertEqual(logs, [(ELF.read_bytes(), "first log line\n")])
+
+    def test_rendered_lines_and_payload(self):
+        blob = ELF.read_bytes()
+        digest = hashlib.sha256(blob).hexdigest()
+        script = stage.render(blob, digest, "0123456789abcdef")
+        self.assertTrue(all(len(line) <= 512 for line in script.encode("ascii").splitlines(keepends=True)))
+        chunks = re.findall(r"'([A-Za-z0-9+/=]+)' >>m3_ro_probe\.b64", script)
+        self.assertGreater(len(chunks), 1)
+        self.assertEqual(hashlib.sha256(base64.b64decode("".join(chunks), validate=True)).hexdigest(),
+                         digest)
+
+    @unittest.skipUnless(shutil.which("timeout"), "host timeout unavailable")
+    def test_hash_failure_cleans_temporary_payload(self):
+        result, logs, artifacts = self.run_stage("hash")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("staging_hash", result.stderr)
+        self.assertEqual((logs, artifacts), ([], 1))
 
     def test_generator_rejects_mismatched_hash(self):
         with self.assertRaisesRegex(ValueError, "rejected"):

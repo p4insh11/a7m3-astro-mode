@@ -14,10 +14,18 @@ def render(blob, expected, nonce=None):
     nonce = nonce or secrets.token_hex(8)
     if len(nonce) != 16 or any(character not in "0123456789abcdef" for character in nonce):
         raise ValueError("invalid staging nonce")
-    return (Path(__file__).with_name("stage.sh").read_text()
-            .replace("@@TAG@@", nonce)
-            .replace("@@PAYLOAD@@", base64.b64encode(blob).decode("ascii"))
-            .replace("@@HASH@@", digest))
+    encoded = base64.b64encode(blob).decode("ascii")
+    payload = "\n".join(
+        f"printf '%s\\n' '{encoded[start:start + 448]}' >>m3_ro_probe.b64"
+        for start in range(0, len(encoded), 448)
+    )
+    script = (Path(__file__).with_name("stage.sh").read_text()
+              .replace("@@TAG@@", nonce)
+              .replace("@@PAYLOAD@@", payload)
+              .replace("@@HASH@@", digest))
+    if any(len(line.encode("ascii")) + 1 > 512 for line in script.splitlines()):
+        raise ValueError("staging input line exceeds 512 bytes including LF")
+    return script
 
 
 def main():
@@ -29,7 +37,7 @@ def main():
         expected, name = args.sha256_file.read_text().split()
         if name != args.elf.name:
             raise ValueError("manifest filename mismatch")
-        sys.stdout.write(render(args.elf.read_bytes(), expected))
+        sys.stdout.buffer.write(render(args.elf.read_bytes(), expected).encode("ascii"))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

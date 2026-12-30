@@ -18,7 +18,7 @@ shasum -a 256 /tmp/m3-ro-{a,b}/m3_ro_probe.elf
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/m3_ro_probe -v
 ```
 
-17 项 M3 测试全通过，覆盖目录绑定、缺少 VmFlags 降级、看门狗保留部分日志以及 smaps 预算。211 项既有 unittest 中 210 项通过、1 项跳过。5 个独立回归脚本通过。
+19 项 M3 测试全通过，覆盖目录绑定、缺少 VmFlags 降级、看门狗保留部分日志以及 smaps 预算。211 项既有 unittest 中 210 项通过、1 项跳过。5 个独立回归脚本通过。
 
 ## P1 运行期字段
 
@@ -87,6 +87,28 @@ python3 tools/m3_ro_probe/check.py m3ro.log --baseline m3-stock.json --actions m
    python3 tools/m3_ro_probe/stage.py tests/m3_ro_probe/m3_ro_probe.elf tests/m3_ro_probe/SHA256.txt > /tmp/m3-stage-input.sh
    ```
 
-2. 启动输入以管道传送 Base64 载荷，不使用机上脚本、here-document 或 PMCA 绝对路径上传。脚本先检查现有 `stat/df/awk/base64/sha256sum/timeout` 等工具，再进入并固定 `/tmp_network` 的当前工作目录，核对 tmpfs magic、设备号和 inode，且要求至少 96 KiB 余量。后续所有创建和重定向均相对于固定 cwd。创建独占 0700 子目录后，再核对其所有者、设备号、tmpfs 和可见根目录身份，才解码 ELF。落位后核对 SHA-256，再设可执行。创建日志前重复目录校验，使用 noclobber 和私有新目录。若路径在校验之后替换，固定 cwd 不会把相对创建重新解析到新挂载。发现可见路径变化立即停止。探针再比较继承 stdout 和命名常规文件的设备号、inode、目录权限及 tmpfs magic。工具缺失、权限拒绝、容量不足、绑定失配、错误哈希或输出冲突均立即停止，控制通道另保留诊断。
+2. 启动输入 Base64 载荷，不使用机上脚本、here-document 或 PMCA 绝对路径上传。脚本先检查现有 `stat/df/awk/base64/sha256sum/timeout` 等工具，再进入并固定 `/tmp_network` 的当前工作目录，核对 tmpfs magic、设备号和 inode，且要求至少 128 KiB 余量。后续所有创建和重定向均相对于固定 cwd。创建独占 0700 子目录后，再核对其所有者、设备号、tmpfs 和可见根目录身份，才解码 ELF。落位后核对 SHA-256，再设可执行。创建日志前重复目录校验，使用 noclobber 和私有新目录。若路径在校验之后替换，固定 cwd 不会把相对创建重新解析到新挂载。发现可见路径变化立即停止。探针再比较继承 stdout 和命名常规文件的设备号、inode、目录权限及 tmpfs magic。工具缺失、权限拒绝、容量不足、绑定失配、错误哈希或输出冲突均立即停止，控制通道另保留诊断。
 3. 归档 `M3_STAGE_PATH` 和 `M3_STAGE_EXIT`。若记录 `M3_UNCONFIRMED`，直接结束，不操作菜单或快门。只有正常预检并获复审放行的环境才保留至少一次空闲重定位，开始和结束各记录主机单调时间与探针 tick 对应和误差。录像覆盖预览、普通 MENU、方向、全屏进入/返回、取消、半按/释放。各稳定状态约 10 s，外部动作按窗口表归档，纯菜单轮避开设置确认。原厂写卡、B 门、LENR 提交、冷启和电源路径另行审批。
 4. 发现失配、卡顿、停止标记或时限到达时结束动作并保存退出状态。只在核实原 tmpfs 仍可见时经现有只读传输取回日志，例如 `pull <M3_STAGE_PATH>/m3ro.log m3ro.log`。原路径消失时记取回未完成。硬终止退出状态以实际 `timeout` 实现为准。运行主机检查器，归档原始日志、录像、动作表和独立证据。本轮未执行实机操作。
+
+### Windows 投递
+
+在装有 Python 3 的任一主机生成输入。也可以在 Mac 预生成 `m3-stage-input.sh` 再复制到 Windows，机主的 Windows 无需安装 Python。保留 ASCII 和 LF，旧单行载荷版作废。新版为 101 行，最长行 482 字节，加 LF 为 483 字节。
+
+推荐在 CMD 中运行下列命令。出现平台提示符后输入 `shell`，等相机 BusyBox 提示符出现，再粘贴新版脚本。若整段粘贴出现漏行，重新进入已核验的 shell 后分批粘贴短行，并等待提示符或回显。等待 `M3_STAGE_EXIT` 或 `M3_STAGE_STOP` 后，按仓库已有操作流程用 Ctrl+C 从相机终端返回平台，再在平台提示符输入 `exit`。不要把两条 `exit` 预排进串行输入。
+
+```cmd
+pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell
+```
+
+若已确认当前 PMCA 构建和终端支持重定向 stdin 并正确处理层级切换，可在 CMD 送入带有首行 `shell` 的输入文件。PowerShell 可调用 CMD 以避免 PowerShell 管道重新编码。以下替代方式未连机验证，若 EOF 导致断开、输入被提前缓冲或 PMCA 要求控制台，回到交互方式。相机 shell 与平台退出仍按各自实际提示符处理。
+
+```cmd
+(echo shell & type m3-stage-input.sh) | pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell
+```
+
+```powershell
+cmd.exe /d /c '(echo shell & type m3-stage-input.sh) | pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell'
+```
+
+脚本只能进入授权相机 shell 的标准输入。不要使用平台 `push` 上传 ELF 或脚本。每个 Base64 分片独立写入已核验私有目录中的临时相对文件，解码并校验 SHA-256 后立即清理。普通失败和可捕获信号也尝试清理，强制终止或断电可能留下临时文件。峰值空间预检为 128 KiB。

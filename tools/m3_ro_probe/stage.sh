@@ -7,7 +7,7 @@ export PATH
 umask 077
 stop() { printf 'M3_STAGE_STOP %s\n' "$1" >&2; exit 2; }
 
-for tool in stat df mkdir chmod id awk sha256sum base64 timeout sleep; do
+for tool in stat df mkdir chmod rm id awk sha256sum base64 timeout sleep; do
     command -v "$tool" >/dev/null 2>&1 || stop "missing_$tool"
 done
 [ "$(printf '%s' YQ== | base64 -d)" = a ] || stop "base64_incompatible"
@@ -21,7 +21,7 @@ device=$(stat -c %d .) || stop "staging_device"
 staging_inode=$(stat -c %d:%i .) || stop "staging_identity"
 available=$(df -Pk . | awk 'NR == 2 { print $4 }') || stop "staging_capacity"
 case "$available" in ''|*[!0-9]*) stop "staging_capacity";; esac
-[ "$available" -ge 96 ] || stop "staging_capacity"
+[ "$available" -ge 128 ] || stop "staging_capacity"
 
 name=m3ro.$$-@@TAG@@.d
 mkdir -m 700 "$name" || stop "staging_create"
@@ -35,9 +35,15 @@ validate() {
 }
 validate || stop "staging_changed"
 set -C
-printf '%s' '@@PAYLOAD@@' | base64 -d >m3_ro_probe.elf || stop "staging_decode"
+: >m3_ro_probe.b64 || stop "staging_base64_create"
+trap 'rm -f ./m3_ro_probe.b64' 0
+trap 'exit 2' HUP INT TERM
+@@PAYLOAD@@
+base64 -d <m3_ro_probe.b64 >m3_ro_probe.elf || stop "staging_decode"
 actual=$(sha256sum m3_ro_probe.elf) || stop "staging_hash"
 [ "${actual%% *}" = '@@HASH@@' ] || stop "staging_hash"
+rm -f ./m3_ro_probe.b64 || stop "staging_base64_cleanup"
+trap - 0 HUP INT TERM
 chmod 500 m3_ro_probe.elf || stop "staging_permissions"
 validate || stop "log_directory_changed"
 printf 'M3_STAGE_PATH /tmp_network/%s\n' "$name"
