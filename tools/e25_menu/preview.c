@@ -339,9 +339,7 @@ void e25_render(void*w,const struct e25_params*p){
         }
         m->active=0;
         restore_text(w,p,m,nv);
-        if(topbar(p,nv)){
-            if(!paint_icon(p,nv))m->icon_error++;else m->icon_render++;
-        }
+        if(!paint_icon(p,nv))m->icon_error++;else m->icon_render++;
     }
     unlock(m);
 }

@@ -382,13 +382,15 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertLess(restore.index("nv,2u))return 0"), restore.index("m->restore_mask|=0x20u"))
 
 
-    def test_stock_rows_defer_icon_validation_until_topbar(self):
+    def test_stock_rows_keep_placement_before_resources_without_topbar_gate(self):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
         render = preview[preview.index("void e25_render("):]
         stock_rows = render[render.index("restore_text(w,p,m,nv);"):]
-        self.assertLess(stock_rows.index("if(topbar(p,nv))"), stock_rows.index("paint_icon(p,nv)"))
+        self.assertIn("paint_icon(p,nv)", stock_rows)
+        self.assertNotIn("if(topbar(p,nv))", stock_rows)
         helper = (tools / "icon_code.c").read_text()
+        self.assertLess(helper.index("nv->icon_rect,1"), helper.index("u32 id,flag;"))
         self.assertIn("nv->icon_failure=(mode==1u?0x30u:0x40u)+i", helper)
         installer = (tools / "installer.c").read_text()
         self.assertIn('hex("E25_BACKEND_ERROR",smoke?0u:error)', installer)

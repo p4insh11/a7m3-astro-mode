@@ -35,6 +35,10 @@ static ICON_FN u32 stock_icon(const struct e25_params *p, struct e25_native *nv,
         nv->icon_failure=0;
         return 1;
     }
+    /* Use the same placement-before-image sequence as the first stock build. */
+    if(mode==1u)
+        for(unsigned i=0;i<2u;i++)
+            ((void(*)(void*,void*,const short*,int))(p->vu+0x58186bu))((void*)w,(void*)controls[i],nv->icon_rect,1);
     for(unsigned i=0;i<3u;i++){
         u32 id,flag;
         if(mode==2u){id=nv->icon_id[i];flag=nv->icon_flag[i];}
@@ -43,8 +47,6 @@ static ICON_FN u32 stock_icon(const struct e25_params *p, struct e25_native *nv,
         else {id=E25_STOCK_BACKGROUND;flag=0;}
         if(ICON_WORD(controls[i],0x210)!=id||ICON_BYTE(controls[i],0x207)!=flag)
             ((void(*)(void*,u32,u32))(p->obj+0x123861u))((void*)controls[i],id,flag);
-        if(mode==1u&&i<2u)
-            ((void(*)(void*,void*,const short*,int))(p->vu+0x58186bu))((void*)w,(void*)controls[i],nv->icon_rect,1);
         if(mode==2u){
             u32 *saved=nv->icon_geometry[i];
             if(icon_geometry(controls[i],0)!=saved[0]||icon_geometry(controls[i],1)!=saved[1])

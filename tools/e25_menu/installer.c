@@ -535,6 +535,7 @@ static int install(void){
     if(!state_write()){note("E25_STOP_STATE_EXISTS");return 0;}
     u32 ch=hook_addr(e25_close_start);
     if(!word(slot,&x)||x!=stock||!word(vu+RSLOT,&x)||x!=vu+RSTOCK||!word(vu+CSLOT,&x)||x!=vu+CSTOCK){note("E25_STOP_SLOT_CHANGED");return 0;}
+    note("E25_INSTALL_HOOKS_BEGIN");
     if(!wr(vu+CSLOT,&ch,4)||!word(vu+CSLOT,&x)||x!=ch){
         restore_one(vu+CSLOT,vu+CSTOCK,ch);note("E25_STOP_CLOSE_HOOK");return 0;
     }
