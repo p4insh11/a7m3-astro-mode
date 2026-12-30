@@ -268,10 +268,11 @@ class AdaptiveRootContract(unittest.TestCase):
         self.assertIn("tab_rect[0]=(short)(previous[0]+86)", installer)
         helper = Path(__file__).with_name("icon_code.c").read_text()
         self.assertIn("nv->icon_rect,1", helper)
-        self.assertIn("w+0x1840u,w+0x2720u,w+0x960u", helper)
-        for resource in ("E25_STOCK_STAR", "E25_STOCK_FOREGROUND", "E25_STOCK_BACKGROUND"):
-            self.assertIn(resource, helper)
-        self.assertIn("id=nv->icon_id[i];flag=nv->icon_flag[i]", helper)
+        self.assertIn("u32 icon=w+0x1840u", helper)
+        for untouched in ("0x2720", "0x960", "0205c6bd", "020cc146"):
+            self.assertNotIn(untouched, helper)
+        self.assertIn("E25_STOCK_STAR:nv->icon_id", helper)
+        self.assertIn("1u:nv->icon_flag", helper)
         self.assertNotIn("create_image", helper)
 
 
@@ -373,10 +374,10 @@ class FreezeHardeningContract(unittest.TestCase):
     def test_icon_restore_requires_geometry_and_mode_readback(self):
         tools = Path(__file__).parent
         helper = (tools / "icon_code.c").read_text()
-        self.assertIn("nv->icon_geometry[i][j]=icon_geometry", helper)
-        self.assertIn("nv->icon_mode[i]=ICON_BYTE", helper)
-        self.assertIn("icon_geometry(controls[i],j)!=saved[j]){nv->icon_failure=0x50u+i;return 0;", helper)
-        self.assertIn("ICON_BYTE(controls[i],0x21)!=nv->icon_mode[i]){nv->icon_failure=0x54u+i;return 0;", helper)
+        self.assertIn("nv->icon_geometry[j]=icon_geometry", helper)
+        self.assertIn("nv->icon_mode=ICON_BYTE", helper)
+        self.assertIn("icon_geometry(icon,j)!=saved[j]){nv->icon_failure=0x50u;return 0;", helper)
+        self.assertIn("ICON_BYTE(icon,0x21)!=nv->icon_mode){nv->icon_failure=0x54u;return 0;", helper)
         preview = (tools / "preview.c").read_text()
         restore = preview[preview.index("static LOCAL int restore_icon("):]
         self.assertLess(restore.index("nv,2u))return 0"), restore.index("m->restore_mask|=0x20u"))
@@ -390,8 +391,8 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertIn("paint_icon(p,nv)", stock_rows)
         self.assertNotIn("if(topbar(p,nv))", stock_rows)
         helper = (tools / "icon_code.c").read_text()
-        self.assertLess(helper.index("nv->icon_rect,1"), helper.index("u32 id,flag;"))
-        self.assertIn("nv->icon_failure=(mode==1u?0x30u:0x40u)+i", helper)
+        self.assertLess(helper.index("nv->icon_rect,1"), helper.index("u32 id=mode"))
+        self.assertIn("nv->icon_failure=mode==1u?0x30u:0x40u", helper)
         installer = (tools / "installer.c").read_text()
         self.assertIn('hex("E25_BACKEND_ERROR",smoke?0u:error)', installer)
         self.assertIn('note("E25_SMOKE_ICON_NOT_VERIFIED")', installer)

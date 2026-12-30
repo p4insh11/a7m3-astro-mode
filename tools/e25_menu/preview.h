@@ -13,8 +13,6 @@
 #define E25_ICON_TOTAL_PAGES 4u
 
 #define E25_STOCK_STAR 0x020cc117u
-#define E25_STOCK_FOREGROUND 0x0205c6bdu
-#define E25_STOCK_BACKGROUND 0x020cc146u
 
 #define E25_HELPER_RESTORE_ROOT 4u
 
@@ -61,8 +59,8 @@ struct e25_native {
     u32 stock_vtbl, mgr;
     u32 view, widget;
     u32 last_cat, astro_val, bulb_val;
-    u32 icon_id[3], icon_flag[3], icon_saved;
-    u32 icon_geometry[3][4], icon_mode[3];
+    u32 icon_id, icon_flag, icon_saved;
+    u32 icon_geometry[4], icon_mode;
     u32 icon_failure, icon_actual_id, icon_actual_flag;
     u32 label_ids[4], label_mask;
     u32 publish_count, verify_fail, rollback_count;

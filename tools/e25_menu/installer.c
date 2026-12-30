@@ -757,6 +757,7 @@ int main(int argc,char**argv){
         if(callback_errors&E25_ERR_CHILD_CHANGED)note("E25_DISC_CHILD_CHANGED");
         if(callback_errors&E25_ERR_OWNER_CHANGED)note("E25_WIDGET_RESTORE_UNCONFIRMED");
     }
+    hex("E25_CLOSE_RUN_ERROR",(u32)error);
     note("E25_CLOSE_REQUESTED");
     int cleaned=0;
     for(int i=0;i<120;i++){

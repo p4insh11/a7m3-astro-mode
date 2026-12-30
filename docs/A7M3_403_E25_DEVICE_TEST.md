@@ -5,7 +5,7 @@
 
 先冷启动，核对本页 ELF 哈希，从绝对路径加 `--discover` 运行，输出到独立日志。只打开 MENU 等 `E25_DISC_ONLY_DONE`，取回日志后再判断是否需要安装测试。此模式只读打开目标内存，完成布局检查后直接退出。下方完整交互验收暂缓。
 
-仅在独立复审通过后，另一次冷启动用 `--menu-smoke` 做安装测试。打开 MENU 后先观察是否响应；若正常，按上到顶部分类栏，确认第七槽原厂星标，然后退出到取景。不进入 ASTRO、不改值。该模式安装后约 20 秒发出清理请求，跳过显示后端提交。只有无宿主或回调错误、已发布且图标恢复证据完整才输出 `E25_SMOKE_STOCK_RESTORED`。若只确认根、manager 与槽已恢复，短测仍未通过，记录 `E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED`。短测核对原厂星标、前景和底框。
+仅在独立复审通过后，另一次冷启动用 `--menu-smoke` 做安装测试。打开 MENU 后先观察是否响应；若正常，按上到顶部分类栏，确认第七槽原厂星标，然后退出到取景。不进入 ASTRO、不改值。该模式安装后约 20 秒发出清理请求，跳过显示后端提交。只有无宿主或回调错误、已发布且图标恢复证据完整才输出 `E25_SMOKE_STOCK_RESTORED`。若只确认根、manager 与槽已恢复，短测仍未通过，记录 `E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED`。短测核对原厂星标，前景和底框由原厂管理。
 
 两次分别保留完整日志。若后台退出前出现 `E25_WD_ATTACH_DETACH_UNCONFIRMED`，表示初始 attach 等待超时且显式 detach 未获确认。若服务环境仍能应答，先立即 pull 到主机另存，再做其他处理。断电会清除临时日志。留意 `E25_INSTALL_BEGIN`、`E25_ANON_MAPPING`、`E25_INSTALL_HOOKS_BEGIN`、`E25_ARMED_NATIVE_MENU`、`E25_WD_FIRST_ENTER/EXIT`、`E25_WD_PHASE_TIMEOUT` 及实际操作时间。看门狗只请求已有所有权门控的清理，无法抢占已经阻塞的原厂函数。
 
@@ -15,9 +15,9 @@
 当前产物为**原生第七分类两项目菜单 + 原厂第七槽星标**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`a1e40f0775ce0a6d9f084d0d8ebe4d26cc98545c47ae53df68a3a69794652067`
-- blob：3620 B（上限 4096 B，余 476 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 114632 B。
-- 辅助代码 976 B，使用原厂图标资源。
+- SHA256：`8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382`
+- blob：3620 B（上限 4096 B，余 476 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 114456 B。
+- 辅助代码 856 B，使用原厂图标资源。
 - 匿名映射 4 页共 16384 B，分别承载主 blob、marker、原厂树替身和辅助代码。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
@@ -25,20 +25,20 @@
 
 ### 本版菜单与行为
 
-1. 在原厂六类后追加 ASTRO，第七槽星标放在 (533,0,91,66)。原厂渲染后应用星标、前景和底框，并验证控件类型。
+1. 在原厂六类后追加 ASTRO，第七槽星标放在 (533,0,91,66)。原厂渲染后定位并应用星标，并验证星标控件类型。
 2. 只保留两项，均为原厂两值行（无旧 Apply 行、无四字段私有页）：
    - **Astro Mode**：`OFF` / `ON`。`ON` 固定请求 **Mode 2 MED**（LCD UI 暖红、取景画面原色、EVF 保持原色）；`OFF` 请求恢复原厂原色。
    - **14-bit Bulb**：`OFF` / `ON`，仅沿用现有 B 门 TEST 模拟，不接管曝光控制、不连接真实 14-bit B 门后端。
 3. 交互沿用原厂分类/页/行模型：顶部分类栏左右切大分类（第 6 类右到 ASTRO；第 1 类顶栏左可回绕到 ASTRO），页内上下移行/回到分类栏；页内左右是原厂翻页语义（本类仅 1 页，无可见换页）。选中设置行后按原厂编辑/确认手势切换选项；若原厂打开二级选项列表，上下选 `OFF`/`ON` 后中央确认。物理按键到“进入/切换选项”的确切映射尚未在原生行上实机确认，需按观察记录。
 4. 两个扩展设置 ID 为 `0x7f01`（Astro Mode）、`0x7f02`（14-bit Bulb），均大于原厂 manager 上限 `0x269`。只在 RAM 命中这两个 ID；其它 ID 全部透传原厂 manager 包装函数。仅替换 manager vtable 的 get(+0x0c)、disable(+0x34)、value-disable(+0x38)、set(+0x44)、exec(+0x54) 五槽；grays/其它槽保留原厂。
 5. 保存隔离：事件/关闭/清理路径对上锁的 `view+0x134`、`view+0x14c`、`view+0x155` 做复位/核对，只有 ASTRO 场景或非法分类时才夹紧上一分类并清条件保存字节；普通原厂分类保存语义保持不变。关闭虚拟槽 `VU+0x87b6e4` 在进入原厂退出保存前把分类 7 夹回最近合法原厂分类（默认 6），避免分类 7 进入退出保存键 `0x01070af9`；条件保存键 `0x010708b9` 在进入/离开/退出 ASTRO 前清标志；`0x01071baf` 路径不由两个扩展 ID 触发。未挂钩 `Bkup_Write` 本身。
-6. 发布/撤销：installer 预先在数据页构造第七分类节点、单页、两行、四个 OFF/ON 选项、属性表和 manager 替身 vtable。首次活动菜单渲染回调中，在**同一原厂控件更新边界**内：先核对 manager 原厂 vptr 并替换为替身 vtable（原厂 vptr 为 0 时推迟到菜单打开后的首次渲染再核对替换）、保存星标、前景和底框的资源 ID、标志、位置、尺寸及 WidgetMode、把原厂根子表换成 7 项数组并把 count 置 7，再调用原厂刷新/渲染，随后核对根/借用根/三层缓存（count=7、选中分类编号一致）；失败立即回滚原六类并置错误。150 秒限时或错误时先冻结回调（`request=1/2`），等待原厂渲染/关闭回调或菜单关闭后，恢复原厂根六项/选中分类、还原第七槽图标和文本、恢复 manager vptr 与三个回调槽并逐项读回核对。
+6. 发布/撤销：installer 预先在数据页构造第七分类节点、单页、两行、四个 OFF/ON 选项、属性表和 manager 替身 vtable。首次活动菜单渲染回调中，在**同一原厂控件更新边界**内：先核对 manager 原厂 vptr 并替换为替身 vtable（原厂 vptr 为 0 时推迟到菜单打开后的首次渲染再核对替换）、保存星标的资源 ID、标志、位置、尺寸及 WidgetMode、把原厂根子表换成 7 项数组并把 count 置 7，再调用原厂刷新/渲染，随后核对根/借用根/三层缓存（count=7、选中分类编号一致）；失败立即回滚原六类并置错误。150 秒限时或错误时先冻结回调（`request=1/2`），等待原厂渲染/关闭回调或菜单关闭后，恢复原厂根六项/选中分类、还原第七槽图标和文本、恢复 manager vptr 与三个回调槽并逐项读回核对。
 
 ### 原厂星标与布局恢复
 
 若出现 `E25_ICON_FAILURE_STAGE` 或 `E25_ICON_FINAL_STAGE`，保留完整日志。短测下 `E25_RUN_ERROR` 记录整轮错误，`E25_BACKEND_ERROR` 为 0。
 
-短测成功要求三个控件的资源、标志、位置、尺寸与 WidgetMode 经恢复并读回。任一值不符时图标恢复位不置位。
+短测成功要求星标控件的资源、标志、位置、尺寸与 WidgetMode 经恢复并读回。任一值不符时图标恢复位不置位。
 
 
 ### 原生渲染与保存相关标记
@@ -63,7 +63,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `a1e40f0775ce0a6d9f084d0d8ebe4d26cc98545c47ae53df68a3a69794652067`。哈希不符不上传。
+3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382`。哈希不符不上传。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```
