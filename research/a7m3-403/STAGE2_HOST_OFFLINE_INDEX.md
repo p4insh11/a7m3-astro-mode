@@ -119,3 +119,6 @@ shasum -a 256 tests/e25_menu/e25_preview.elf
 | 复核第七类主机契约和候选链接预算；准备 E27 盲化记录及显示矩阵。 | E25 修订版整体、原生第七类实际交互、E27 真实启停与 RAW、V0.5 A／B／C。 |
 
 本轮限于索引、现有文件的只读核对及临时目录中的主机测试。相机连接、设备操作、Flash 写入、机内持久化及外部发布或推送均在本轮范围之外。
+- [STAGE3_P0_STARTUP_IO_TRACE.md](STAGE3_P0_STARTUP_IO_TRACE.md)：init 挂载/pivot_root/bootin→im 链、`backup.ko` 的 `Backup.bin` 读写与失败路径、`Bkup_*`/sync、电源管理保存回调与三个 MENU 写出口追踪。
+- [STAGE3_P1_PERSISTENCE_MODEL.md](STAGE3_P1_PERSISTENCE_MODEL.md) 与 `tools/persistence_model/`：双槽 A/B 持久化协议、代际/CRC/版本、故障注入（截断/部分写/回执丢失/同代冲突/未知版本/配额/冷启/唤醒）、原厂写入出口隔离追踪（27 项新测试 + 既有回归通过）。
+- [BULB14_HOST_CONTRACT.md](BULB14_HOST_CONTRACT.md) 与 `tools/bulb14_host_contract/`：`+0x637c`/`+0x9ac`/`Q(I)/Q(J)` 路径、前置点 ABI、12B 跳板/签名/旧 R4 还原/缓冲区事务故障注入契约测试（15 项 + 既有回归通过）。
