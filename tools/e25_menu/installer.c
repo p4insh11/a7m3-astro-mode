@@ -639,6 +639,8 @@ static void log_native(const struct e25_native*nv,const struct e25_marker*m,u32 
     hex("E25_NATIVE_LABEL_RENDER",nv->label_render);hex("E25_NATIVE_LABEL_RESTORE",nv->label_restore);
     hex("E25_NATIVE_LABEL_MASK",nv->label_mask);
     hex("E25_NATIVE_ICON_RENDER",nv->icon_render);hex("E25_NATIVE_ICON_RESTORE",nv->icon_restore);
+    hex("E25_ICON_SELECTED",nv->icon_selected);
+    hex("E25_ICON_LAST_RENDERED_ID",nv->icon_last_rendered_id);
     hex("E25_NATIVE_ICON_OPS",nv->icon_ops);
     hex("E25_NATIVE_MANAGER_PATCH",nv->manager_patch);
     hex("E25_NATIVE_ROOT_STOCK",(u32)root_ok);hex("E25_NATIVE_MANAGER_STOCK",(u32)mgr_ok);

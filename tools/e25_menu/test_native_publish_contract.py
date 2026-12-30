@@ -271,7 +271,8 @@ class AdaptiveRootContract(unittest.TestCase):
         self.assertIn("u32 icon=w+0x1840u", helper)
         for untouched in ("0x2720", "0x960", "0205c6bd", "020cc146"):
             self.assertNotIn(untouched, helper)
-        self.assertIn("E25_STOCK_STAR:nv->icon_id", helper)
+        self.assertIn("e25_stock_star_resource(ICON_WORD(w,0x1d4)):nv->icon_id", helper)
+        self.assertIn("if(id==E25_STOCK_STAR_SELECTED)nv->icon_selected++", helper)
         self.assertIn("1u:nv->icon_flag", helper)
         self.assertNotIn("create_image", helper)
 

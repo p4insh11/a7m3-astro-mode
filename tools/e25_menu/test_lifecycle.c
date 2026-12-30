@@ -467,7 +467,9 @@ static void test_row_labels(void) {
 }
 
 static void test_stock_icon_resources(void) {
-    assert(E25_STOCK_STAR==0x020cc117u);
+    assert(e25_stock_star_resource(6)==0x020cc117u);
+    assert(e25_stock_star_resource(7)==0x020cc12fu);
+    assert(e25_stock_star_resource(1)==0x020cc117u);
     assert(E25_ICON_TOTAL_PAGES==4u);
     puts("E25_STOCK_ICON_RESOURCES_PASS");
 }

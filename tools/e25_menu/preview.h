@@ -13,6 +13,11 @@
 #define E25_ICON_TOTAL_PAGES 4u
 
 #define E25_STOCK_STAR 0x020cc117u
+#define E25_STOCK_STAR_SELECTED 0x020cc12fu
+
+static inline u32 e25_stock_star_resource(u32 category){
+    return category==7u?E25_STOCK_STAR_SELECTED:E25_STOCK_STAR;
+}
 
 #define E25_HELPER_RESTORE_ROOT 4u
 
@@ -65,6 +70,7 @@ struct e25_native {
     u32 icon_id, icon_flag, icon_saved;
     u32 icon_geometry[4], icon_mode;
     u32 icon_failure, icon_actual_id, icon_actual_flag;
+    u32 icon_selected, icon_last_rendered_id;
     u32 label_ids[4], label_mask;
     u32 publish_count, verify_fail, rollback_count;
     u32 enter_count, leave_count, render_count;

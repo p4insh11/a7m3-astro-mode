@@ -10,9 +10,9 @@
 当前产物为**原生第七分类两项目菜单 + 原厂第七槽星标**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced`
-- blob：3336 B（上限 4096 B，余 760 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 114920 B。
-- 辅助代码 856 B，使用原厂图标资源。
+- SHA256：`68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce`
+- blob：3336 B（上限 4096 B，余 760 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 115160 B。
+- 辅助代码 892 B，使用原厂图标资源。
 - 匿名映射 4 页共 16384 B，分别承载主 blob、marker、原厂树替身和辅助代码。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
@@ -30,6 +30,8 @@
 6. 发布/撤销：installer 预先在数据页构造第七分类节点、单页、两行、四个 OFF/ON 选项、属性表和 manager 替身 vtable。首次活动菜单渲染回调中，在**同一原厂控件更新边界**内：先核对 manager 原厂 vptr 并替换为替身 vtable（原厂 vptr 为 0 时推迟到菜单打开后的首次渲染再核对替换）、保存星标的资源 ID、标志、位置、尺寸及 WidgetMode、把原厂根子表换成 7 项数组并把 count 置 7，再调用原厂刷新/渲染，随后核对根/借用根/三层缓存（count=7、选中分类编号一致）；失败立即回滚原六类并置错误。150 秒限时或错误时先冻结回调（`request=1/2`），等待原厂渲染/关闭回调或菜单关闭后，恢复原厂根六项/选中分类、还原第七槽图标和文本、恢复 manager vptr 与三个回调槽并逐项读回核对。
 
 ### 原厂星标与布局恢复
+
+文首构建根据原厂分类游标切换星标资源。第七类选中时预期最后读回 `020cc12f`，移回原厂分类后预期 `020cc117`。记录 `E25_ICON_SELECTED` 与 `E25_ICON_LAST_RENDERED_ID`，并对照实际画面。前者是选中态核验成功次数，后者是最后绘制值，并非退出恢复后的 ID。
 
 若出现 `E25_ICON_FAILURE_STAGE` 或 `E25_ICON_FINAL_STAGE`，保留完整日志。短测下 `E25_RUN_ERROR` 记录整轮错误，`E25_BACKEND_ERROR` 为 0。
 
@@ -58,7 +60,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced`。哈希不符不上传。
+3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce`。哈希不符不上传。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```
@@ -79,6 +81,9 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 `E25_DISC_CHILD_CHANGED` 表示发布前六个现行子项或根身份核对失败。`E25_WIDGET_RESTORE_UNCONFIRMED` 表示控件或视图换代，旧控件的文字或图标状态无法确认恢复。通过身份检查的新 view 关闭也可触发受控清理，根、manager 和槽的恢复标记与旧控件未确认标记可同时出现。出现任一标记时停止菜单交互，保留日志，按前述停止规则处理。
 
 ## 本轮关闭诊断
+
+先用已经复审的 `tests/e25_menu/e25_preview_close_diag_4c8b2eff.elf` 做本节关闭诊断，避免混入选中图标变化。该文件 SHA256 `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced`，在主机核对后可按部署步骤以相同设备文件名上传。星标选中态另用文首构建，等关闭诊断后再验。
+
 
 复审后先冷启动，用 `--close-no-labels`，将输出重定向到 `/tmp_network/e25close.log`。进入第七页后不改值，直接按 MENU 一次。此构建停用了回调内标签写入，因此可能显示原厂占位文字。不要按文字验收。两个诊断模式均不派发设置后端，安装后约 35 秒到期。
 
