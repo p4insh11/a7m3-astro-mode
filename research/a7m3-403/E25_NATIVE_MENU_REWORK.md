@@ -352,3 +352,12 @@ sh tools/e25_menu/build.sh /tmp/e25new <rootfs_lib_dir>
 宿主对主动显示 tick 和提交使用同一 `backend_busy` 门控。持门控后重读关闭周期、菜单及 phase，并核验根、manager 和回调槽。只有本周期尚无重入令牌时才允许写显示。释放后再次核验并签发令牌，已签发的周期不得再运行主动显示 tick。控件的原厂渲染仍可透传，扩展重发布须有当前令牌且门控空闲。
 
 `b12bdab6de92928d487350d6b3bac7adcfb9e0089d250a0831f8dbf46cdac84e`，116896 B，主 blob 3700 B，图标辅助 872 B。两次构建逐字节一致，无 TEXTREL、RELCOUNT 或复制区重定位。C 14 个通过标记，Python 70 项通过。历史构建归档为 `tests/e25_menu/e25_preview_pre_display_gate_d7418f1b.elf`。阶段 A/B/C 步骤保留，重开以当前周期令牌为准。实机待验。
+
+
+## 隐藏节点等待和第二周期复核
+
+b12bdab6 实机日志仅有第一周期的提交及 DESIRED=3，最终 revision 和 applied revision 都为 1。第二周期已重发布并交还，但没有记录 OFF 请求。观测到 EVF 后的失败来自仍为 ON 的面板跟随处理，错误收尾恢复核心槽，所以第七类消失。日志中 REARM=2 先于 panel 落点，无法仅凭日志确定采样间隔内的调用顺序。
+
+UI_DIRTY=1 表示隐藏且待更新。应用分支推迟，OFF 可把本地颜色还白并在最多 40 次采样内等原厂重显。不强改可见位；仅双白核验后确认 OFF。超时、陌生状态或身份变化仍按未确认处理并停止发布。暖红重入签发还要求当前面板为 LCD。
+
+ELF `63a127d3ade1db30e1bb0284cdc6ead3bd560cbd1b4e044c20c80167def06ddc`，117168 B，主 blob 3700 B。两次构建一致，动态段无 TEXTREL 或 RELCOUNT，复制区无重定位。C 回归与 Python 71 项通过。阶段 B 的等待与自然重显仍待实机验证。

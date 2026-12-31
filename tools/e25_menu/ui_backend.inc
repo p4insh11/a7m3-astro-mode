@@ -48,14 +48,17 @@ static int ui_dirty_valid(u32 *v){return word(UI_DIRTY,v)&&(*v==2||*v==3);}
 static int ui_dirty_sample(u32 *v){
     if(!word(UI_DIRTY,v)){note("E25_UI_DIRTY_READ_FAILED");return 0;}
     if(*v==2||*v==3)return 1;
+    if(*v==1)return 2; /* hidden, stock repaint pending */
     hex("E25_UI_DIRTY_UNEXPECTED",*v);return 0;
 }
 static int ui_dirty(void){
     u32 v,newv=3;
     if(!ui_identity()){note("E25_UI_DIRTY_IDENTITY_CHANGED");return 0;}
-    if(!ui_dirty_sample(&v))return 0;
+    int rc=ui_dirty_sample(&v);
+    if(rc!=1)return rc;
     if(v==2){
-        if(!ui_dirty_sample(&v))return 0;
+        rc=ui_dirty_sample(&v);
+        if(rc!=1)return rc;
         /* Stock may have already requested the same redraw. */
         if(v==3)return 1;
         if(!wr(UI_DIRTY,&newv,4)){note("E25_UI_DIRTY_WRITE_FAILED");return 0;}
@@ -85,7 +88,8 @@ static int ui_begin(void){
 static int ui_apply(u32 p,u32 profile){
     u32 v,d,desired=p==2?UI_WHITE:profile==3?UI_MED:UI_HIGH;
     if(!ui_identity()){note("E25_UI_APPLY_IDENTITY_CHANGED");return 0;}
-    if(!ui_dirty_sample(&d))return 0;
+    int rc=ui_dirty_sample(&d);
+    if(rc!=1)return rc;
     if(!word(UI_LOCAL,&v)){note("E25_UI_APPLY_LOCAL_READ_FAILED");return 0;}
     if(!ui_known(v)){hex("E25_UI_APPLY_LOCAL_UNEXPECTED",v);return 0;}
     if(panel()!=(int)p)return 2; /* panel moved; wait for next stable pair */
@@ -95,7 +99,8 @@ static int ui_apply(u32 p,u32 profile){
         if(desired==UI_HIGH)ui_owned|=2;
         if(!wr(UI_LOCAL,&desired,4)||!word(UI_LOCAL,&v)||v!=desired)return 0;
     }
-    if(!ui_dirty())return 0;
+    rc=ui_dirty();
+    if(rc!=1)return rc;
     if(p==1){ui_lcd++;ui_levels|=1u<<(profile-3);note(profile==3?"E25_UI_LCD_MED":"E25_UI_LCD_HIGH");}
     else{ui_evf++;note("E25_UI_EVF_WHITE");}
     ui_sample("E25_UI_APPLIED");ui_follow=8;
@@ -128,9 +133,15 @@ static int ui_restore(void){
     if(!ui_identity()||!word(UI_LOCAL,&v)||!ui_known(v)){note("E25_UI_RESTORE_REFUSED");return 0;}
     u32 prior=v;
     if(v!=w&&(!word(UI_LOCAL,&v)||v!=prior||!wr(UI_LOCAL,&w,4)||!word(UI_LOCAL,&v)||v!=w)){note("E25_UI_RESTORE_WRITE_FAILED");return 0;}
-    if(!ui_dirty()){note("E25_UI_RESTORE_DIRTY_FAILED");return 0;}
+    int redraw=0, hidden=0;
     for(int i=0;i<40;i++){
-        if(ui_stock()){note("E25_UI_STOCK_PAIR_OK");ui_sample("E25_UI_FINAL");ui_owned=0;ui_off++;return 1;}
+        if(!redraw){
+            int rc=ui_dirty();
+            if(!rc){note("E25_UI_RESTORE_DIRTY_FAILED");return 0;}
+            if(rc==2&&!hidden){note("E25_UI_RESTORE_WAIT_VISIBLE");hidden=1;}
+            redraw=rc==1;
+        }
+        if(redraw&&ui_stock()){note("E25_UI_STOCK_PAIR_OK");ui_sample("E25_UI_FINAL");ui_owned=0;ui_off++;return 1;}
         if(epoch()!=epoch0)return 0;
         usleep(250000);
     }

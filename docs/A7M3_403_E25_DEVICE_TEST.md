@@ -12,14 +12,14 @@
 当前产物为**原生第七分类两项目菜单 + 原厂第七槽星标**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`b12bdab6de92928d487350d6b3bac7adcfb9e0089d250a0831f8dbf46cdac84e`
-- blob：3700 B（上限 4096 B，余 396 B），动态段无 TEXTREL 或 RELCOUNT，blob 范围内 0 个重定位；ELF 文件大小 116896 B。两次构建一致。
+- SHA256：`63a127d3ade1db30e1bb0284cdc6ead3bd560cbd1b4e044c20c80167def06ddc`
+- blob：3700 B（上限 4096 B，余 396 B），动态段无 TEXTREL 或 RELCOUNT，blob 范围内 0 个重定位；ELF 文件大小 117168 B。两次构建一致。
 - 辅助代码 872 B，使用原厂图标资源。
 - 匿名映射 4 页共 16384 B，分别承载主 blob、marker、原厂树替身和辅助代码。
 - 关闭交接版 `511e9e7a…` 已备份为 `tests/e25_menu/e25_preview_pre_multicycle_511e9e7a.elf`。
 - 早期原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
-- 主机回归：C 14 个通过标记（含多周期、原厂图标资源与根头/恢复门控）；Python 70 项通过（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 31）。本轮未连接相机、未执行设备操作。
+- 主机回归：C 14 个通过标记（含多周期、原厂图标资源与根头/恢复门控）；Python 71 项通过（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 32）。本轮未连接相机、未执行设备操作。
 
 ### 菜单设计与当前限制
 
@@ -120,13 +120,13 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 ### 阶段 B · 第一行 Astro Mode
 
-1. 阶段 A 通过后冷启动，第一行从 OFF 切到 ON，第二行保持 OFF。按 MENU 回取景。看到或从日志确认 `E25_UI_MODE_ARMED` 与 `E25_UI_CAL_LCD1` 后，按 LCD → EVF → LCD 完成校准。留约 8–10 秒观察，等 `E25_UI_CAL_EVF`、`E25_UI_CAL_LCD2_OK`、`E25_UI_LCD_MED`、`E25_UI_APPLIED` 和 `E25_SESSION_REARM` 后再重开。固定等待时间本身不代表校准完成。
+1. 阶段 A 通过后冷启动，第一行从 OFF 切到 ON，第二行保持 OFF。按 MENU 回取景。先保持 LCD 约 3 秒，再让 EVF 启用约 2 秒，切回 LCD。退出后总共等约 10–12 秒再重开；若只见原厂六类，退出回取景，保持 LCD 再等 5 秒试一次。仍无第七类就停止本轮并取日志。日志留待事后判读。
 2. 重开 MENU，确认 LCD 菜单 UI 暖红、取景和 EVF 原色，重进 ASTRO 核对第一行保留 ON。切 OFF、按 MENU 退出、等约 8–10 秒，核对 `E25_UI_OFF_VERIFIED` 和 `E25_UI_STOCK_PAIR_OK`、原色恢复。仅超时自动恢复不算主动 OFF。若过早重开遇到普通原厂菜单，退出回取景等待。若出现停止标记，保留日志并停止。
 3. 预期两条不同序号的 `E25_SESSION_COMMIT_CYCLE` 与 revision，至少两次已核验发布及两次关闭交接。
 
 ### 阶段 C · 第二行 14-bit Bulb TEST
 
-1. 阶段 B 通过后冷启动。第一行保持 OFF。第二行切 ON，按 MENU 回取景，等待约 8–10 秒并核对 `E25_COMMIT_NO_CHANGE` 和 `E25_SESSION_REARM`。
+1. 阶段 B 通过后冷启动。第一行保持 OFF。第二行切 ON，按 MENU 回取景，等待约 8–10 秒再重开，事后核对 `E25_COMMIT_NO_CHANGE` 和 `E25_SESSION_REARM`。
 2. 重进核对 ON 保留，切 OFF，退出并等待第二次干跑回执。再次重进核对 OFF 保留，然后在 150 秒前回取景。不拍摄、不写卡、不操作 B 门，不应出现暖色应用，`E25_ACTUAL` 应为 0。
 
 ### 每轮收尾核对
@@ -151,4 +151,4 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 
 
-阶段 B/C 每次退出后等本轮 `E25_SESSION_REARM` 再重开。暖红校准与主动显示写入持有 `backend_busy`，释放后复核关闭周期、原厂根和 manager 才签发令牌。签发后，本周期暂停主动显示写入，直到下一轮原厂关闭完成。阶段 B 的 LCD → EVF → LCD 校准在第一次重开前完成。
+阶段 B/C 每次退出后按上述固定时间等待再重开，事后用 `E25_SESSION_REARM` 核对。暖红校准与主动显示写入持有 `backend_busy`，释放后复核关闭周期、原厂根和 manager 才签发令牌。签发后，本周期暂停主动显示写入，直到下一轮原厂关闭完成。阶段 B 的 LCD → EVF → LCD 校准在第一次重开前完成。

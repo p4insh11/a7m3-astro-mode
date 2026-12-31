@@ -17,7 +17,7 @@
 
 | 仓库文件 | 大小 | SHA256 | 使用场景 |
 | --- | ---: | --- | --- |
-| `e25_preview.elf` | 116896 B | `b12bdab6de92928d487350d6b3bac7adcfb9e0089d250a0831f8dbf46cdac84e` | 占位标题多周期版，先复验 A，随后分轮测 B/C。 |
+| `e25_preview.elf` | 117168 B | `63a127d3ade1db30e1bb0284cdc6ead3bd560cbd1b4e044c20c80167def06ddc` | 占位标题多周期版，先复验 A，随后分轮测 B/C。 |
 | `e25_preview_selected_star_68bd9114.elf` | 115160 B | `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce` | 历史选中态构建。 |
 | `e25_preview_close_diag_4c8b2eff.elf` | 114920 B | `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced` | 已复审的关闭诊断版，用于本轮两种关闭诊断。 |
 | `e25_preview_astro_close_freeze_8b25b8e9.elf` | 114456 B | `8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382` | 历史星标短测通过件。同一文件的全模式已观察到直退冻结，仅供记录。 |
@@ -107,8 +107,8 @@ shell
 适用于修复后的完整验收，约 150 秒从启动时算起，包含根发现。每个阶段独立冷启动，150 秒前退出到取景，待收尾后取 `e25.log`。
 
 - A：只看两行、星标和导航。不要确认或改值。从 ASTRO 直退，保持取景到收尾。占位标题属预期。
-- B：第一行切 ON，退出 MENU。等 8–10 秒并完成 LCD → EVF → LCD 校准，确认 `E25_UI_LCD_MED` 和 `E25_SESSION_REARM` 后重入，核对 ON 保留。切 OFF 再退出，等 8–10 秒核对 `E25_UI_OFF_VERIFIED` 和 `E25_UI_STOCK_PAIR_OK`。
-- C：第一行保持 OFF。第二行切 ON、退出等干跑回执及重入许可，重进核对 ON 保留；再切 OFF 并重复。禁止拍摄、操作 B 门和写卡。
+- B：第一行切 ON，退出 MENU。先保持 LCD 约 3 秒，切 EVF 约 2 秒，再回 LCD。退出后合计等约 10–12 秒再重开，核对 ON 保留。切 OFF 再退出，等 8–10 秒核对 `E25_UI_OFF_VERIFIED` 和 `E25_UI_STOCK_PAIR_OK`。
+- C：第一行保持 OFF。第二行切 ON、退出等约 8–10 秒，重进核对 ON 保留；再切 OFF 并重复。禁止拍摄、操作 B 门和写卡。
 - 最终预期 `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`；核心三项读回应为 1，错误为 0，revision 与 applied revision 相等。退出码 2 仍保留旧控件未确认。查看[详细验收判据](A7M3_403_E25_DEVICE_TEST.md#分阶段全模式验收)。
 
 ## 日志判读速查
@@ -160,4 +160,6 @@ pull /tmp_network/e25.log e25.log
 - 当前版沿用上述关闭路径，可复核只看第一、第二行及直退的阶段 A。第一行按位置识别为 Astro Mode，第二行为 14-bit Bulb；不要按占位文字判断功能。
 - 本次新增关闭后提交与同会话重入。建议先复验阶段 A，再各自冷启动测 B、C。遇到过早重开或任何停止标记，退出取景并保存本轮日志。
 
-阶段 B/C 每次退出后等本轮 `E25_SESSION_REARM` 再重开。暖红校准与主动显示写入持有 `backend_busy`，释放后复核关闭周期、原厂根和 manager 才签发令牌。签发后，本周期暂停主动显示写入，直到下一轮原厂关闭完成。阶段 B 的 LCD → EVF → LCD 校准在第一次重开前完成。
+阶段 B/C 每次退出后按上述固定时间等待再重开，事后用 `E25_SESSION_REARM` 核对。暖红校准与主动显示写入持有 `backend_busy`，释放后复核关闭周期、原厂根和 manager 才签发令牌。签发后，本周期暂停主动显示写入，直到下一轮原厂关闭完成。阶段 B 的 LCD → EVF → LCD 校准在第一次重开前完成。
+
+重开若只见原厂六类，退出回取景，保持 LCD 再等 5 秒试一次。仍无第七类就停止本轮并取日志。所有日志标记仅供事后核对。

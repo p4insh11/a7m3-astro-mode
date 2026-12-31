@@ -467,6 +467,17 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertIn("session_snapshot(m.close_cycle,busy,&check)", main[gate:dispatch])
         self.assertIn("e25_session_ungranted(nv.flags,m)&&session_stock()", source)
 
+    def test_hidden_ui_waits_for_stock_visibility(self):
+        source = Path(__file__).with_name("ui_backend.inc").read_text()
+        self.assertIn("if(*v==1)return 2;", source)
+        apply = source.split("static int ui_apply", 1)[1].split("static int ui_tick", 1)[0]
+        self.assertLess(apply.index("if(rc!=1)return rc"), apply.index("wr(UI_LOCAL"))
+        restore = source.split("static int ui_restore", 1)[1]
+        self.assertIn("i<40", restore)
+        self.assertIn("redraw=rc==1", restore)
+        self.assertIn("redraw&&ui_stock()", restore)
+        self.assertIn("E25_UI_STOCK_PAIR_UNCONFIRMED", restore)
+
     def test_ui_tick_cannot_follow_rearm_in_same_cycle(self):
         source = Path(__file__).with_name("installer.c").read_text()
         tick_block = source[source.index("if(actual>=3&&e25_session_ungranted"):source.index('hex("E25_SESSION_REARM"')]

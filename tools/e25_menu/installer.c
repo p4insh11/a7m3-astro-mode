@@ -801,7 +801,7 @@ int main(int argc,char**argv){
             if(error)break;
         }
         if(e25_session_ungranted(nv.flags,&m)&&
-           (actual<3||(ui_cal==3&&ui_last_profile==actual&&ui_last_panel==1u))&&
+           (actual<3||(ui_cal==3&&ui_last_profile==actual&&ui_last_panel==1u&&ui_prev==1u&&panel()==1))&&
            session_snapshot(m.close_cycle,0,&check)&&check.seq==seen){
             u32 addr=mem+PAGE+__builtin_offsetof(struct e25_marker,rearm_cycle);
             u32 token;
@@ -818,6 +818,7 @@ int main(int argc,char**argv){
         if(callback_errors&E25_ERR_OWNER_CHANGED)note("E25_WIDGET_RESTORE_UNCONFIRMED");
     }
     hex("E25_CLOSE_RUN_ERROR",(u32)error);
+    if(error)note("E25_SESSION_REPUBLISH_STOPPED");
     note("E25_CLOSE_REQUESTED");
     int cleaned=0;
     for(int i=0;i<120;i++){
