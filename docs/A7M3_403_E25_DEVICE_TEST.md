@@ -1,5 +1,7 @@
 # E25 — ASTRO 原生第七分类设备原型验收（ILCE-7M3 4.03）
 
+上手步骤、版本选择与紧急取日志见 [E25 操作手册](A7M3_403_E25_OPERATION_MANUAL.md)。
+
 
 ## 当前验收进度
 
@@ -18,7 +20,9 @@
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
 - 主机回归：C 12 组（含原厂图标资源与根头/恢复门控）通过；Python 64 项（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 25）通过。本轮未连接相机、未执行设备操作。
 
-### 本版菜单与行为
+### 菜单设计与当前限制
+
+本文的自定义行名和完整标签恢复判据用于后续验收。当前 `4c8b2eff…` 与 `68bd9114…` 已停用回调内标签 setter，也无 GOT 文本钩，ASTRO 页可能显示原厂占位文字。现在仅执行关闭诊断。
 
 1. 在原厂六类后追加 ASTRO，第七槽星标放在 (533,0,91,66)。原厂渲染后定位并应用星标，并验证星标控件类型。
 2. 只保留两项，均为原厂两值行（无旧 Apply 行、无四字段私有页）：
@@ -60,7 +64,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 1. **先正常关机再开机**，清除上次 RAM 状态。电量充足、关闭休眠、点亮 LCD、确认相机空闲、未写卡；本轮不拍摄/写卡。
 2. 进入服务环境后只读确认 `/tmp_network` 是 tmpfs 且 `/tmp_network/e25.state` 不存在。若文件仍存在或挂载不明，停止本轮，不手动删文件、不在同一次开机重试。
-3. 将 `tests/e25_menu/e25_preview.elf` 复制到 Windows `C:\A7M3`，用 `certutil -hashfile e25_preview.elf SHA256` 核对文首 SHA256 `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce`。哈希不符不上传。
+3. 按手册选择模式对应的 ELF，复制到 Windows `C:\A7M3` 并将副本命名为 `e25_preview.elf`。使用 `certutil -hashfile e25_preview.elf SHA256` 核对所选版本的完整哈希。哈希不符则停止。
 4. 原厂第 1、6 分类都先停在第 1 页顶部分类栏（按上到分类栏），退出 MENU。
 5. `cd C:\A7M3` 后运行 `.\pmca-console-v0.18-22-ga82f5ba-win.exe serviceshell`；平台 `>`：
    ```
@@ -87,7 +91,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 复审后先冷启动，用 `--close-no-labels`，将输出重定向到 `/tmp_network/e25close.log`。进入第七页后不改值，直接按 MENU 一次。此构建停用了回调内标签写入，因此可能显示原厂占位文字。不要按文字验收。两个诊断模式均不派发设置后端，安装后约 35 秒到期。
 
-仅当前一轮仍冻结且完成安全恢复后，另一次冷启动用 `--close-stock`。操作相同，但保存护栏之后、原厂关闭之前会尝试按所有权恢复根与 manager。对比：
+仅当前一轮仍冻结且完成安全恢复后，另一次冷启动用 `--close-stock`，日志改为 `/tmp_network/e25close_stock.log`。操作相同，但保存护栏之后、原厂关闭之前会尝试按所有权恢复根与 manager。对比：
 
 - `E25_CLOSE_STAGE` 值 1、2、3 分别为前置、原厂关闭、原厂关闭返回。轮询可能跳过中间值。
 - `E25_CLOSE_PREP` 值 1 为尝试原厂树交接，2 为根恢复，3 为 manager 原厂 vptr 也读回并清除安装标记。仅第二模式应达到 3。

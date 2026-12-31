@@ -20,7 +20,7 @@ Sony α7 III (ILCE-7M3) astrophotography research.
 | 间隔拍摄测光 Bug | 静态深度分析完成（RTOS 计时递增/重装分支与区间计数通知已定位；定时→每帧 AE 取值链未闭合）；待实拍复现及逐帧数据 |
 | 静态补证收口 | Stage3（backup/电源/MENU/CamShadow）、E26 执行链、14-bit B 门（g/LENR/Q 表）、吃星 CamShadow（168 项 + 73 项 subsystem-0xd 全枚举）静态补证 3 轮已完成；E27 闸门保持关闭 |
 
-E25 当前原型 ELF `4eebab10…`（原生第七分类两项菜单 + 原创图标；blob 4072/4096 B，无 TEXTREL，主机回归 C 12 组 + Python 50 项通过）尚未实机验证；前一版私有页 E25 的实机证据与各轮修复记录见 [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) 与 `research/a7m3-403/E25_*`。设备端 ELF 不随仓库分发。
+E25 原生第七分类（原厂星标方案，参考 forchen86/A7M3-Extension-Menu）最新进展：`--discover` 只读发现通过；`8b25b8e9…` 的 `--menu-smoke` 通过（`E25_SMOKE_STOCK_RESTORED`，星标持续可见、不卡死）；全模式进入第七类 ASTRO、两行 `Astro Mode` / `14-bit Bulb` 显示与导航正常，但**从 ASTRO 页按 MENU 退出仍冻结**（第七页出现前退出正常），正在用 `4c8b2eff…` 的 `--close-no-labels` / `--close-stock` 二分诊断；选中态星标（`0x020cc12f`）在 `68bd9114…` 待实机验证。操作步骤与判读见 [E25 操作手册](docs/A7M3_403_E25_OPERATION_MANUAL.md)，验收标准与历史记录见 [E25 设备验收文档](docs/A7M3_403_E25_DEVICE_TEST.md) 与 `research/a7m3-403/E25_*`。设备端 ELF 不随仓库分发。
 
 ## 三阶段路线图
 
@@ -65,7 +65,7 @@ E25 当前原型 ELF `4eebab10…`（原生第七分类两项菜单 + 原创图�
 
 ## 研究资料
 
-[开发路线](docs/A7M3_403_V1_ROADMAP.md) · [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) · [M3 只读探针说明](research/a7m3-403/M3_RO_PROBE_BUILD.md) · [实机测试队列](docs/A7M3_TEST_QUEUE_2026-12-30.md) · [间隔测光家庭复现协议](docs/A7M3_403_INTERVAL_METERING_REPRO.md) · [阶段二主机索引](research/a7m3-403/STAGE2_HOST_OFFLINE_INDEX.md) · [图标预览](assets/astro_icon/astro-icon-preview.png)
+[开发路线](docs/A7M3_403_V1_ROADMAP.md) · [E25 操作手册](docs/A7M3_403_E25_OPERATION_MANUAL.md) · [E25 实机验收规格](docs/A7M3_403_E25_DEVICE_TEST.md) · [M3 只读探针说明](research/a7m3-403/M3_RO_PROBE_BUILD.md) · [实机测试队列](docs/A7M3_TEST_QUEUE_2026-12-30.md) · [间隔测光家庭复现协议](docs/A7M3_403_INTERVAL_METERING_REPRO.md) · [阶段二主机索引](research/a7m3-403/STAGE2_HOST_OFFLINE_INDEX.md) · [图标预览](assets/astro_icon/astro-icon-preview.png)
 
 - [全部实验与验收文档](docs/)
 - [研究记录与数据分析](research/)
