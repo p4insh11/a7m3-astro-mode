@@ -144,8 +144,8 @@ u32 e25_close_pre(void*self,const struct e25_params*p){
         if(!current&&nv->widget)m->err|=E25_ERR_OWNER_CHANGED;
         u32 replaced=m->err&E25_ERR_OWNER_CHANGED;
         if(current||replaced){
-            if(nv->render_count)nv->flags|=E25_NF_DEFER_WIDGET;
-            if(current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||(nv->flags&E25_NF_TEXT))&&
+            if(nv->render_count&&(nv->flags&(E25_NF_CLOSE_DIAG|E25_NF_CLOSE_STOCK)))nv->flags|=E25_NF_DEFER_WIDGET;
+            if(current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||!(nv->flags&E25_NF_CLOSE_DIAG))&&
                (nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))){
                 nv->flags|=E25_NF_DEFER_WIDGET;
                 m->close_prep=1u;
@@ -164,7 +164,7 @@ u32 e25_close_pre(void*self,const struct e25_params*p){
                     }else {m->err|=4u;cancel=1;}
                 }else {m->err|=4u;cancel=1;}
             }
-            if(cancel||(!current&&(nv->flags&E25_NF_TEXT)&&
+            if(cancel||(!current&&(nv->flags&E25_NF_CLOSE_STOCK)&&
                         (nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)))){
                 nv->flags|=E25_NF_MENU_OPEN;
                 unlock(m);return 1;
@@ -190,7 +190,7 @@ u32 e25_close_pre(void*self,const struct e25_params*p){
         }
         BAR();
     }
-    if((nv->flags&E25_NF_TEXT)&&(nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)))cancel=1;
+    if((nv->flags&E25_NF_CLOSE_STOCK)&&(nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)))cancel=1;
     unlock(m);
     return cancel;
 }
@@ -363,17 +363,3 @@ u32 e25_mgr_exec(u32 self,u32 proc,u32 arg,u32 pa){
     return fwd(p,0x54u,self,proc,arg);
 }
 
-extern const char *e25_text(unsigned);
-__attribute__((section(".text.e25blob"),noinline,visibility("hidden")))
-void e25_engine_text(void *self,u32 id,u32 sprite,const struct e25_params *p){
-    volatile struct e25_native *nv=(void*)(p->marker+E25_PAGE);
-    u32 index=e25_text_index(id);
-    if(index<4u){
-        u32 direct=sprite?0x5f54a9u:0x10d26bu;
-        ((void(*)(void*,const char*))(p->obj+direct))(self,e25_text(index));
-        nv->text_hits++;
-    }else{
-        u32 original=sprite?0x5f5311u:0x10dcc5u;
-        ((void(*)(void*,u32))(p->obj+original))(self,id);
-    }
-}

@@ -12,9 +12,9 @@
 当前产物为**原生第七分类两项目菜单 + 原厂第七槽星标**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`a65087a05ce8ba44b9c2072585f3f3d866945f00ad83ad05c4e20bbfaea42af8`
-- blob：3620 B（上限 4096 B，余 476 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 117420 B。
-- 辅助代码 904 B，使用原厂图标资源。
+- SHA256：`f6cb2d500dd678d4877356925b7e64cd9c8279370020729b09f4c8c221c23837`
+- blob：3468 B（上限 4096 B，余 628 B），动态段无 TEXTREL，blob 范围内 0 个重定位；ELF 文件大小 115340 B。
+- 辅助代码 872 B，使用原厂图标资源。
 - 匿名映射 4 页共 16384 B，分别承载主 blob、marker、原厂树替身和辅助代码。
 - 上一版原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
@@ -22,7 +22,7 @@
 
 ### 菜单设计与当前限制
 
-默认模式使用三个经 4.03 重定位核验的文字 GOT 槽，只替换本轮注入的四个文字 ID；短测与关闭诊断仍不挂文字钩。默认模式在原厂关闭前交还根和 manager。原厂关闭返回后宿主核验三槽与文字槽，旧控件仍按未确认记账。
+当前 ELF 已撤下三个文字 GOT 钩，使用原厂占位文字。默认模式在原厂关闭前交还根和 manager；短测固定常态星标。旧控件仍按未确认记账。
 
 1. 在原厂六类后追加 ASTRO，第七槽星标放在 (533,0,91,66)。原厂渲染后定位并应用星标，并验证星标控件类型。
 2. 只保留两项，均为原厂两值行（无旧 Apply 行、无四字段私有页）：
@@ -87,7 +87,7 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 ## 本轮最小验收
 
 1. 冷启动，用文首构建先跑 `--menu-smoke`，看普通 MENU 的星标及恢复终止标记。本模式不验证文字或 ASTRO 直退。
-2. 短测通过后另一次冷启动，不带参数进入 ASTRO，检查两行标题和值与星标亮起，不确认、不改设定，直接按 MENU 一次后取完整日志。预期 `E25_ENGINE_TEXT_HITS` 非零、`E25_CLOSE_STAGE=3`、`E25_CLOSE_PREP_FINAL=3`、`E25_TEXT_SLOTS_RESTORED`、`E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`。
+2. 短测通过后另一次冷启动，不带参数进入 ASTRO，观察页面与星标亮起，文字可能是原厂占位，不确认、不改设定，直接按 MENU 一次后取完整日志。预期 `E25_CLOSE_STAGE=3`、`E25_CLOSE_PREP_FINAL=3`、`E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`。
 3. 新版遇到正常关闭即收尾；未确认的旧控件不要求标签恢复掩码 `0x2f`，也不判完整通过。阶段 B/C 的菜单重入仍待另行验证。
 
 ## 历史关闭诊断（已完成）
@@ -148,6 +148,6 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 
 第十轮私有页版（当前备份 `e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，blob 3076 B）及更早轮次（`e25f.log`、`e25g.log-1`、`e25h.log` 等）记录保留在 `tests/e25_menu/`。旧版为四字段私有画布、Apply 行和右键切换，不是原生第七分类；本轮代码已移除该私有页实现。旧日志检查器 `tools/e25_log_check/check.py` 继续用于历史日志，不用于本版原生日志。
 
-若见 `E25_STOP_CLOSE_CANCELLED_POWER_CYCLE`，关闭未发生，宿主保留仍可能被控件引用的资源与钩子。停止操作、尽可能取日志后按恢复流程冷启动。普通短测不装文本 GOT。默认模式的文本替换仍可能在原厂渲染调用链触发 setter，重入及画面待复审后实机确认。
+若见 `E25_STOP_CLOSE_CANCELLED_POWER_CYCLE`，关闭未发生，宿主保留仍可能被控件引用的资源与钩子。停止操作、尽可能取日志后按恢复流程冷启动。当前各模式均不安装文字 GOT。
 
 菜单退出事件出现后，阶段 5 表示原厂关闭尚未确认。宿主保持清理等待，活动扩展树不会因事件到达而被拆除。

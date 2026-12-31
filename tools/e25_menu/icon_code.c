@@ -33,7 +33,10 @@ static ICON_FN u32 stock_icon(const struct e25_params *p, struct e25_native *nv,
     }
     if(mode==1u)
         ((void(*)(void*,void*,const short*,int))(p->vu+0x58186bu))((void*)w,(void*)icon,nv->icon_rect,1);
-    u32 id=mode==1u?e25_stock_star_resource(ICON_WORD(w,0x1d4)):nv->icon_id;
+    u32 id=nv->icon_id;
+    if(mode==1u){
+        id=(nv->flags&E25_NF_STAR_SELECTED)?e25_stock_star_resource(ICON_WORD(w,0x1d4),1u):E25_STOCK_STAR;
+    }
     u32 flag=mode==1u?1u:nv->icon_flag;
     if(ICON_WORD(icon,0x210)!=id||ICON_BYTE(icon,0x207)!=flag)
         ((void(*)(void*,u32,u32))(p->obj+0x123861u))((void*)icon,id,flag);

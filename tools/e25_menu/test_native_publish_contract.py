@@ -271,7 +271,7 @@ class AdaptiveRootContract(unittest.TestCase):
         self.assertIn("u32 icon=w+0x1840u", helper)
         for untouched in ("0x2720", "0x960", "0205c6bd", "020cc146"):
             self.assertNotIn(untouched, helper)
-        self.assertIn("e25_stock_star_resource(ICON_WORD(w,0x1d4)):nv->icon_id", helper)
+        self.assertIn("(nv->flags&E25_NF_STAR_SELECTED)?e25_stock_star_resource(ICON_WORD(w,0x1d4),1u):E25_STOCK_STAR", helper)
         self.assertIn("if(id==E25_STOCK_STAR_SELECTED)nv->icon_selected++", helper)
         self.assertIn("1u:nv->icon_flag", helper)
         self.assertNotIn("create_image", helper)
@@ -392,7 +392,7 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertIn("paint_icon(p,nv)", stock_rows)
         self.assertNotIn("if(topbar(p,nv))", stock_rows)
         helper = (tools / "icon_code.c").read_text()
-        self.assertLess(helper.index("nv->icon_rect,1"), helper.index("u32 id=mode"))
+        self.assertLess(helper.index("nv->icon_rect,1"), helper.index("u32 id=nv->icon_id"))
         self.assertIn("nv->icon_failure=mode==1u?0x30u:0x40u", helper)
         installer = (tools / "installer.c").read_text()
         self.assertIn('hex("E25_BACKEND_ERROR",smoke?0u:error)', installer)
@@ -403,7 +403,7 @@ class FreezeHardeningContract(unittest.TestCase):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
         close = preview[preview.index("u32 e25_close_pre("):preview.index("int e25_render_pre(")]
-        self.assertIn("if(nv->render_count)nv->flags|=E25_NF_DEFER_WIDGET", close)
+        self.assertIn("if(nv->render_count&&(nv->flags&(E25_NF_CLOSE_DIAG|E25_NF_CLOSE_STOCK)))nv->flags|=E25_NF_DEFER_WIDGET", close)
         self.assertNotIn("restore_text(", close)
         self.assertIn("guard_apply(self,nv,1,astro)", close)
         entry = (tools / "entry.S").read_text()
@@ -419,8 +419,8 @@ class FreezeHardeningContract(unittest.TestCase):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
         for setter in ("0x10d26b", "0x10dcc5", "paint_text(", "restore_text("):
-            self.assertNotIn(setter, preview[:preview.index("void e25_engine_text(")])
-        self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||(nv->flags&E25_NF_TEXT))", preview)
+            self.assertNotIn(setter, preview)
+        self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||!(nv->flags&E25_NF_CLOSE_DIAG))", preview)
         self.assertLess(preview.index("?restore_root_stock(p,nv):root_stock_ok(p,nv)"), preview.index("W(mgr,0)=nv->stock_vtbl"))
         self.assertIn("if(nv->flags&E25_NF_CLOSE_DIAG)return 0", preview)
         installer = (tools / "installer.c").read_text()
@@ -443,20 +443,15 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertIn("(nv.flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))||mf.err||error", installer)
 
 
-    def test_default_text_hooks_use_exact_ids_and_restore_slots(self):
+    def test_smoke_flags_zero_and_no_text_hook_recursion(self):
         tools = Path(__file__).parent
         installer = (tools / "installer.c").read_text()
         preview = (tools / "preview.c").read_text()
-        for offset in ("0x8e5ae8u", "0x126d1fcu", "0x126b4ecu"):
-            self.assertIn(offset, installer)
-        self.assertIn("E25_NF_CLOSE_STOCK|E25_NF_TEXT", installer)
-        self.assertIn("text_original[i]!=original&&text_original[i]!=lazy", installer)
-        self.assertIn("restore_one(text_slots[i],text_original[i],text_hooks[i])", installer)
-        self.assertIn("sl1&&sl2&&sl3&&text_ok", installer)
-        self.assertIn("u32 index=e25_text_index(id)", preview)
-        self.assertIn("if(index<4u)", preview)
+        self.assertIn("u32 close_flags=close_stock?E25_NF_CLOSE_STOCK:0u", installer)
+        self.assertIn("if(!smoke&&!close_diag)close_flags=E25_NF_CLOSE_STOCK|E25_NF_STAR_SELECTED", installer)
+        for symbol in ("install_text_slots", "e25_engine_text", "e25_sprite_entry", "e25_label_entry"):
+            self.assertNotIn(symbol, installer+preview+(tools / "entry.S").read_text())
         self.assertIn("bne .Lclose_cancel", (tools / "entry.S").read_text())
-
 
     def test_cancelled_close_cannot_trigger_host_unhook(self):
         tools = Path(__file__).parent

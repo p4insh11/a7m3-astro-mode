@@ -79,30 +79,4 @@ e25_blob_params:
     .space 56
 .global e25_blob_params_end
 e25_blob_params_end:
-/* Preserve the two engine ABIs, passing the channel in r2. */
-.global e25_label_entry,e25_sprite_entry
-e25_label_entry:
-    mov r2,#0
-    b .Ltext_entry
-e25_sprite_entry:
-    mov r2,#1
-.Ltext_entry:
-    adr r3,e25_blob_params
-    b e25_engine_text
-.global e25_text
-.hidden e25_text
-.type e25_text,%function
-e25_text:
-    adr r1,.Lstrings
-    ldrb r2,[r1,r0]
-    add r0,r1,r2
-    bx lr
-.balign 4
-.Lstrings:
-    .byte .Ls0-.Lstrings,.Ls1-.Lstrings,.Ls2-.Lstrings,.Ls3-.Lstrings
-.Ls0: .asciz "Astro Mode"
-.Ls1: .asciz "14-bit Bulb"
-.Ls2: .asciz "OFF"
-.Ls3: .asciz "ON"
-.size e25_text,.-e25_text
 .section .note.GNU-stack,"",%progbits

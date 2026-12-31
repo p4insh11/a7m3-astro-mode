@@ -467,14 +467,13 @@ static void test_row_labels(void) {
 }
 
 static void test_stock_icon_resources(void) {
-    assert(e25_stock_star_resource(6)==0x020cc117u);
-    assert(e25_stock_star_resource(7)==0x020cc12fu);
-    assert(e25_stock_star_resource(1)==0x020cc117u);
+    assert(e25_stock_star_resource(6,1)==0x020cc117u);
+    assert(e25_stock_star_resource(7,1)==0x020cc12fu);
+    assert(e25_stock_star_resource(1,1)==0x020cc117u);
+    assert(e25_stock_star_resource(7,0)==0x020cc117u);
+    assert(e25_stock_star_resource(0,1)==0x020cc117u);
+    assert(e25_stock_star_resource(8,1)==0x020cc117u);
     assert(E25_ICON_TOTAL_PAGES==4u);
-    assert(e25_text_index(E25_TEXT_BASE)==0u);
-    assert(e25_text_index(E25_TEXT_BASE+3u)==3u);
-    assert(e25_text_index(E25_TEXT_BASE+4u)>=4u);
-    assert(e25_text_index(E25_TEXT_BASE-1u)>=4u);
     puts("E25_STOCK_ICON_RESOURCES_PASS");
 }
 
@@ -717,16 +716,16 @@ static void test_root_header(void){
 
 static void test_close_handoff_boundary(void){
     struct e25_marker marker={0};
-    u32 owned=E25_NF_PUBLISHED|E25_NF_MGR_PATCHED|E25_NF_TEXT;
+    u32 owned=E25_NF_PUBLISHED|E25_NF_MGR_PATCHED|E25_NF_CLOSE_STOCK;
     /* Event 15 can precede close even if MENU_OPEN was already cleared. */
     assert(!e25_cleanup_boundary(owned,&marker));
     marker.close_stage=5;
     assert(!e25_cleanup_boundary(owned|E25_NF_CLEANED,&marker));
     marker.close_stage=2;
-    assert(!e25_cleanup_boundary(E25_NF_TEXT,&marker));
+    assert(!e25_cleanup_boundary(E25_NF_CLOSE_STOCK,&marker));
     marker.close_stage=3;
     assert(!e25_cleanup_boundary(owned,&marker));
-    assert(e25_cleanup_boundary(E25_NF_TEXT,&marker));
+    assert(e25_cleanup_boundary(E25_NF_CLOSE_STOCK,&marker));
     marker.close_stage=4;
     assert(!e25_cleanup_boundary(E25_NF_CLEANED,&marker));
     marker.close_stage=0;
