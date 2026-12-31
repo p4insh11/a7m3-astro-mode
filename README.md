@@ -12,7 +12,7 @@ Sony α7 III (ILCE-7M3) astrophotography research.
 
 | 功能 | 状态 |
 | --- | --- |
-| 14-bit B 门 RAW | 首批实拍通过：9/9 张 ARW 达到有效 14-bit 存储精度；ADC、动态范围及长期稳定性仍待验证 |
+| 14-bit B 门 RAW | **后端已收敛（2026-12-31 机主决定）**：E25 菜单采用 R4 模块（`a7m3_bulb14_on/off.ko`，96 字节尾段补丁）作为 14-bit B 门后端；R4 实拍 9/9 张 ARW 达到有效 14-bit 存储精度；Scheme A 在 M3 的移植评估归档暂缓；E27 闸门仍关闭，菜单实机联动/ADC/长期稳定性仍待验证 |
 | 暖色显示 Mode 1 | LCD 全屏红色，EVF 原色，独立实机验证通过 |
 | 暖色显示 Mode 2 | 仅 UI 红色，取景、回放及放大画面保留原色，独立实机验证通过 |
 | 暖色显示亮度 | MED / HIGH 实机通过；过暗档已淘汰 |
@@ -33,7 +33,7 @@ Sony α7 III (ILCE-7M3) astrophotography research.
 
 ## ASTRO 菜单设计
 
-- 14-bit B 门：OFF / ON（当前菜单端仅完成模拟提交验证）。
+- 14-bit B 门：OFF / ON（E25 菜单已接入 R4 模块后端，菜单实机联动待验证；后端已收敛为 R4，Scheme A 暂缓）。
 - 暖色显示：OFF / Mode 1（全屏）/ Mode 2（仅 UI）。
 - 亮度：MED / HIGH。
 - EVF 暖色显示：已放弃物理暖色后端，EVF 保持原色即可（2026-12-29 机主决定）。

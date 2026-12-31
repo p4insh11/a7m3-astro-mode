@@ -32,3 +32,5 @@ R4 两文件与 [R4 文档](../../docs/A7M3_403_R4_EXPERIMENT.md)哈希一致。
 - ELF 为 `tests/e25_menu/e25_preview.elf`，55,700 B，SHA-256 `59239d88d8e5fe5c87004df9be88cbb43fd01b743bd2d2c34e812b56605a62d3`。两个独立输出目录构建逐字节一致，依赖本机提取的 4.03 `libc-2.11.2.so`。主 blob 4092 B，辅助代码 1004 B。动态段无 TEXTREL、RELCOUNT，23 项动态重定位均为宿主 PLT 槽，拷贝的两段代码均无动态重定位。
 - 原 ELF 已备份为 `tests/e25_menu/e25_preview_pre_dual_backend_17fe2518.elf`，119,236 B，SHA-256 `17fe2518a33a68122233b2ddf9311114e5e38554737a988f2d0464aaa4fba762`。
 - C 回归通过，包含两行 ID、初始值、独立状态、关闭门控、失败停止和恢复顺序。E25 Python 35 项、生命周期模型 25 项、历史日志解析 14 项、Lim28 模块 16 项通过。缺 Lim28 的构建分支另外验证成功。
+
+> 2026-12-31 机主决定：14-bit 后端已收敛为 R4（本页所述接入）；Scheme A 移植评估（`BULB14_SCHEMEA_M3_PORT.md`）归档暂缓，E27 闸门保持关闭。
