@@ -346,7 +346,7 @@ class FreezeHardeningContract(unittest.TestCase):
         main = source[source.index("int main("):]
         self.assertIn("fd=open(MEM,discover_only?0:2)", source)
         self.assertLess(main.index("E25_DISC_ONLY_DONE"), main.index("assets()"))
-        self.assertIn("if(!smoke&&!close_diag&&!error&&m.seq!=seen", main)
+        self.assertIn("if(!smoke&&!close_diag)close_flags=E25_NF_CLOSE_STOCK|E25_NF_STAR_SELECTED|E25_NF_MULTICYCLE", main)
         self.assertIn("E25_WD_PHASE_TIMEOUT", main)
 
     def test_callbacks_try_once_and_render_uses_stock_icon(self):
@@ -422,7 +422,7 @@ class FreezeHardeningContract(unittest.TestCase):
             self.assertNotIn(setter, preview[preview.index("int e25_render_pre("):])
         self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||!(nv->flags&E25_NF_CLOSE_DIAG))", preview)
         self.assertLess(preview.index("?restore_root_stock(p,nv):root_stock_ok(p,nv)"), preview.index("W(mgr,0)=nv->stock_vtbl"))
-        self.assertIn("if(nv->flags&E25_NF_CLOSE_DIAG)return 0", preview)
+        self.assertIn("if(!(nv->flags&E25_NF_MULTICYCLE))return 0", preview)
         installer = (tools / "installer.c").read_text()
         self.assertIn('"--close-no-labels"', installer)
         self.assertIn('"--close-stock"', installer)
@@ -446,29 +446,38 @@ class FreezeHardeningContract(unittest.TestCase):
     def test_smoke_uses_stock_handoff_without_text_hook(self):
         tools = Path(__file__).parent
         installer = (tools / "installer.c").read_text()
-        self.assertIn("u32 close_flags=(smoke||close_stock||text_trial)?E25_NF_CLOSE_STOCK:0u", installer)
-        self.assertIn("if(text_trial)close_flags|=E25_NF_TEXT_TRIAL|E25_NF_STAR_SELECTED", installer)
+        self.assertIn("u32 close_flags=(smoke||close_stock)?E25_NF_CLOSE_STOCK:0u", installer)
         self.assertIn('note("E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED");return 2;', installer)
 
-    def test_text_trial_single_got_and_reentry_fallback(self):
+    def test_text_trial_retired_before_device_preflight(self):
         tools = Path(__file__).parent
         installer = (tools / "installer.c").read_text()
-        preview = (tools / "preview.c").read_text()
-        for unhooked in ("0x126d1fc", "0x126b4ec"):
-            self.assertNotIn(unhooked, installer)
-        self.assertIn("trial_label_original!=obj+0x10dcc5u", installer)
-        self.assertIn("if(index<2u)", preview)
-        self.assertIn("__atomic_compare_exchange_n(&nv->text_guard", preview)
-        self.assertIn("id=nv->label_ids[index]", preview)
-        self.assertIn("p->obj+0x10dcc5u", preview)
-        self.assertLess(preview.index("m->close_prep=3u"), preview.index("W(p->vu,E25_LABEL_GOT)=nv->text_original"))
-        self.assertIn("E25_STOP_TEXT_TRIAL_ROLLBACK_UNCONFIRMED", installer)
-        self.assertLess(preview.index("__atomic_fetch_or(&nv->text_guard,E25_TEXT_CLOSED"),
-                        preview.index("W(p->vu,E25_LABEL_GOT)=nv->text_original"))
-        self.assertIn("__atomic_fetch_and(&nv->text_guard,~E25_TEXT_BUSY", preview)
-        self.assertIn("nv.text_guard!=E25_TEXT_CLOSED||!nv.text_restored||!trial_label_stock()", installer)
-        self.assertIn("e25_label_value_ok(trial_label_original,value", installer)
+        main = installer[installer.index("int main("):]
+        self.assertLess(main.index("E25_STOP_TEXT_TRIAL_RETIRED"), main.index("preflight(discover_only)"))
+        for name in ("installer.c", "preview.c", "entry.S"):
+            source = (tools / name).read_text()
+            for removed in ("E25_LABEL_GOT", "e25_trial_label", "0x8e5ae8", "0x10d26b"):
+                self.assertNotIn(removed, source)
 
+    def test_session_dispatch_requires_verified_close_and_stock(self):
+        source = Path(__file__).with_name("installer.c").read_text()
+        main = source[source.index("int main("):]
+        gate = main.index("if(m.seq!=seen&&e25_session_closed")
+        dispatch = main.index("e25_dispatch(&check.lc)", gate)
+        self.assertIn("check.close_cycle!=m.close_cycle||!session_stock()", main[gate:dispatch])
+        self.assertIn("e25_session_closed(nv2.flags,&check)", main[gate:dispatch])
+        self.assertIn("m.seq==seen&&m.rearm_cycle!=m.close_cycle", main[dispatch:])
+
+    def test_rearm_drops_only_stale_widget_snapshot(self):
+        source = Path(__file__).with_name("preview.c").read_text()
+        render = source[source.index("int e25_render_pre("):]
+        gate = render.index("m->rearm_cycle!=m->close_cycle")
+        forget = render.index("nv->icon_saved=0")
+        publish = render.index("nv->flags|=E25_NF_PUBLISHED")
+        self.assertLess(gate, forget)
+        self.assertLess(forget, publish)
+        self.assertNotIn("restore_icon", render[gate:forget])
+        self.assertNotIn("m->lc", render[gate:publish])
 
     def test_cancelled_close_cannot_trigger_host_unhook(self):
         tools = Path(__file__).parent

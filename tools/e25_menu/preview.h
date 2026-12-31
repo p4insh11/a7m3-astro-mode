@@ -37,19 +37,9 @@ static inline u32 e25_stock_star_resource(u32 category,u32 selected_enabled){
 #define E25_NF_READY      256u
 #define E25_NF_DEFER_WIDGET 512u
 #define E25_NF_CLOSE_STOCK 1024u
+#define E25_NF_MULTICYCLE 8192u
 #define E25_NF_CLOSE_DIAG 2048u
 #define E25_NF_STAR_SELECTED 4096u
-#define E25_NF_TEXT_TRIAL 8192u
-#define E25_TEXT_TITLE_BASE 0x7f010000u
-#define E25_LABEL_GOT 0x8e5ae8u
-#define E25_TEXT_BUSY 1u
-#define E25_TEXT_CLOSED 2u
-
-static inline int e25_label_value_ok(u32 saved,u32 actual,u32 lazy,u32 resolved){
-    return (saved==lazy&&(actual==lazy||actual==resolved))||
-           (saved==resolved&&actual==resolved);
-}
-
 struct e25_params {
     u32 slot, stock, vptr, root, marker, hook, obj, cc, vu, renderstock, renderslot, renderhook;
     u32 closestock, close_stage_addr;
@@ -83,7 +73,6 @@ struct e25_native {
     u32 icon_failure, icon_actual_id, icon_actual_flag;
     u32 icon_selected, icon_last_rendered_id;
     u32 label_ids[4], label_mask;
-    u32 text_original,text_entry,text_guard,text_hits,text_reentry,text_restored;
     u32 publish_count, verify_fail, rollback_count;
     u32 enter_count, leave_count, render_count;
     u32 label_render, label_restore, icon_render, icon_restore;
@@ -116,6 +105,7 @@ struct e25_marker {
     u32 callback_enter,callback_exit;
     u32 close_stage; /* 1 pre-close, 2 stock close, 3 returned, 4 cancelled, 5 pending */
     u32 close_prep,close_mgr_stock,close_mgr_extension;
+    u32 close_cycle, rearm_cycle, widget_unconfirmed;
     u32 trace_head;
     struct e25_trace_record trace[E25_TRACE_CAPACITY];
 };
@@ -136,6 +126,12 @@ static inline int e25_cleanup_boundary(u32 flags,const struct e25_marker *m){
     if((flags&E25_NF_CLOSE_STOCK)&&(flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)))return 0;
     if(flags&E25_NF_CLEANED)return 1;
     return !(flags&E25_NF_MENU_OPEN)&&!(m->err&E25_ERR_OWNER_CHANGED);
+}
+
+static inline int e25_session_closed(u32 flags,const struct e25_marker *m){
+    return (flags&E25_NF_MULTICYCLE)&&m->close_cycle&&m->close_stage==3u&&
+           m->close_prep==3u&&!m->phase&&!m->active&&!m->request&&!m->err&&!m->icon_error&&
+           !(flags&(E25_NF_MENU_OPEN|E25_NF_ACTIVE|E25_NF_PUBLISHED|E25_NF_MGR_PATCHED|E25_NF_VERIFY_FAIL));
 }
 
 static inline int e25_backend_window(const struct e25_marker *m) {

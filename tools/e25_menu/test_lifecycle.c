@@ -733,13 +733,39 @@ static void test_close_handoff_boundary(void){
     puts("E25_CLOSE_HANDOFF_BOUNDARY_PASS");
 }
 
-static void test_label_slot_resolution(void){
-    assert(e25_label_value_ok(10,10,10,21));
-    assert(e25_label_value_ok(10,21,10,21));
-    assert(e25_label_value_ok(21,21,10,21));
-    assert(!e25_label_value_ok(21,10,10,21));
-    assert(!e25_label_value_ok(10,22,10,21));
-    puts("E25_LABEL_SLOT_RESOLUTION_PASS");
+static void test_multicycle_commit(void) {
+    struct e25_marker m={0};
+    struct e25_settings snap;
+    const u32 session=E25_NF_MULTICYCLE|E25_NF_CLOSE_STOCK;
+    e25_init(&m.lc);
+    for(u32 cycle=1;cycle<=4;cycle++){
+        const u32 proc=cycle<=2?E25_EXT_ASTRO:E25_EXT_BULB;
+        const u32 value=cycle%2;
+        m.close_stage=0;
+        m.active=1;
+        assert(e25_native_set(&m.lc,proc,value)==2);
+        assert(!e25_session_closed(session|E25_NF_PUBLISHED|E25_NF_MENU_OPEN,&m));
+        m.active=0;
+        m.close_cycle=cycle;
+        m.close_prep=3;
+        m.close_stage=2;
+        assert(!e25_session_closed(session,&m));
+        m.close_stage=4;
+        assert(!e25_session_closed(session,&m));
+        m.close_stage=3;
+        assert(!e25_session_closed(session|E25_NF_MGR_PATCHED,&m));
+        assert(!e25_session_closed(session|E25_NF_MENU_OPEN,&m));
+        assert(!e25_session_closed(E25_NF_CLOSE_STOCK,&m));
+        assert(e25_session_closed(session,&m));
+        assert(e25_dispatch(&m.lc));
+        snap=m.lc.inflight_snapshot;
+        assert(e25_complete(&m.lc,m.lc.inflight,&snap,1));
+        assert(m.lc.applied_revision==cycle);
+        assert(cycle<=2?snap.mode==(value?2u:0u):snap.bulb==value&&snap.mode==0);
+        assert(!e25_dispatch(&m.lc));
+        m.rearm_cycle=m.close_cycle;
+    }
+    puts("E25_MULTICYCLE_COMMIT_PASS");
 }
 
 int main(void) {
@@ -766,7 +792,7 @@ int main(void) {
     test_native_save_guard();
     test_root_header();
     test_close_handoff_boundary();
-    test_label_slot_resolution();
+    test_multicycle_commit();
     puts("E25_DEVICE_MODEL_HOST_REGRESSION_OK");
     return 0;
 }

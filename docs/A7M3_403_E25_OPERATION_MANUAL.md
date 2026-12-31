@@ -17,7 +17,7 @@
 
 | 仓库文件 | 大小 | SHA256 | 使用场景 |
 | --- | ---: | --- | --- |
-| `e25_preview.elf` | 117384 B | `6ee106762b8cfac9f87a4e3120bc79c19c02b528ea5de456d27e6582dc4cd490` | 关闭交接与星标回归隔离版，先短测再单轮直退。 |
+| `e25_preview.elf` | 116572 B | `d7418f1b98886f9deded2b0b754647d0dfc4d9047547d4d29fe605665bbb6432` | 占位标题多周期版，先复验 A，随后分轮测 B/C。 |
 | `e25_preview_selected_star_68bd9114.elf` | 115160 B | `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce` | 历史选中态构建。 |
 | `e25_preview_close_diag_4c8b2eff.elf` | 114920 B | `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced` | 已复审的关闭诊断版，用于本轮两种关闭诊断。 |
 | `e25_preview_astro_close_freeze_8b25b8e9.elf` | 114456 B | `8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382` | 历史星标短测通过件。同一文件的全模式已观察到直退冻结，仅供记录。 |
@@ -98,7 +98,7 @@ shell
 
 预期有 `E25_DIAG_CLOSE_STOCK`。原厂关闭前尝试先归还根和 manager，`E25_CLOSE_PREP_FINAL=00000003` 表示两者交还完成。取回 `e25close_stock.log`。核心恢复标记同诊断 1。两种诊断的未确认结果都不能判完整通过。
 
-### 默认模式 · 不带参数 · 先验证页面与单次关闭
+### 默认模式 · 不带参数 · 分阶段验证页面、关闭和提交
 
 ```sh
 (trap '' HUP; /tmp_network/e25_preview.elf) </dev/null >/tmp_network/e25.log 2>&1 &
@@ -106,10 +106,10 @@ shell
 
 适用于修复后的完整验收，约 150 秒从启动时算起，包含根发现。每个阶段独立冷启动，150 秒前退出到取景，待收尾后取 `e25.log`。
 
-- A：看两行和导航，不确认、不改值。当前版本只测一次直退，原厂占位文字属预期。
-- B：单独验证 Astro Mode ON/OFF。每次操作后退出 MENU，等 8–10 秒及后端确认；详见设备验收文档。
-- C：单独验证 14-bit Bulb TEST，不拍摄、不操作 B 门。
-- 全模式终止通过标记为 `E25_PASS_NATIVE_MENU_STOCK_RESTORED`。当前直退预期 `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`，表示核心恢复已核验。B/C 及菜单重入暂停。
+- A：只看两行、星标和导航。不要确认或改值。从 ASTRO 直退，保持取景到收尾。占位标题属预期。
+- B：第一行切 ON，退出 MENU。等 8–10 秒并完成 LCD → EVF → LCD 校准，确认 `E25_UI_LCD_MED` 和 `E25_SESSION_REARM` 后重入，核对 ON 保留。切 OFF 再退出，等 8–10 秒核对 `E25_UI_OFF_VERIFIED` 和 `E25_UI_STOCK_PAIR_OK`。
+- C：第一行保持 OFF。第二行切 ON、退出等干跑回执及重入许可，重进核对 ON 保留；再切 OFF 并重复。禁止拍摄、操作 B 门和写卡。
+- 最终预期 `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`；核心三项读回应为 1，错误为 0，revision 与 applied revision 相等。退出码 2 仍保留旧控件未确认。查看[详细验收判据](A7M3_403_E25_DEVICE_TEST.md#分阶段全模式验收)。
 
 ## 日志判读速查
 
@@ -155,16 +155,7 @@ pull /tmp_network/e25.log e25.log
 
 ## 本轮实测和下一步
 
-旧 `f6cb2d50…` 的默认模式已实机通过第七页导航、选中星标和直退，文本为原厂占位。恢复证据为 CLOSE_STAGE=3、CLOSE_PREP=3、三个核心恢复位均为 1 及旧控件未确认；`--menu-smoke` 仍冻结。旧通过件备份为 `e25_preview_stageA_placeholder_f6cb2d50.elf`。
-
-1. 复审后用新版冷启动测 `--menu-smoke`，只开原厂 MENU 看第七槽并早些直接退出。新版短测关闭前先归还核心资源，预期 `E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED`，不能视为旧控件已恢复。
-2. 另一次冷启动，以 `--text-trial` 运行并把输出存到独立日志。进入 ASTRO，看两个标题后直接退出，不确认、不改值。值和弹窗仍由原厂资源提供，本轮只试标题。
-3. 取回日志，期望 `E25_TEXT_HITS` 非零、`E25_TEXT_REENTRY=0`、`E25_TEXT_TRIAL_SLOT_RESTORED` 及关闭阶段/交接均为 3。控制项 OFF/ON 的完整文本和 B/C 仍等待后续验证。
-
-```sh
-(trap '' HUP; /tmp_network/e25_preview.elf --text-trial) </dev/null >/tmp_network/e25text.log 2>&1 &
-```
-
-平台 `>` 取回 `pull /tmp_network/e25text.log e25text.log`。冻结时优先保留日志。
-
-原厂星标短测已获准先冷启动验证。文字试验需另轮复审后进行。关闭门控置位后新增文本调用转回原厂，若已有试验调用仍运行则取消关闭并保留钩子。仅原厂 lazy 指针或其解析后的同一真身可通过槽复核。
+- `f6cb2d50…` 默认模式已实机确认占位页面导航、选中星标及直退。核心资源读回通过，旧控件未确认。
+- `6ee10676…` 的短测实机无冻结，以 `E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED` 结束。单槽标题试验失败，机主看到普通菜单首屏及星标后冻结，尚未进入 ASTRO，未取得现场日志。此模式已退役。
+- 当前版沿用上述关闭路径，可复核只看第一、第二行及直退的阶段 A。第一行按位置识别为 Astro Mode，第二行为 14-bit Bulb；不要按占位文字判断功能。
+- 本次新增关闭后提交与同会话重入。建议先复验阶段 A，再各自冷启动测 B、C。遇到过早重开或任何停止标记，退出取景并保存本轮日志。
