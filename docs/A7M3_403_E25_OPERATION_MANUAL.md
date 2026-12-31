@@ -1,6 +1,6 @@
 # A7M3 4.03 · E25 操作手册
 
-适用于 ILCE-7M3 4.03 的离线构建 `tests/e25_menu/e25_preview.elf`，55,700 B，SHA-256 `59239d88d8e5fe5c87004df9be88cbb43fd01b743bd2d2c34e812b56605a62d3`。旧占位版备份为 `e25_preview_pre_dual_backend_17fe2518.elf`。启动时选择默认模式（无参数）。
+适用于 ILCE-7M3 4.03 的离线构建 `tests/e25_menu/e25_preview.elf`，55,700 B，SHA-256 `59239d88d8e5fe5c87004df9be88cbb43fd01b743bd2d2c34e812b56605a62d3`（2026-12-31 清理：历史 E25 ELF 备份已移除，当前只保留本文件与 `SHA256.txt`）。启动时选择默认模式（无参数）。
 
 第七类使用原厂星标。第一行 **14-bit Bulb**，第二行 **Disable Star Eater**（关闭吃星，采用英文以避开尚未核对的中文编码和字形）。两行每轮初始均为原厂 **OFF**，选项均为原厂 **OFF / ON**。
 
