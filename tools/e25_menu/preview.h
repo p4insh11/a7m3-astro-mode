@@ -134,6 +134,11 @@ static inline int e25_session_closed(u32 flags,const struct e25_marker *m){
            !(flags&(E25_NF_MENU_OPEN|E25_NF_ACTIVE|E25_NF_PUBLISHED|E25_NF_MGR_PATCHED|E25_NF_VERIFY_FAIL));
 }
 
+/* A grant lasts until the next handoff increments close_cycle. */
+static inline int e25_session_ungranted(u32 flags,const struct e25_marker *m){
+    return e25_session_closed(flags,m)&&m->rearm_cycle!=m->close_cycle;
+}
+
 static inline int e25_backend_window(const struct e25_marker *m) {
     return m->backend_busy&&!m->phase&&!m->active&&!m->request&&!m->err&&!m->icon_error;
 }

@@ -345,3 +345,10 @@ sh tools/e25_menu/build.sh /tmp/e25new <rootfs_lib_dir>
 - 交付 `tests/e25_menu/e25_preview.elf`，SHA256 `d7418f1b98886f9deded2b0b754647d0dfc4d9047547d4d29fe605665bbb6432`，116572 B，主 blob 3700 B，图标辅助代码 872 B。
 - 两个独立输出目录逐字节一致。动态段无 TEXTREL 或 RELCOUNT，重定位均在宿主 GOT，未落入复制区。
 - C 回归新增多周期 ON/OFF、关闭门控与重复派发用例，14 个通过标记。Python 69 项通过。设备验证待审。
+
+
+## 显示写入与重入令牌互斥
+
+宿主对主动显示 tick 和提交使用同一 `backend_busy` 门控。持门控后重读关闭周期、菜单及 phase，并核验根、manager 和回调槽。只有本周期尚无重入令牌时才允许写显示。释放后再次核验并签发令牌，已签发的周期不得再运行主动显示 tick。控件的原厂渲染仍可透传，扩展重发布须有当前令牌且门控空闲。
+
+`b12bdab6de92928d487350d6b3bac7adcfb9e0089d250a0831f8dbf46cdac84e`，116896 B，主 blob 3700 B，图标辅助 872 B。两次构建逐字节一致，无 TEXTREL、RELCOUNT 或复制区重定位。C 14 个通过标记，Python 70 项通过。历史构建归档为 `tests/e25_menu/e25_preview_pre_display_gate_d7418f1b.elf`。阶段 A/B/C 步骤保留，重开以当前周期令牌为准。实机待验。

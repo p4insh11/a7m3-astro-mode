@@ -763,7 +763,13 @@ static void test_multicycle_commit(void) {
         assert(m.lc.applied_revision==cycle);
         assert(cycle<=2?snap.mode==(value?2u:0u):snap.bulb==value&&snap.mode==0);
         assert(!e25_dispatch(&m.lc));
+        assert(e25_session_ungranted(session,&m));
+        m.backend_busy=1;
+        assert(e25_entry_paused(&m));
+        m.backend_busy=0;
         m.rearm_cycle=m.close_cycle;
+        assert(!e25_session_ungranted(session,&m));
+        assert(!e25_session_ungranted(session|E25_NF_MENU_OPEN,&m));
     }
     puts("E25_MULTICYCLE_COMMIT_PASS");
 }

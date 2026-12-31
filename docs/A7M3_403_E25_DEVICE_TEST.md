@@ -12,14 +12,14 @@
 当前产物为**原生第七分类两项目菜单 + 原厂第七槽星标**（RAM-only，机主已接受一次实机异常重启风险，不写 Flash、不持久化）：
 
 - ELF：`tests/e25_menu/e25_preview.elf`
-- SHA256：`d7418f1b98886f9deded2b0b754647d0dfc4d9047547d4d29fe605665bbb6432`
-- blob：3700 B（上限 4096 B，余 396 B），动态段无 TEXTREL 或 RELCOUNT，blob 范围内 0 个重定位；ELF 文件大小 116572 B。两次构建一致。
+- SHA256：`b12bdab6de92928d487350d6b3bac7adcfb9e0089d250a0831f8dbf46cdac84e`
+- blob：3700 B（上限 4096 B，余 396 B），动态段无 TEXTREL 或 RELCOUNT，blob 范围内 0 个重定位；ELF 文件大小 116896 B。两次构建一致。
 - 辅助代码 872 B，使用原厂图标资源。
 - 匿名映射 4 页共 16384 B，分别承载主 blob、marker、原厂树替身和辅助代码。
 - 关闭交接版 `511e9e7a…` 已备份为 `tests/e25_menu/e25_preview_pre_multicycle_511e9e7a.elf`。
 - 早期原生星标 ELF 备份为 `tests/e25_menu/e25_preview_native_star.elf`，SHA256 `a72f49de267c8b10f8ff341a70694739a3b892329cad4502f44e0cb8c161ecd0`，已核对。
 - 更早第十轮私有页版备份为 `tests/e25_menu/e25_preview_r10.elf`，SHA256 `a6df7d58d7c1b9f41c28311b7cb33460276a363dcfd12ebc5d5dc96e786d9150`，保留。
-- 主机回归：C 14 个通过标记（含多周期、原厂图标资源与根头/恢复门控）；Python 69 项通过（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 30）。本轮未连接相机、未执行设备操作。
+- 主机回归：C 14 个通过标记（含多周期、原厂图标资源与根头/恢复门控）；Python 70 项通过（生命周期模型 25、旧日志检查 14、原生发布/守卫/图标/发现及 ELF 载荷契约 31）。本轮未连接相机、未执行设备操作。
 
 ### 菜单设计与当前限制
 
@@ -150,3 +150,5 @@ Windows 端需自备 `C:\A7M3\pmca-console-v0.18-22-ga82f5ba-win.exe`，仓库�
 菜单退出事件出现后，阶段 5 表示原厂关闭尚未确认。宿主保持清理等待，活动扩展树不会因事件到达而被拆除。
 
 
+
+阶段 B/C 每次退出后等本轮 `E25_SESSION_REARM` 再重开。暖红校准与主动显示写入持有 `backend_busy`，释放后复核关闭周期、原厂根和 manager 才签发令牌。签发后，本周期暂停主动显示写入，直到下一轮原厂关闭完成。阶段 B 的 LCD → EVF → LCD 校准在第一次重开前完成。

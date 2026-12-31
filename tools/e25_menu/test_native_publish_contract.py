@@ -462,11 +462,19 @@ class FreezeHardeningContract(unittest.TestCase):
     def test_session_dispatch_requires_verified_close_and_stock(self):
         source = Path(__file__).with_name("installer.c").read_text()
         main = source[source.index("int main("):]
-        gate = main.index("if(m.seq!=seen&&e25_session_closed")
+        gate = main.index("if(m.seq!=seen&&e25_session_ungranted")
         dispatch = main.index("e25_dispatch(&check.lc)", gate)
-        self.assertIn("check.close_cycle!=m.close_cycle||!session_stock()", main[gate:dispatch])
-        self.assertIn("e25_session_closed(nv2.flags,&check)", main[gate:dispatch])
-        self.assertIn("m.seq==seen&&m.rearm_cycle!=m.close_cycle", main[dispatch:])
+        self.assertIn("session_snapshot(m.close_cycle,busy,&check)", main[gate:dispatch])
+        self.assertIn("e25_session_ungranted(nv.flags,m)&&session_stock()", source)
+
+    def test_ui_tick_cannot_follow_rearm_in_same_cycle(self):
+        source = Path(__file__).with_name("installer.c").read_text()
+        tick_block = source[source.index("if(actual>=3&&e25_session_ungranted"):source.index('hex("E25_SESSION_REARM"')]
+        steps = ("wr(gate,&busy", "session_snapshot(m.close_cycle,busy,&check)",
+                 "ui_tick(actual)", "wr(gate,&idle", "session_snapshot(m.close_cycle,0,&check)",
+                 "wr(addr,&m.close_cycle")
+        self.assertEqual(sorted(tick_block.index(step) for step in steps),
+                         [tick_block.index(step) for step in steps])
 
     def test_rearm_drops_only_stale_widget_snapshot(self):
         source = Path(__file__).with_name("preview.c").read_text()

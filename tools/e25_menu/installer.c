@@ -582,6 +582,12 @@ static int session_stock(void){
     u32 mgr;
     return hook_ok()&&check_root_stock()&&word(vu+MGR,&mgr)&&mgr==vu+MGRSTOCK;
 }
+static int session_snapshot(u32 cycle,u32 busy,struct e25_marker *m){
+    struct e25_native nv;
+    return rd(mem+2*PAGE,&nv,sizeof(nv))&&rd(mem+PAGE,m,MARKER_STATE_SIZE)&&
+           m->backend_busy==busy&&m->close_cycle==cycle&&
+           e25_session_ungranted(nv.flags,m)&&session_stock();
+}
 static int host_restore_root(const struct e25_native*nv){
     u32 r[10],topaddr=mem+2*PAGE+(u32)__builtin_offsetof(struct e25_native,top);
     if(!rd(vu+ROOT,r,40)||nv->root!=vu+ROOT||nv->stock_children!=root_snapshot[1]||
@@ -754,16 +760,12 @@ int main(int argc,char**argv){
                 error=1;break;
             }
         }
-        if(m.seq!=seen&&e25_session_closed(nv.flags,&m)){
+        if(m.seq!=seen&&e25_session_ungranted(nv.flags,&m)){
             const u32 gate=mem+PAGE+__builtin_offsetof(struct e25_marker,backend_busy);
             const u32 busy=1,idle=0;
             if(!wr(gate,&busy,sizeof(busy))){note("E25_COMMIT_REFUSED_CONTEXT");error=1;break;}
             usleep(1000000);usleep(1000000);
-            struct e25_native nv2;
-            if(!hook_ok()||!rd(mem+2*PAGE,&nv2,sizeof(nv2))||!rd(mem+PAGE,&check,MARKER_STATE_SIZE)||
-               !check.backend_busy||check.request||check.err||check.icon_error||
-               !e25_backend_window(&check)||!e25_session_closed(nv2.flags,&check)||
-               check.close_cycle!=m.close_cycle||!session_stock()||
+            if(!session_snapshot(m.close_cycle,busy,&check)||
                (start&&uptime_sec()-start>=150u)){
                 note("E25_COMMIT_REFUSED_CONTEXT");error=1;
             }else if(e25_dispatch(&check.lc)){
@@ -787,12 +789,20 @@ int main(int argc,char**argv){
             if(!wr(gate,&idle,sizeof(idle))){note("E25_COMMIT_REFUSED_CONTEXT");error=1;}
             if(error)break;
         }
-        if(actual>=3&&e25_session_closed(nv.flags,&m)&&session_stock()&&!ui_tick(actual)){
-            if(ui_restore()){actual=0;error=1;}else error=2;
-            status(actual,error);break;
+        if(actual>=3&&e25_session_ungranted(nv.flags,&m)){
+            const u32 gate=mem+PAGE+__builtin_offsetof(struct e25_marker,backend_busy);
+            const u32 busy=1,idle=0;
+            if(!wr(gate,&busy,4)){note("E25_STOP_UI_GATE");error=1;break;}
+            if(session_snapshot(m.close_cycle,busy,&check)&&check.seq==seen&&!ui_tick(actual)){
+                if(ui_restore()){actual=0;error=1;}else error=2;
+                status(actual,error);
+            }
+            if(!wr(gate,&idle,4)){note("E25_STOP_UI_GATE");error=1;}
+            if(error)break;
         }
-        if(m.seq==seen&&m.rearm_cycle!=m.close_cycle&&e25_session_closed(nv.flags,&m)&&
-           (actual<3||(ui_cal==3&&ui_last_profile==actual&&ui_last_panel==1u))&&session_stock()){
+        if(e25_session_ungranted(nv.flags,&m)&&
+           (actual<3||(ui_cal==3&&ui_last_profile==actual&&ui_last_panel==1u))&&
+           session_snapshot(m.close_cycle,0,&check)&&check.seq==seen){
             u32 addr=mem+PAGE+__builtin_offsetof(struct e25_marker,rearm_cycle);
             u32 token;
             if(!wr(addr,&m.close_cycle,4)||!word(addr,&token)||token!=m.close_cycle){note("E25_STOP_SESSION_REARM");error=1;break;}

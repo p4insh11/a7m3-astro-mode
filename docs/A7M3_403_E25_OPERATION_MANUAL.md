@@ -17,7 +17,7 @@
 
 | 仓库文件 | 大小 | SHA256 | 使用场景 |
 | --- | ---: | --- | --- |
-| `e25_preview.elf` | 116572 B | `d7418f1b98886f9deded2b0b754647d0dfc4d9047547d4d29fe605665bbb6432` | 占位标题多周期版，先复验 A，随后分轮测 B/C。 |
+| `e25_preview.elf` | 116896 B | `b12bdab6de92928d487350d6b3bac7adcfb9e0089d250a0831f8dbf46cdac84e` | 占位标题多周期版，先复验 A，随后分轮测 B/C。 |
 | `e25_preview_selected_star_68bd9114.elf` | 115160 B | `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce` | 历史选中态构建。 |
 | `e25_preview_close_diag_4c8b2eff.elf` | 114920 B | `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced` | 已复审的关闭诊断版，用于本轮两种关闭诊断。 |
 | `e25_preview_astro_close_freeze_8b25b8e9.elf` | 114456 B | `8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382` | 历史星标短测通过件。同一文件的全模式已观察到直退冻结，仅供记录。 |
@@ -159,3 +159,5 @@ pull /tmp_network/e25.log e25.log
 - `6ee10676…` 的短测实机无冻结，以 `E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED` 结束。单槽标题试验失败，机主看到普通菜单首屏及星标后冻结，尚未进入 ASTRO，未取得现场日志。此模式已退役。
 - 当前版沿用上述关闭路径，可复核只看第一、第二行及直退的阶段 A。第一行按位置识别为 Astro Mode，第二行为 14-bit Bulb；不要按占位文字判断功能。
 - 本次新增关闭后提交与同会话重入。建议先复验阶段 A，再各自冷启动测 B、C。遇到过早重开或任何停止标记，退出取景并保存本轮日志。
+
+阶段 B/C 每次退出后等本轮 `E25_SESSION_REARM` 再重开。暖红校准与主动显示写入持有 `backend_busy`，释放后复核关闭周期、原厂根和 manager 才签发令牌。签发后，本周期暂停主动显示写入，直到下一轮原厂关闭完成。阶段 B 的 LCD → EVF → LCD 校准在第一次重开前完成。
