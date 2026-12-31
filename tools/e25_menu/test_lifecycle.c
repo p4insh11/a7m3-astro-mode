@@ -10,6 +10,7 @@
 #include "preview.h"
 #include "root_contract.h"
 #include "e25_lifecycle.inc"
+#include "module_backend.h"
 
 /* edit: begin + move to an absolute value + optional confirm (as in
  * test_sequences.py). move() wraps within the field limit. */
@@ -33,7 +34,7 @@ static void drain(struct e25_lifecycle *L) {
 }
 
 static void make_settings(struct e25_settings *s, u32 mode, u32 bright, u32 evf, u32 bulb) {
-    s->mode = mode; s->brightness = bright; s->evf = evf; s->bulb = bulb;
+    s->mode = mode; s->brightness = bright; s->evf = evf; s->bulb = bulb; s->lim28 = 0;
 }
 
 static void state_of(struct e25_settings *s, u32 idx) {
@@ -41,6 +42,7 @@ static void state_of(struct e25_settings *s, u32 idx) {
     s->brightness = idx % 2; idx /= 2;
     s->evf = idx % 2; idx /= 2;
     s->bulb = idx % 2;
+    s->lim28 = 0;
 }
 
 /* --- test_lifecycle.py: single-field draft/desired/applied separation (252) --- */
@@ -589,52 +591,28 @@ static void test_deferred_transition_to_off(void) {
 /* Native seventh-category two-item contract and save-field isolation. */
 static void test_native_two_items(void) {
     struct e25_lifecycle L;
-    struct e25_settings snap;
-    struct e25_display d;
-    u32 rev;
     e25_init(&L);
-    assert(!e25_native_ext(0x269));
-    assert(e25_native_ext(E25_EXT_ASTRO) && e25_native_ext(E25_EXT_BULB));
-    assert(e25_native_get(&L, E25_EXT_ASTRO) == 0);
+    assert(E25_EXT_BULB == 0x7f02u && E25_EXT_LIM28 == 0x7f03u);
+    assert(!e25_native_ext(0x269) && !e25_native_ext(0x7f01u));
+    assert(e25_native_ext(E25_EXT_BULB) && e25_native_ext(E25_EXT_LIM28));
     assert(e25_native_get(&L, E25_EXT_BULB) == 0);
-    e25_open(&L, 1);
-    assert(e25_native_set(&L, E25_EXT_ASTRO, 2) == 0);
+    assert(e25_native_get(&L, E25_EXT_LIM28) == 0);
     assert(e25_native_set(&L, E25_EXT_BULB, 2) == 0);
+    assert(e25_native_set(&L, E25_EXT_LIM28, 2) == 0);
     assert(e25_native_set(&L, 0x269, 1) == 0);
-    assert(L.revision == 0);
-    assert(e25_native_set(&L, E25_EXT_ASTRO, 1) == 2);
-    assert(L.confirmed.mode == 2 && L.confirmed.brightness == 0 && L.confirmed.evf == 0);
-    assert(e25_native_get(&L, E25_EXT_ASTRO) == 1);
-    assert(L.revision == 1);
-    assert(e25_native_set(&L, E25_EXT_ASTRO, 1) == 1);
-    assert(L.revision == 1);
     assert(e25_native_set(&L, E25_EXT_BULB, 1) == 2);
-    assert(L.confirmed.bulb == 1 && L.revision == 2);
-    assert(e25_native_set(&L, E25_EXT_BULB, 0) == 2);
-    assert(L.confirmed.bulb == 0 && L.revision == 3);
-    assert(e25_native_set(&L, E25_EXT_BULB, 1) == 2 && L.revision == 4);
-    e25_close(&L, 1);
+    assert(e25_native_set(&L, E25_EXT_BULB, 1) == 1);
+    assert(e25_native_set(&L, E25_EXT_LIM28, 1) == 2);
     assert(e25_dispatch(&L));
-    snap = L.inflight_snapshot;
+    struct e25_settings snap = L.inflight_snapshot;
+    assert(snap.bulb == 1 && snap.lim28 == 1 && snap.mode == 0 && L.inflight == 2);
     assert(e25_complete(&L, L.inflight, &snap, 1));
-    d = e25_display_state(&L.applied, 0, 0, 1);
-    assert(d.ui == 1 && d.image == 0 && d.level == 1);   /* Mode 2 MED LCD UI */
-    d = e25_display_state(&L.applied, 1, 0, 1);
-    assert(d.ui == 0 && d.image == 0 && d.level == 0);   /* EVF original */
-    e25_open(&L, 2);
-    assert(e25_native_set(&L, E25_EXT_ASTRO, 0) == 2);
-    assert(L.confirmed.mode == 0 && L.confirmed.bulb == 1);
-    assert(e25_native_get(&L, E25_EXT_ASTRO) == 0);
-    e25_close(&L, 2);
+    assert(e25_native_set(&L, E25_EXT_LIM28, 0) == 2);
+    assert(e25_native_get(&L, E25_EXT_BULB) == 1 && e25_native_get(&L, E25_EXT_LIM28) == 0);
     assert(e25_dispatch(&L));
-    snap = L.inflight_snapshot;
-    assert(e25_complete(&L, L.inflight, &snap, 1));
-    d = e25_display_state(&L.applied, 0, 0, 1);
-    assert(d.ui == 0 && d.image == 0 && d.level == 0);   /* stock restored */
-    rev = L.revision;
-    L.failure = 1;
-    assert(e25_native_set(&L, E25_EXT_ASTRO, 1) == 0);
-    assert(L.confirmed.mode == 0 && L.revision == rev);
+    assert(!e25_complete(&L, L.inflight, &L.inflight_snapshot, 0));
+    assert(L.applied.lim28 == 1 && L.failure);
+    assert(!e25_native_set(&L, E25_EXT_BULB, 0) && !e25_dispatch(&L));
     puts("E25_NATIVE_TWO_ITEMS_PASS");
 }
 
@@ -739,7 +717,7 @@ static void test_multicycle_commit(void) {
     const u32 session=E25_NF_MULTICYCLE|E25_NF_CLOSE_STOCK;
     e25_init(&m.lc);
     for(u32 cycle=1;cycle<=4;cycle++){
-        const u32 proc=cycle<=2?E25_EXT_ASTRO:E25_EXT_BULB;
+        const u32 proc=cycle<=2?E25_EXT_BULB:E25_EXT_LIM28;
         const u32 value=cycle%2;
         m.close_stage=0;
         m.active=1;
@@ -761,7 +739,7 @@ static void test_multicycle_commit(void) {
         snap=m.lc.inflight_snapshot;
         assert(e25_complete(&m.lc,m.lc.inflight,&snap,1));
         assert(m.lc.applied_revision==cycle);
-        assert(cycle<=2?snap.mode==(value?2u:0u):snap.bulb==value&&snap.mode==0);
+        assert(snap.mode==0 && (cycle<=2?snap.bulb==value:snap.lim28==value));
         assert(!e25_dispatch(&m.lc));
         assert(e25_session_ungranted(session,&m));
         m.backend_busy=1;
@@ -772,6 +750,38 @@ static void test_multicycle_commit(void) {
         assert(!e25_session_ungranted(session|E25_NF_MENU_OPEN,&m));
     }
     puts("E25_MULTICYCLE_COMMIT_PASS");
+}
+
+static u32 calls[8], ncalls, fail_call;
+static int fake_module(u32 bit, int on) {
+    calls[ncalls++] = bit | (on ? 4u : 0u);
+    return ncalls == fail_call ? 3 : 0;
+}
+
+static void test_module_transitions(void) {
+    struct e25_modules state = {0};
+    assert(e25_modules_apply(&state, E25_BULB_BIT, fake_module, 0));
+    assert(e25_modules_apply(&state, E25_LIM28_BIT, fake_module, 0));
+    assert(e25_modules_apply(&state, 0, fake_module, 0));
+    assert(ncalls == 4 && calls[0] == 5 && calls[1] == 1 && calls[2] == 6 && calls[3] == 2);
+    assert(!state.on && !state.unknown);
+
+    ncalls = 0;
+    fail_call = 2;
+    assert(!e25_modules_apply(&state, E25_BULB_BIT | E25_LIM28_BIT, fake_module, 0));
+    assert(state.on == E25_BULB_BIT && state.unknown == E25_LIM28_BIT);
+    assert(!e25_modules_apply(&state, 0, fake_module, 1));
+    assert(ncalls == 3 && calls[2] == E25_BULB_BIT);
+    assert(!state.on && state.unknown == E25_LIM28_BIT);
+
+    state = (struct e25_modules){.on=E25_BULB_BIT};
+    ncalls = 0;
+    fail_call = 1;
+    assert(!e25_modules_apply(&state, E25_LIM28_BIT, fake_module, 0));
+    assert(ncalls == 1 && calls[0] == E25_BULB_BIT);
+    assert(!e25_modules_apply(&state, 0, fake_module, 1));
+    assert(ncalls == 1 && state.unknown == E25_BULB_BIT);
+    puts("E25_MODULE_TRANSITIONS_PASS");
 }
 
 int main(void) {
@@ -795,6 +805,7 @@ int main(void) {
     test_display();
     test_sequences();
     test_native_two_items();
+    test_module_transitions();
     test_native_save_guard();
     test_root_header();
     test_close_handoff_boundary();

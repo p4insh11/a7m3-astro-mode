@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import os
 import subprocess
+import tempfile
 import unittest
 
 
@@ -27,12 +28,8 @@ class View:
 @dataclass(frozen=True)
 class Request:
     revision: int
-    astro: bool
-    bulb_test: bool
-
-    @property
-    def lcd_ui(self):
-        return "MED" if self.astro else "stock"
+    bulb: bool
+    lim28: bool
 
 
 class Session:
@@ -41,7 +38,7 @@ class Session:
         self.generation = 0
         self.accepting = False
         self.readers = 0
-        self.confirmed = {"astro": False, "bulb_test": False}
+        self.confirmed = {"bulb": False, "lim28": False}
         self.revision = 0
         self.applied = Request(0, False, False)
         self.inflight = None
@@ -55,7 +52,7 @@ class Session:
             {"slots": ("extension event", "extension render")},
             {"root": extended},
             {"borrowed_root": extended},
-            {"focus": (ASTRO, 1, 1), "text": ("astro labels", "astro icon")},
+            {"text": ("extension titles", "stock star")},
         )
         for index, fields in enumerate(stages):
             self.view = replace(self.view, **fields)
@@ -91,6 +88,14 @@ class Session:
         else:
             self.failed = True
         return ok
+
+    def enter_extension(self, at_topbar, direction):
+        category = self.view.focus[0]
+        if (self.accepting and at_topbar and ASTRO in self.view.root and
+                (category, direction) in ((6, "right"), (1, "left"))):
+            self.view = replace(self.view, focus=(ASTRO, 1, 1))
+            return True
+        return False
 
     def save_stock_focus(self, index):
         # This projects the original cursor, never the extension's view index.
@@ -138,11 +143,11 @@ class NativePublicationContract(unittest.TestCase):
         self.assertTrue(session.publish())
         self.assertEqual(session.view.root[:6], STOCK)
         self.assertEqual(session.view.borrowed_root, session.view.root)
-        self.assertTrue(session.commit(1, "astro", True))
-        self.assertTrue(session.commit(1, "astro", True))
-        self.assertTrue(session.commit(1, "bulb_test", True))
+        self.assertTrue(session.commit(1, "bulb", True))
+        self.assertTrue(session.commit(1, "bulb", True))
+        self.assertTrue(session.commit(1, "lim28", True))
         self.assertFalse(session.commit(1, "stock_setting", True))
-        self.assertFalse(session.commit(1, "astro", 2))
+        self.assertFalse(session.commit(1, "bulb", 2))
         self.assertEqual(session.revision, 2)
         self.assertEqual(session.saved, [])
         session.save_stock_focus(ASTRO)
@@ -150,8 +155,19 @@ class NativePublicationContract(unittest.TestCase):
         self.assertEqual(session.saved, [6, 4])
         self.assertTrue(session.revoke())
         self.assertTrue(session.publish())
-        self.assertFalse(session.commit(1, "astro", False))
-        self.assertTrue(session.confirmed["astro"])
+        self.assertFalse(session.commit(1, "bulb", False))
+        self.assertTrue(session.confirmed["bulb"])
+
+    def test_reopen_requires_topbar_navigation_each_cycle(self):
+        session = Session()
+        for _ in range(2):
+            self.assertTrue(session.publish())
+            self.assertEqual(session.view.focus[0], 6)
+            self.assertFalse(session.enter_extension(False, "right"))
+            self.assertTrue(session.enter_extension(True, "right"))
+            self.assertEqual(session.view.focus[0], ASTRO)
+            self.assertTrue(session.revoke())
+            self.assertEqual(session.view, session.stock)
 
     def test_freeze_before_waiting_for_last_reader_then_restore(self):
         session = Session()
@@ -159,32 +175,30 @@ class NativePublicationContract(unittest.TestCase):
         session.readers = 1
         self.assertFalse(session.revoke())
         self.assertEqual(session.view.root[-1], ASTRO)
-        self.assertFalse(session.commit(1, "astro", True))
+        self.assertFalse(session.commit(1, "bulb", True))
         session.readers = 0
         self.assertTrue(session.revoke())
         self.assertTrue(session.revoke())
         self.assertEqual(session.view, View())
 
 
-    def test_two_options_dispatch_serially_with_fixed_med(self):
+    def test_two_options_dispatch_serially(self):
         session = Session()
         session.publish()
-        self.assertTrue(session.commit(1, "astro", True))
+        self.assertTrue(session.commit(1, "bulb", True))
         first = session.dispatch()
         self.assertEqual(first, Request(1, True, False))
-        self.assertEqual(first.lcd_ui, "MED")
-        self.assertTrue(session.commit(1, "bulb_test", True))
+        self.assertTrue(session.commit(1, "lim28", True))
         self.assertIsNone(session.dispatch())
         self.assertFalse(session.complete(Request(1, False, False), True))
         self.assertTrue(session.complete(first, True))
 
         self.assertTrue(session.revoke())
         self.assertTrue(session.publish())
-        self.assertFalse(session.commit(1, "astro", False))
-        self.assertTrue(session.commit(2, "astro", False))
+        self.assertFalse(session.commit(1, "bulb", False))
+        self.assertTrue(session.commit(2, "bulb", False))
         off = session.dispatch()
         self.assertEqual(off, Request(3, False, True))
-        self.assertEqual(off.lcd_ui, "stock")
         self.assertTrue(session.complete(off, True))
         self.assertFalse(session.complete(first, True))
         self.assertEqual(session.saved, [])
@@ -192,28 +206,27 @@ class NativePublicationContract(unittest.TestCase):
     def test_failed_off_does_not_acknowledge_restoration(self):
         session = Session()
         session.publish()
-        session.commit(1, "astro", True)
+        session.commit(1, "bulb", True)
         on = session.dispatch()
         self.assertTrue(session.complete(on, True))
-        session.commit(1, "astro", False)
+        session.commit(1, "bulb", False)
         self.assertFalse(session.complete(session.dispatch(), False))
         self.assertEqual(session.applied, on)
         self.assertTrue(session.failed)
-        self.assertFalse(session.commit(1, "bulb_test", True))
+        self.assertFalse(session.commit(1, "lim28", True))
         self.assertIsNone(session.dispatch())
 
-    def test_two_extension_ids_and_fixed_med_mapping(self):
-        astro_id, bulb_id = 0x7f01, 0x7f02
-        self.assertGreater(astro_id, 0x269)
+    def test_two_extension_ids_and_independent_values(self):
+        lim28_id, bulb_id = 0x7f03, 0x7f02
+        self.assertGreater(lim28_id, 0x269)
         self.assertGreater(bulb_id, 0x269)
-        self.assertNotEqual(astro_id, bulb_id)
-        self.assertEqual({astro_id, bulb_id}, {0x7f01, 0x7f02})
+        self.assertNotEqual(lim28_id, bulb_id)
+        self.assertEqual({lim28_id, bulb_id}, {0x7f02, 0x7f03})
         session = Session()
         self.assertTrue(session.publish())
-        self.assertTrue(session.commit(1, "astro", True))
+        self.assertTrue(session.commit(1, "bulb", True))
         request = session.dispatch()
-        self.assertEqual(request.lcd_ui, "MED")
-        self.assertFalse(request.bulb_test)
+        self.assertFalse(request.lim28)
         self.assertFalse(session.commit(1, "unknown_id", True))
 
     def test_save_guard_preserves_stock_and_clamps_astro(self):
@@ -338,6 +351,15 @@ class LinkedPayloadContract(unittest.TestCase):
         self.assertTrue(0 <= (helper & ~1) < code_size)
         self.assertNotIn("e25_icon_tex_start",symbols)
         self.assertNotIn("e25_icon_tex_end",symbols)
+        dynamic = subprocess.check_output([readelf, "-dWr", elf], text=True)
+        self.assertNotIn("TEXTREL", dynamic)
+        self.assertNotIn("RELCOUNT", dynamic)
+        for row in dynamic.splitlines():
+            if "R_ARM_" not in row:
+                continue
+            address = int(row.split()[0], 16)
+            self.assertFalse(blob <= address < end)
+            self.assertFalse(code <= address < code + code_size)
 
 
 class FreezeHardeningContract(unittest.TestCase):
@@ -420,13 +442,13 @@ class FreezeHardeningContract(unittest.TestCase):
         preview = (tools / "preview.c").read_text()
         for setter in ("0x10d26b", "0x10dcc5", "paint_text(", "restore_text("):
             self.assertNotIn(setter, preview[preview.index("int e25_render_pre("):])
-        self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||!(nv->flags&E25_NF_CLOSE_DIAG))", preview)
+        self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||(nv->flags&E25_NF_TEXT_TRIAL)||!(nv->flags&E25_NF_CLOSE_DIAG))", preview)
         self.assertLess(preview.index("?restore_root_stock(p,nv):root_stock_ok(p,nv)"), preview.index("W(mgr,0)=nv->stock_vtbl"))
         self.assertIn("if(!(nv->flags&E25_NF_MULTICYCLE))return 0", preview)
         installer = (tools / "installer.c").read_text()
         self.assertIn('"--close-no-labels"', installer)
         self.assertIn('"--close-stock"', installer)
-        self.assertIn("if(!close_diag&&!assets())", installer)
+        self.assertIn("if(!smoke&&!close_diag&&!assets())", installer)
 
 
     def test_close_stock_manager_handoff_is_accepted_and_verified(self):
@@ -436,28 +458,31 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertLess(close.index("if(W(mgr,0)==nv->stock_vtbl)"), close.index("nv->flags&=~E25_NF_MGR_PATCHED"))
         self.assertLess(close.index("nv->flags&=~E25_NF_MGR_PATCHED"), close.index("m->close_prep=3u"))
         installer = (tools / "installer.c").read_text()
-        check = installer[installer.index("static int hook_ok("):installer.index('#include "ui_backend.inc"')]
+        check = installer[installer.index("static int hook_ok("):installer.index("static void build_native(")]
         self.assertIn("mgr!=vu+MGRSTOCK||!(nv.flags&E25_NF_CLOSE_STOCK)", check)
         self.assertIn("offsetof(struct e25_native,flags),&flags", check)
         self.assertIn("(E25_NF_CLOSE_STOCK|E25_NF_DEFER_WIDGET|E25_NF_PUBLISHED)", check)
-        self.assertIn("(nv.flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))||mf.err||error", installer)
+        self.assertIn("(nv.flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))||mf.err", installer)
 
 
     def test_smoke_uses_stock_handoff_without_text_hook(self):
         tools = Path(__file__).parent
         installer = (tools / "installer.c").read_text()
-        self.assertIn("u32 close_flags=(smoke||close_stock)?E25_NF_CLOSE_STOCK:0u", installer)
+        self.assertIn("u32 close_flags=(smoke||close_stock||text_trial)?E25_NF_CLOSE_STOCK:0u", installer)
         self.assertIn('note("E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED");return 2;', installer)
 
-    def test_text_trial_retired_before_device_preflight(self):
+    def test_text_trial_has_relocatable_interworking(self):
+        import os
+        import shutil
+        import subprocess
         tools = Path(__file__).parent
-        installer = (tools / "installer.c").read_text()
-        main = installer[installer.index("int main("):]
-        self.assertLess(main.index("E25_STOP_TEXT_TRIAL_RETIRED"), main.index("preflight(discover_only)"))
-        for name in ("installer.c", "preview.c", "entry.S"):
-            source = (tools / name).read_text()
-            for removed in ("E25_LABEL_GOT", "e25_trial_label", "0x8e5ae8", "0x10d26b"):
-                self.assertNotIn(removed, source)
+        elf = Path(os.environ.get("E25_TEST_ELF", tools.parents[1] / "tests/e25_menu/e25_preview.elf"))
+        objdump = shutil.which("llvm-objdump") or "/opt/homebrew/opt/llvm/bin/llvm-objdump"
+        dis = subprocess.check_output([objdump, "-d", str(elf)], text=True)
+        entry = dis.split("<e25_label_entry>:", 1)[1].split("\n\n", 1)[0]
+        self.assertRegex(entry, r"blx\s+0x[0-9a-f]+ <e25_trial_label>")
+        label = dis.split("<e25_trial_label>:", 1)[1].split("\n\n", 1)[0]
+        self.assertRegex(label, r"blx\s+0x[0-9a-f]+ <e25_title>")
 
     def test_session_dispatch_requires_verified_close_and_stock(self):
         source = Path(__file__).with_name("installer.c").read_text()
@@ -478,14 +503,70 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertIn("redraw&&ui_stock()", restore)
         self.assertIn("E25_UI_STOCK_PAIR_UNCONFIRMED", restore)
 
-    def test_ui_tick_cannot_follow_rearm_in_same_cycle(self):
-        source = Path(__file__).with_name("installer.c").read_text()
-        tick_block = source[source.index("if(actual>=3&&e25_session_ungranted"):source.index('hex("E25_SESSION_REARM"')]
+    def test_module_dispatch_precedes_rearm(self):
+        source = Path(__file__).with_name("installer.c").read_text().split("int main(", 1)[1]
         steps = ("wr(gate,&busy", "session_snapshot(m.close_cycle,busy,&check)",
-                 "ui_tick(actual)", "wr(gate,&idle", "session_snapshot(m.close_cycle,0,&check)",
-                 "wr(addr,&m.close_cycle")
-        self.assertEqual(sorted(tick_block.index(step) for step in steps),
-                         [tick_block.index(step) for step in steps])
+                 "e25_modules_apply(&modules,desired", "wr(gate,&idle",
+                 "session_snapshot(m.close_cycle,0,&check)", "wr(addr,&m.close_cycle")
+        self.assertEqual(sorted(source.index(step) for step in steps),
+                         [source.index(step) for step in steps])
+        for ui in ("ui_begin(", "ui_tick(", "ui_restore("):
+            self.assertNotIn(ui, source)
+
+    def test_worker_checks_fresh_receipts(self):
+        root = Path(__file__).parent
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            worker = folder / "worker.sh"
+            source = (root / "worker.sh").read_text()
+            worker.write_text(source.replace("/tmp_network", work)
+                              .replace("/sbin/insmod", str(folder / "insmod"))
+                              .replace("/bin/busybox grep", "grep")
+                              .replace(" dmesg |", ' cat "$E25_TEST_LOG" |'))
+            insmod = folder / "insmod"
+            insmod.write_text('#!/bin/sh\nprintf "%s\\n" "$1" >> "$E25_TEST_CALLS"\n'
+                              '[ -z "$E25_TEST_RECEIPT" ] || printf "%s\\n" "$E25_TEST_RECEIPT" >> "$E25_TEST_LOG"\n'
+                              'exit 1\n')
+            insmod.chmod(0o700)
+            log, calls = folder / "dmesg", folder / "calls"
+            log.touch()
+            env = dict(os.environ, E25_TEST_LOG=str(log), E25_TEST_CALLS=str(calls))
+
+            def run(action, receipt=""):
+                return subprocess.run(["sh", str(worker), action], text=True, capture_output=True,
+                                      env=dict(env, E25_TEST_RECEIPT=receipt), check=False)
+
+            self.assertEqual(run("lim28_on").returncode, 2)
+            self.assertFalse(calls.exists())
+            for name in ("a7m3_bulb14_on", "a7m3_bulb14_off", "a7m3_lim28_on", "a7m3_lim28_off"):
+                (folder / f"{name}.ko").write_bytes(b"host fixture")
+            result = run("bulb_on", "a7m3_bulb14: PATCH_OK changed 96-byte verified; experimental")
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("LINUX_READBACK_ONLY_RTOS_UNVERIFIED", result.stdout)
+            self.assertIn("E25_STOP_BULB_NO_FRESH_LOG", run("bulb_on").stdout)
+            self.assertEqual(run("lim28_on", "a7m3_lim28: PATCH_REFUSED").returncode, 3)
+            self.assertEqual(run("bulb_off", "a7m3_bulb14: RESTORE_OK already 96-byte verified; experimental").returncode, 0)
+            self.assertEqual(run("lim28_on", "a7m3_lim28: PATCH_OK changed target 00->01 8-byte window verified; experimental").returncode, 0)
+            self.assertEqual(run("lim28_off", "a7m3_lim28: RESTORE_OK changed target 01->00 8-byte window verified; experimental").returncode, 0)
+            self.assertEqual(run("lim28_on", "a7m3_lim28: PATCH_OK already target 01->01 8-byte window verified; experimental").returncode, 0)
+            self.assertEqual(run("lim28_off", "a7m3_lim28: RESTORE_OK already target 00->00 8-byte window verified; experimental").returncode, 0)
+            self.assertEqual(run("lim28_off", "a7m3_lim28: RESTORE_OK changed target 01->ff 8-byte window verified; experimental").returncode, 3)
+
+    def test_default_two_titles_use_stock_values_and_rearm(self):
+        root = Path(__file__).parent
+        source = (root / "installer.c").read_text()
+        self.assertIn("prop_patch(row0,5,0x0e,E25_EXT_BULB)", source)
+        self.assertIn("prop_patch(row1,5,0x0e,E25_EXT_LIM28)", source)
+        self.assertIn("E25_NF_MULTICYCLE|E25_NF_TEXT_TRIAL", source)
+        self.assertIn("prop_load(cc+CC_OPTOFF_TEMPLATE", source)
+        self.assertIn("prop_load(cc+CC_OPTON_TEMPLATE", source)
+        self.assertIn("E25_LIVE_ENTER_AFTER_CLOSE_CYCLE", source)
+        entry = (root / "entry.S").read_text()
+        self.assertIn('.Lbulb: .asciz "14-bit Bulb"', entry)
+        self.assertIn('.Llim28: .asciz "Disable Star Eater"', entry)
+        render = (root / "preview.c").read_text().split("int e25_render_pre(", 1)[1]
+        self.assertLess(render.index("m->rearm_cycle!=m->close_cycle"), render.index("E25_HELPER_ARM_TEXT"))
+        self.assertLess(render.index("E25_HELPER_ARM_TEXT"), render.index("r[2]=7u"))
 
     def test_rearm_drops_only_stale_widget_snapshot(self):
         source = Path(__file__).with_name("preview.c").read_text()

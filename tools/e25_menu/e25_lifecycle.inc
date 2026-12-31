@@ -71,7 +71,7 @@ E25_LC_ATTR void e25_set(struct e25_settings *s, u32 field, u32 v) {
 
 E25_LC_ATTR int e25_eq(const struct e25_settings *a, const struct e25_settings *b) {
     return a->mode == b->mode && a->brightness == b->brightness &&
-           a->evf == b->evf && a->bulb == b->bulb;
+           a->evf == b->evf && a->bulb == b->bulb && a->lim28 == b->lim28;
 }
 
 E25_LC_ATTR void e25_init(struct e25_lifecycle *L) {
@@ -190,40 +190,24 @@ E25_LC_ATTR struct e25_display e25_display_state(const struct e25_settings *s,
 
 /* Native two-item extension contract: only these two IDs are handled in RAM. */
 E25_LC_ATTR int e25_native_ext(u32 proc) {
-    return proc == E25_EXT_ASTRO || proc == E25_EXT_BULB;
+    return proc == E25_EXT_BULB || proc == E25_EXT_LIM28;
 }
 
 /* Returns 0 rejected/unknown/invalid/failure, 1 accepted (no change),
- * 2 accepted with a new confirmed revision. Astro ON always requests Mode 2
- * with MED brightness and EVF original/off. */
+ * 2 accepted with a new confirmed revision. */
 E25_LC_ATTR int e25_native_set(struct e25_lifecycle *L, u32 proc, u32 value) {
-    if (L->failure) return 0;
-    if (proc == E25_EXT_ASTRO) {
-        if (value > 1u) return 0;
-        u32 mode = value ? 2u : 0u;
-        if (L->confirmed.mode == mode && L->confirmed.brightness == 0 &&
-            L->confirmed.evf == 0) return 1;
-        L->confirmed.mode = mode;
-        L->confirmed.brightness = 0;
-        L->confirmed.evf = 0;
-        L->draft_field = E25_NFIELDS;
-        L->revision++;
-        return 2;
-    }
-    if (proc == E25_EXT_BULB) {
-        if (value > 1u) return 0;
-        if (L->confirmed.bulb == value) return 1;
-        L->confirmed.bulb = value;
-        L->draft_field = E25_NFIELDS;
-        L->revision++;
-        return 2;
-    }
-    return 0;
+    if (L->failure || value > 1u || !e25_native_ext(proc)) return 0;
+    u32 *target = proc == E25_EXT_BULB ? &L->confirmed.bulb : &L->confirmed.lim28;
+    if (*target == value) return 1;
+    *target = value;
+    L->draft_field = E25_NFIELDS;
+    L->revision++;
+    return 2;
 }
 
 E25_LC_ATTR int e25_native_get(const struct e25_lifecycle *L, u32 proc) {
-    if (proc == E25_EXT_ASTRO) return L->confirmed.mode ? 1 : 0;
     if (proc == E25_EXT_BULB) return (int)L->confirmed.bulb;
+    if (proc == E25_EXT_LIM28) return (int)L->confirmed.lim28;
     return -1;
 }
 

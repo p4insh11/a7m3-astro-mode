@@ -6,9 +6,20 @@
 \symbol\()_end:
 .balign 4
 .endm
-asset med_on,../../tests/d17_lcd_red/a7m3_d17_lcd_on.ko
-asset med_off,../../tests/d17_lcd_red/a7m3_d17_lcd_off.ko
-asset high_on,../../tests/d18_lcd_brightness/a7m3_d18_high_on.ko
-asset high_off,../../tests/d18_lcd_brightness/a7m3_d18_high_off.ko
+asset bulb_on,E25_BULB_ON
+asset bulb_off,E25_BULB_OFF
+#ifdef E25_LIM28_ON
+asset lim28_on,E25_LIM28_ON
+asset lim28_off,E25_LIM28_OFF
+#else
+.global lim28_on_start,lim28_on_end,lim28_off_start,lim28_off_end
+lim28_on_start:
+lim28_on_end:
+lim28_off_start:
+lim28_off_end:
+#endif
+.global lim28_embedded
+lim28_embedded:
+.word (lim28_on_end-lim28_on_start)
 asset worker,worker.sh
 .section .note.GNU-stack,"",%progbits

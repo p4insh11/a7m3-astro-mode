@@ -79,4 +79,24 @@ e25_blob_params:
     .space 56
 .global e25_blob_params_end
 e25_blob_params_end:
+.global e25_label_entry
+e25_label_entry:
+    adr r2,e25_blob_params
+    push {r4,lr}
+    bl e25_trial_label
+    pop {r4,pc}
+.global e25_title
+.hidden e25_title
+.type e25_title,%function
+e25_title:
+    adr r1,.Ltitles
+    ldrb r0,[r1,r0]
+    add r0,r1,r0
+    bx lr
+.balign 4
+.Ltitles:
+    .byte .Lbulb-.Ltitles,.Llim28-.Ltitles
+.Lbulb: .asciz "14-bit Bulb"
+.Llim28: .asciz "Disable Star Eater"
+.size e25_title,.-e25_title
 .section .note.GNU-stack,"",%progbits

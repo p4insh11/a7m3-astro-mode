@@ -5,8 +5,11 @@
 
 typedef unsigned u32;
 
-#define E25_EXT_ASTRO 0x7f01u
 #define E25_EXT_BULB  0x7f02u
+#define E25_EXT_LIM28 0x7f03u
+
+#define E25_BULB_BIT 1u
+#define E25_LIM28_BIT 2u
 
 enum {
     E25_MODE = 0,
@@ -17,9 +20,9 @@ enum {
 };
 
 /* mode: 0 OFF, 1 full-screen red (Mode 1), 2 UI-only red (Mode 2).
- * brightness: 0 MED, 1 HIGH. evf: 0 original, 1 warm. bulb: 0 TEST OFF, 1 TEST ON. */
+ * brightness: 0 MED, 1 HIGH. evf: 0 original, 1 warm. bulb and lim28: 0 OFF, 1 ON. */
 struct e25_settings {
-    u32 mode, brightness, evf, bulb;
+    u32 mode, brightness, evf, bulb, lim28;
 };
 
 struct e25_lifecycle {

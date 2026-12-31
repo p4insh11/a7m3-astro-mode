@@ -77,9 +77,21 @@ static ICON_FN u32 restore_owned_root(const struct e25_params *p, struct e25_nat
            r[5]==nv->stock_depth&&r[6]>=1u&&r[6]<=6u;
 }
 
+static ICON_FN u32 arm_text(const struct e25_params *p, struct e25_native *nv){
+    volatile u32 *slot=(volatile u32*)(p->vu+E25_LABEL_GOT);
+    if(nv->text_guard!=E25_TEXT_CLOSED)return *slot==nv->text_entry;
+    if(!e25_label_value_ok(nv->text_original,*slot,p->vu+0x157824u,p->obj+0x10dcc5u))return 0;
+    *slot=nv->text_entry;
+    __asm__ volatile("dmb ish" ::: "memory");
+    if(*slot!=nv->text_entry)return 0;
+    __atomic_store_n(&nv->text_guard,0,__ATOMIC_RELEASE);
+    return 1;
+}
+
 ICON_FN __attribute__((visibility("hidden")))
 u32 e25_icon_helper(const struct e25_params *p, struct e25_native *nv, u32 mode) {
     if(mode<=2u)return stock_icon(p,nv,mode);
+    if(mode==E25_HELPER_ARM_TEXT)return arm_text(p,nv);
     if(mode==E25_HELPER_RESTORE_ROOT)return restore_owned_root(p,nv);
     if(mode==3u){
         const volatile u32 *table=(const volatile u32*)nv->stock_children;

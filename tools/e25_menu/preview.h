@@ -40,6 +40,18 @@ static inline u32 e25_stock_star_resource(u32 category,u32 selected_enabled){
 #define E25_NF_MULTICYCLE 8192u
 #define E25_NF_CLOSE_DIAG 2048u
 #define E25_NF_STAR_SELECTED 4096u
+#define E25_NF_TEXT_TRIAL 16384u
+#define E25_TEXT_TITLE_BASE 0x7f010000u
+#define E25_LABEL_GOT 0x8e5ae8u
+#define E25_HELPER_ARM_TEXT 5u
+#define E25_TEXT_BUSY 1u
+#define E25_TEXT_CLOSED 2u
+
+static inline int e25_label_value_ok(u32 saved,u32 actual,u32 lazy,u32 resolved){
+    return (saved==lazy&&(actual==lazy||actual==resolved))||
+           (saved==resolved&&actual==resolved);
+}
+
 struct e25_params {
     u32 slot, stock, vptr, root, marker, hook, obj, cc, vu, renderstock, renderslot, renderhook;
     u32 closestock, close_stage_addr;
@@ -67,12 +79,13 @@ struct e25_native {
     u32 fake_vtbl[24];
     u32 stock_vtbl, mgr;
     u32 view, widget;
-    u32 last_cat, astro_val, bulb_val;
+    u32 last_cat, bulb_val, lim28_val;
     u32 icon_id, icon_flag, icon_saved;
     u32 icon_geometry[4], icon_mode;
     u32 icon_failure, icon_actual_id, icon_actual_flag;
     u32 icon_selected, icon_last_rendered_id;
     u32 label_ids[4], label_mask;
+    u32 text_original,text_entry,text_guard,text_hits[2],text_reentry,text_restored;
     u32 publish_count, verify_fail, rollback_count;
     u32 enter_count, leave_count, render_count;
     u32 label_render, label_restore, icon_render, icon_restore;
