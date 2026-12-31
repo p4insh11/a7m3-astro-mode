@@ -9,7 +9,7 @@
 - 旧全模式已实机确认可进入第七类 ASTRO，显示 `Astro Mode` 和 `14-bit Bulb` 两行，初始均为 `OFF`，上下导航正常。
 - **待解决：进入 ASTRO 后按 MENU 退出会卡死。** 第七页出现前退出正常。已发生的冻结场次没有取到关闭日志，无法确定锁死阶段。
 - 已放弃自定义望远镜图标。第七槽用原厂星标，前景和底框由原厂管理。最新构建增加选中态，仍待实机验证。
-- **今天先做关闭诊断。** 当前两个构建均停用了回调内直接写标签，也没有 GOT 文本钩。第七页可能显示原厂占位文字，旧全模式的两行文字实测结果不能作为当前构建的标签验收证据。
+- 关闭诊断已完成：`--close-no-labels` 仍冻结，`--close-stock` 可正常退出。最新默认模式在原厂关闭前归还根和 manager，并在原厂文字入口替换本轮文本 ID，文字与关闭组合仍待实机确认。
 
 ## 先选对 ELF
 
@@ -17,7 +17,8 @@
 
 | 仓库文件 | 大小 | SHA256 | 使用场景 |
 | --- | ---: | --- | --- |
-| `e25_preview.elf` | 115160 B | `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce` | 当前最新文件，关闭问题解决后单独验证星标选中态。 |
+| `e25_preview.elf` | 117420 B | `a65087a05ce8ba44b9c2072585f3f3d866945f00ad83ad05c4e20bbfaea42af8` | 默认关闭交接及文字钩试验；先短测再单轮页面/关闭验收。 |
+| `e25_preview_selected_star_68bd9114.elf` | 115160 B | `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce` | 历史选中态构建。 |
 | `e25_preview_close_diag_4c8b2eff.elf` | 114920 B | `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced` | 已复审的关闭诊断版，用于本轮两种关闭诊断。 |
 | `e25_preview_astro_close_freeze_8b25b8e9.elf` | 114456 B | `8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382` | 历史星标短测通过件。同一文件的全模式已观察到直退冻结，仅供记录。 |
 
@@ -83,7 +84,7 @@ shell
 (trap '' HUP; /tmp_network/e25_preview.elf --close-no-labels) </dev/null >/tmp_network/e25close.log 2>&1 &
 ```
 
-**本轮用 `4c8b2eff…`。** 45 秒内打开 MENU。到顶栏后从第 6 类向右进入第七页，也可从第 1 类向左回绕。允许显示原厂占位文字。进入后不移动行、不确认、不改值，直接按 MENU 一次退出。
+**历史诊断使用 `4c8b2eff…`。** 45 秒内打开 MENU。到顶栏后从第 6 类向右进入第七页，也可从第 1 类向左回绕。允许显示原厂占位文字。进入后不移动行、不确认、不改值，直接按 MENU 一次退出。
 
 安装后约 35 秒到期。预期有 `E25_DIAG_CLOSE_NO_LABELS`、关闭阶段及 manager 计数。见 `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED` 表示原厂关闭返回，核心恢复已确认，旧控件仍未确认。将完整 `e25close.log` 发回评审。
 
@@ -97,7 +98,7 @@ shell
 
 预期有 `E25_DIAG_CLOSE_STOCK`。原厂关闭前尝试先归还根和 manager，`E25_CLOSE_PREP_FINAL=00000003` 表示两者交还完成。取回 `e25close_stock.log`。核心恢复标记同诊断 1。两种诊断的未确认结果都不能判完整通过。
 
-### 全模式 · 不带参数 · 暂停
+### 默认模式 · 不带参数 · 先验证页面与单次关闭
 
 ```sh
 (trap '' HUP; /tmp_network/e25_preview.elf) </dev/null >/tmp_network/e25.log 2>&1 &
@@ -105,10 +106,10 @@ shell
 
 适用于修复后的完整验收，约 150 秒从启动时算起，包含根发现。每个阶段独立冷启动，150 秒前退出到取景，待收尾后取 `e25.log`。
 
-- A：看两行和导航，不确认、不改值。当前构建停用自定义标签，不能用占位文字判阶段 A 完整通过。
+- A：看两行和导航，不确认、不改值。预期两行标题与选项正确显示；当前版本先测一次直退。
 - B：单独验证 Astro Mode ON/OFF。每次操作后退出 MENU，等 8–10 秒及后端确认；详见设备验收文档。
 - C：单独验证 14-bit Bulb TEST，不拍摄、不操作 B 门。
-- 全模式终止通过标记为 `E25_PASS_NATIVE_MENU_STOCK_RESTORED`。当前构建保留严格标签恢复门槛，直接跑全模式不能完成该验收。
+- 全模式终止通过标记为 `E25_PASS_NATIVE_MENU_STOCK_RESTORED`。当前直退预期 `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED`，表示核心恢复已核验。B/C 及菜单重入暂停。
 
 ## 日志判读速查
 
@@ -126,7 +127,7 @@ shell
 | `E25_RESTORE_MASK` | 星标位 `0x20`。全模式还要求标签位，合计覆盖 `0x2f`。 |
 | `E25_NATIVE_ROOT_STOCK` / `E25_NATIVE_MANAGER_STOCK` / `E25_NATIVE_SLOTS_STOCK` | 核心恢复三项均应为 1。 |
 | `E25_SMOKE_STOCK_RESTORED` / `E25_SMOKE_INCOMPLETE_*` | 短测完整通过 / 证据不足。 |
-| `E25_CLOSE_STAGE` / `E25_CLOSE_WAIT_STAGE` | 1 前置、2 原厂关闭、3 已返回。宿主轮询可能看不到所有中间值。 |
+| `E25_CLOSE_STAGE` / `E25_CLOSE_WAIT_STAGE` | 1 前置、2 原厂关闭、3 已返回、4 取消关闭。宿主轮询可能看不到所有中间值。 |
 | `E25_CLOSE_PREP` / `E25_CLOSE_PREP_FINAL` | 关闭诊断 2 的交接。1 尝试、2 根已归还、3 manager 也已验证。 |
 | `E25_CLOSE_MGR_STOCK` / `E25_CLOSE_MGR_EXTENSION` | 关闭窗口内替身入口计数，不能证明原厂调用返回。 |
 | `E25_CLOSE_CORE_RESTORED_WIDGET_UNCONFIRMED` | 核心恢复已核验，旧控件未确认。 |
@@ -154,7 +155,10 @@ pull /tmp_network/e25.log e25.log
 
 ## 下一步与已知限制
 
-1. 用 `4c8b2eff…` 跑 `--close-no-labels`，发回 `e25close.log`。
-2. 仅若仍冻结，恢复后另一次冷启动跑 `--close-stock`，发回 `e25close_stock.log`。
-3. 关闭修复及标签路径复核后，复验阶段 A。再单独用 `68bd9114…` 验证选中与移回时星标变化，结合两条星标读回标记记录实测。最后分别做 B 和 C。
-4. 当前星标只改控件实例，不改共享坐标表、前景或底框。若引擎重建根，现有路径转入停止与所有权核验，不自动重挂。
+1. 用最新 `a65087a0…` 先跑 `--menu-smoke`。通过后另一次冷启动，不带参数看 ASTRO 两行和星标，直接退出，不改值。
+2. 取回日志，核对关闭阶段 3、交接 3、`E25_ENGINE_TEXT_HITS`、`E25_TEXT_SLOTS_RESTORED` 和三个原厂恢复位。旧控件未确认属实，不判完整验收。
+3. 星标只改控件实例，前景、底框及共享坐标表由原厂管理。引擎重建根时停止并核验所有权。
+
+若见 `E25_STOP_CLOSE_CANCELLED_POWER_CYCLE`，关闭未发生，宿主保留仍可能被控件引用的资源与钩子。停止操作、尽可能取日志后按恢复流程冷启动。普通短测不装文本 GOT。默认模式的文本替换仍可能在原厂渲染调用链触发 setter，重入及画面待复审后实机确认。
+
+菜单退出事件出现后，阶段 5 表示原厂关闭尚未确认。宿主保持清理等待，活动扩展树不会因事件到达而被拆除。

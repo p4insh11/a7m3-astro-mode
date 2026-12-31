@@ -38,6 +38,10 @@ static inline u32 e25_stock_star_resource(u32 category){
 #define E25_NF_DEFER_WIDGET 512u
 #define E25_NF_CLOSE_STOCK 1024u
 #define E25_NF_CLOSE_DIAG 2048u
+#define E25_NF_TEXT 4096u
+#define E25_TEXT_BASE 0x7f010000u
+
+static inline u32 e25_text_index(u32 id){return id-E25_TEXT_BASE;}
 
 struct e25_params {
     u32 slot, stock, vptr, root, marker, hook, obj, cc, vu, renderstock, renderslot, renderhook;
@@ -72,6 +76,7 @@ struct e25_native {
     u32 icon_failure, icon_actual_id, icon_actual_flag;
     u32 icon_selected, icon_last_rendered_id;
     u32 label_ids[4], label_mask;
+    u32 text_hits;
     u32 publish_count, verify_fail, rollback_count;
     u32 enter_count, leave_count, render_count;
     u32 label_render, label_restore, icon_render, icon_restore;
@@ -102,7 +107,7 @@ struct e25_marker {
     u32 draft_canceled, confirm_count, last_exit_event, wheel_hits, wheel_unknown;
     u32 reverse_enters, reverse_left_ignored, reverse_left_pending;
     u32 callback_enter,callback_exit;
-    u32 close_stage; /* 1 pre-close, 2 inside stock close, 3 returned */
+    u32 close_stage; /* 1 pre-close, 2 stock close, 3 returned, 4 cancelled, 5 pending */
     u32 close_prep,close_mgr_stock,close_mgr_extension;
     u32 trace_head;
     struct e25_trace_record trace[E25_TRACE_CAPACITY];
@@ -116,6 +121,14 @@ static inline int e25_entry_paused(const volatile struct e25_marker *m) {
 
 static inline int e25_close_event(const volatile struct e25_marker *m,u32 event) {
     return m->request||event==5||event==15;
+}
+
+static inline int e25_cleanup_boundary(u32 flags,const struct e25_marker *m){
+    if(m->phase||m->backend_busy||(m->close_stage!=0u&&m->close_stage!=3u))return 0;
+    if((flags&E25_NF_PUBLISHED)&&m->close_stage!=3u)return 0;
+    if((flags&E25_NF_TEXT)&&(flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)))return 0;
+    if(flags&E25_NF_CLEANED)return 1;
+    return !(flags&E25_NF_MENU_OPEN)&&!(m->err&E25_ERR_OWNER_CHANGED);
 }
 
 static inline int e25_backend_window(const struct e25_marker *m) {

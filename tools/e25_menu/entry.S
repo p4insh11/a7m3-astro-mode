@@ -22,7 +22,9 @@ e25_close_start:
     push {r0-r3,r12,lr}
     mov r1,r4
     bl e25_close_pre
+    cmp r0,#0
     pop {r0-r3,r12,lr}
+    bne .Lclose_cancel
     mov r6,#2
     str r6,[r5]
     dmb ish
@@ -30,6 +32,10 @@ e25_close_start:
     blx r12
     mov r6,#3
     dmb ish
+    str r6,[r5]
+    pop {r4-r6,pc}
+.Lclose_cancel:
+    mov r6,#4
     str r6,[r5]
     pop {r4-r6,pc}
 .balign 4
@@ -73,6 +79,16 @@ e25_blob_params:
     .space 56
 .global e25_blob_params_end
 e25_blob_params_end:
+/* Preserve the two engine ABIs, passing the channel in r2. */
+.global e25_label_entry,e25_sprite_entry
+e25_label_entry:
+    mov r2,#0
+    b .Ltext_entry
+e25_sprite_entry:
+    mov r2,#1
+.Ltext_entry:
+    adr r3,e25_blob_params
+    b e25_engine_text
 .global e25_text
 .hidden e25_text
 .type e25_text,%function

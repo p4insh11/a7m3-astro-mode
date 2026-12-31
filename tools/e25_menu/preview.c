@@ -117,7 +117,9 @@ u32 e25_event(void*self,u32 event,const struct e25_params*p){
             u32 c15=W(self,0x134);
             int a15=(c15>6u||W(self,0x14c)>6u);
             if(guard_apply(self,nv,1,a15))nv->close_guard++;
-            nv->flags&=~E25_NF_MENU_OPEN;
+            if(nv->flags&E25_NF_PUBLISHED){
+                if(m->close_stage==0u||m->close_stage==3u)m->close_stage=5u;
+            }else nv->flags&=~E25_NF_MENU_OPEN;
             if(nv->flags&E25_NF_ACTIVE){
                 nv->flags&=~E25_NF_ACTIVE;m->leave++;nv->leave_count++;
             }
@@ -128,10 +130,11 @@ u32 e25_event(void*self,u32 event,const struct e25_params*p){
     return 0;
 }
 __attribute__((section(".text.e25blob"),noinline,visibility("hidden")))
-void e25_close_pre(void*self,const struct e25_params*p){
+u32 e25_close_pre(void*self,const struct e25_params*p){
     volatile struct e25_marker*m=(void*)p->marker;
     volatile struct e25_native*nv=(void*)(p->marker+E25_PAGE);
-    if(!lock(m))return;
+    if(!lock(m))return !!((nv->flags&E25_NF_CLOSE_STOCK)&&(nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)));
+    u32 cancel=0;
     if(m->request<2u&&view_ok(self,p)){
         u32 cat=W(self,0x134),prev=W(self,0x14c);
         if(cat>=1u&&cat<=6u)nv->last_cat=cat;
@@ -142,13 +145,14 @@ void e25_close_pre(void*self,const struct e25_params*p){
         u32 replaced=m->err&E25_ERR_OWNER_CHANGED;
         if(current||replaced){
             if(nv->render_count)nv->flags|=E25_NF_DEFER_WIDGET;
-            if(current&&(nv->flags&E25_NF_CLOSE_STOCK)&&nv->render_count){
+            if(current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||(nv->flags&E25_NF_TEXT))&&
+               (nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))){
                 nv->flags|=E25_NF_DEFER_WIDGET;
                 m->close_prep=1u;
                 u32 mgr=nv->mgr,cur=W(mgr,0);
                 u32 fake=(u32)&nv->fake_vtbl[0];
                 if((cur==fake||cur==nv->stock_vtbl)&&
-                   (nv->flags&E25_NF_PUBLISHED)&&restore_root_stock(p,nv)){
+                   ((nv->flags&E25_NF_PUBLISHED)?restore_root_stock(p,nv):root_stock_ok(p,nv))){
                     nv->flags&=~E25_NF_PUBLISHED;
                     m->close_prep=2u;
                     if(cur==fake)W(mgr,0)=nv->stock_vtbl;
@@ -157,8 +161,13 @@ void e25_close_pre(void*self,const struct e25_params*p){
                         nv->flags&=~E25_NF_MGR_PATCHED;
                         BAR();
                         m->close_prep=3u;
-                    }else m->err|=4u;
-                }else m->err|=4u;
+                    }else {m->err|=4u;cancel=1;}
+                }else {m->err|=4u;cancel=1;}
+            }
+            if(cancel||(!current&&(nv->flags&E25_NF_TEXT)&&
+                        (nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)))){
+                nv->flags|=E25_NF_MENU_OPEN;
+                unlock(m);return 1;
             }
             if(nv->widget&&!replaced&&!(nv->flags&E25_NF_DEFER_WIDGET)){
                 u32 w=nv->widget;
@@ -181,7 +190,9 @@ void e25_close_pre(void*self,const struct e25_params*p){
         }
         BAR();
     }
+    if((nv->flags&E25_NF_TEXT)&&(nv->flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED)))cancel=1;
     unlock(m);
+    return cancel;
 }
 __attribute__((section(".text.e25blob"),noinline,visibility("hidden")))
 int e25_render_pre(void*w,const struct e25_params*p){
@@ -234,6 +245,7 @@ int e25_render_pre(void*w,const struct e25_params*p){
             m->err|=1;BAR();return 1;
         }
         volatile u32*r=(void*)p->root;
+        m->close_stage=0;
         nv->root_publish_selection=r[6];
         nv->flags|=E25_NF_PUBLISHED;
         r[1]=(u32)&nv->top[0];
@@ -349,4 +361,19 @@ u32 e25_mgr_exec(u32 self,u32 proc,u32 arg,u32 pa){
     struct e25_params*p=(void*)pa;
     if(proc==E25_EXT_ASTRO||proc==E25_EXT_BULB){close_mgr_call(p,1);return 1;}
     return fwd(p,0x54u,self,proc,arg);
+}
+
+extern const char *e25_text(unsigned);
+__attribute__((section(".text.e25blob"),noinline,visibility("hidden")))
+void e25_engine_text(void *self,u32 id,u32 sprite,const struct e25_params *p){
+    volatile struct e25_native *nv=(void*)(p->marker+E25_PAGE);
+    u32 index=e25_text_index(id);
+    if(index<4u){
+        u32 direct=sprite?0x5f54a9u:0x10d26bu;
+        ((void(*)(void*,const char*))(p->obj+direct))(self,e25_text(index));
+        nv->text_hits++;
+    }else{
+        u32 original=sprite?0x5f5311u:0x10dcc5u;
+        ((void(*)(void*,u32))(p->obj+original))(self,id);
+    }
 }

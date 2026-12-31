@@ -471,6 +471,10 @@ static void test_stock_icon_resources(void) {
     assert(e25_stock_star_resource(7)==0x020cc12fu);
     assert(e25_stock_star_resource(1)==0x020cc117u);
     assert(E25_ICON_TOTAL_PAGES==4u);
+    assert(e25_text_index(E25_TEXT_BASE)==0u);
+    assert(e25_text_index(E25_TEXT_BASE+3u)==3u);
+    assert(e25_text_index(E25_TEXT_BASE+4u)>=4u);
+    assert(e25_text_index(E25_TEXT_BASE-1u)>=4u);
     puts("E25_STOCK_ICON_RESOURCES_PASS");
 }
 
@@ -711,6 +715,25 @@ static void test_root_header(void){
     puts("E25_NATIVE_ROOT_HEADER_PASS");
 }
 
+static void test_close_handoff_boundary(void){
+    struct e25_marker marker={0};
+    u32 owned=E25_NF_PUBLISHED|E25_NF_MGR_PATCHED|E25_NF_TEXT;
+    /* Event 15 can precede close even if MENU_OPEN was already cleared. */
+    assert(!e25_cleanup_boundary(owned,&marker));
+    marker.close_stage=5;
+    assert(!e25_cleanup_boundary(owned|E25_NF_CLEANED,&marker));
+    marker.close_stage=2;
+    assert(!e25_cleanup_boundary(E25_NF_TEXT,&marker));
+    marker.close_stage=3;
+    assert(!e25_cleanup_boundary(owned,&marker));
+    assert(e25_cleanup_boundary(E25_NF_TEXT,&marker));
+    marker.close_stage=4;
+    assert(!e25_cleanup_boundary(E25_NF_CLEANED,&marker));
+    marker.close_stage=0;
+    assert(e25_cleanup_boundary(E25_NF_CLEANED,&marker));
+    puts("E25_CLOSE_HANDOFF_BOUNDARY_PASS");
+}
+
 int main(void) {
     /* a fresh model is a fresh volatile session, independent of the last */
     struct e25_lifecycle fresh;
@@ -734,6 +757,7 @@ int main(void) {
     test_native_two_items();
     test_native_save_guard();
     test_root_header();
+    test_close_handoff_boundary();
     puts("E25_DEVICE_MODEL_HOST_REGRESSION_OK");
     return 0;
 }

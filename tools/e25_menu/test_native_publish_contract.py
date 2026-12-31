@@ -298,20 +298,20 @@ class AdaptiveRootContract(unittest.TestCase):
 
     def test_replaced_owner_events_still_guard_save_without_reading_topbar(self):
         preview = Path(__file__).with_name("preview.c").read_text()
-        event = preview[preview.index("u32 e25_event("):preview.index("void e25_close_pre(")]
+        event = preview[preview.index("u32 e25_event("):preview.index("u32 e25_close_pre(")]
         self.assertIn("int entering=!(m->err&E25_ERR_OWNER_CHANGED)&&", event)
         self.assertLess(event.index("view_ok(self,p)"), event.index("guard_apply(self,nv,0,astro)"))
         self.assertIn("guard_apply(self,nv,1,a15)", event)
 
     def test_verified_replacement_close_releases_owned_resources(self):
         preview = Path(__file__).with_name("preview.c").read_text()
-        close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
+        close = preview[preview.index("u32 e25_close_pre("):preview.index("int e25_render_pre(")]
         self.assertLess(close.index("view_ok(self,p)"), close.index("if(current||replaced)"))
         self.assertIn("if(nv->widget&&!replaced&&!(nv->flags&E25_NF_DEFER_WIDGET))", close)
         self.assertIn("if((m->request||replaced)&&!(nv->flags&E25_NF_DEFER_WIDGET))", close)
         self.assertLess(close.index("restore_root_stock(p,nv)"), close.index("E25_NF_CLEANED"))
         installer = Path(__file__).with_name("installer.c").read_text()
-        self.assertIn("!(errors&E25_ERR_OWNER_CHANGED)", installer)
+        self.assertIn("e25_cleanup_boundary(nv.flags,&close_state)", installer)
 
 
 class LinkedPayloadContract(unittest.TestCase):
@@ -402,7 +402,7 @@ class FreezeHardeningContract(unittest.TestCase):
     def test_dirty_astro_close_defers_widget_and_waits_for_stock_return(self):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
-        close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
+        close = preview[preview.index("u32 e25_close_pre("):preview.index("int e25_render_pre(")]
         self.assertIn("if(nv->render_count)nv->flags|=E25_NF_DEFER_WIDGET", close)
         self.assertNotIn("restore_text(", close)
         self.assertIn("guard_apply(self,nv,1,astro)", close)
@@ -419,9 +419,9 @@ class FreezeHardeningContract(unittest.TestCase):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
         for setter in ("0x10d26b", "0x10dcc5", "paint_text(", "restore_text("):
-            self.assertNotIn(setter, preview)
-        self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&nv->render_count", preview)
-        self.assertLess(preview.index("&&restore_root_stock(p,nv)"), preview.index("W(mgr,0)=nv->stock_vtbl"))
+            self.assertNotIn(setter, preview[:preview.index("void e25_engine_text(")])
+        self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||(nv->flags&E25_NF_TEXT))", preview)
+        self.assertLess(preview.index("?restore_root_stock(p,nv):root_stock_ok(p,nv)"), preview.index("W(mgr,0)=nv->stock_vtbl"))
         self.assertIn("if(nv->flags&E25_NF_CLOSE_DIAG)return 0", preview)
         installer = (tools / "installer.c").read_text()
         self.assertIn('"--close-no-labels"', installer)
@@ -432,7 +432,7 @@ class FreezeHardeningContract(unittest.TestCase):
     def test_close_stock_manager_handoff_is_accepted_and_verified(self):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
-        close = preview[preview.index("void e25_close_pre("):preview.index("int e25_render_pre(")]
+        close = preview[preview.index("u32 e25_close_pre("):preview.index("int e25_render_pre(")]
         self.assertLess(close.index("if(W(mgr,0)==nv->stock_vtbl)"), close.index("nv->flags&=~E25_NF_MGR_PATCHED"))
         self.assertLess(close.index("nv->flags&=~E25_NF_MGR_PATCHED"), close.index("m->close_prep=3u"))
         installer = (tools / "installer.c").read_text()
@@ -441,6 +441,35 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertIn("offsetof(struct e25_native,flags),&flags", check)
         self.assertIn("(E25_NF_CLOSE_STOCK|E25_NF_DEFER_WIDGET|E25_NF_PUBLISHED)", check)
         self.assertIn("(nv.flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))||mf.err||error", installer)
+
+
+    def test_default_text_hooks_use_exact_ids_and_restore_slots(self):
+        tools = Path(__file__).parent
+        installer = (tools / "installer.c").read_text()
+        preview = (tools / "preview.c").read_text()
+        for offset in ("0x8e5ae8u", "0x126d1fcu", "0x126b4ecu"):
+            self.assertIn(offset, installer)
+        self.assertIn("E25_NF_CLOSE_STOCK|E25_NF_TEXT", installer)
+        self.assertIn("text_original[i]!=original&&text_original[i]!=lazy", installer)
+        self.assertIn("restore_one(text_slots[i],text_original[i],text_hooks[i])", installer)
+        self.assertIn("sl1&&sl2&&sl3&&text_ok", installer)
+        self.assertIn("u32 index=e25_text_index(id)", preview)
+        self.assertIn("if(index<4u)", preview)
+        self.assertIn("bne .Lclose_cancel", (tools / "entry.S").read_text())
+
+
+    def test_cancelled_close_cannot_trigger_host_unhook(self):
+        tools = Path(__file__).parent
+        preview = (tools / "preview.c").read_text()
+        close = preview[preview.index("u32 e25_close_pre("):preview.index("int e25_render_pre(")]
+        cancelled = close.index("if(cancel||")
+        self.assertLess(cancelled, close.index("nv->flags&=~E25_NF_MENU_OPEN"))
+        self.assertIn("nv->flags|=E25_NF_MENU_OPEN;\n                unlock(m);return 1;", close[cancelled:])
+        installer = (tools / "installer.c").read_text()
+        stop = '{note("E25_STOP_CLOSE_CANCELLED_POWER_CYCLE");return 1;}'
+        for stage in ("m.close_stage", "close_stage", "mf.close_stage"):
+            self.assertIn(f"if({stage}==4u){stop}", installer)
+        self.assertLess(installer.index(f"if(mf.close_stage==4u){stop}"), installer.index("if(!host_restore_root(&nv))"))
 
 
 if __name__ == "__main__":
