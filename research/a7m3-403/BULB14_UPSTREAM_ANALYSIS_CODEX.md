@@ -1,10 +1,23 @@
 # A7R3 v3.6.0 的 14-bit B 门方案与 A7M3 4.03 对照
 
+## v3.6.3 更新
+
+本地 `v3.6.3^{commit}` 与 `origin/main` 均为 `0579468`。逐项比较 `v3.6.0..origin/main` 的 `src/kmod/{a7r3_bulb14_data.h,a7r3_bulb14.c,a7r3_fl4.c,a7r3_raw_ov_data.h}` 和 `src/modules/a7r3_bulb14.c`，并交叉核对 `a7r3_fl4_stub.c`、ABI 和构建参数。
+
+- PR #36（`ea89000` / `daa34be`）把共享跳板编码的 `target_addr | 1u` 改为原始地址。独立 `a7r3_bulb14.ko` 与集成 `a7r3_fl4.ko` 都走该编码器，入口为 `-marm`，`bx r12` 以 bit0 清零进入 ARM。间接调用原厂检查和跳回续点仍用 Thumb 指针 `0x638d38e1`、`0x6390b93f`。独立模块、FL4 的 Bulb14 hook 和菜单源码无其余 Bulb14 逻辑改动。提交记载 R3 3.10 镜像与编译模块的离线 Unicorn 核验，实机结果仍待证。发布树中可核对 FL4 预编译产物变动，独立模块的结论来自共享源码和构建路径。
+- PR #37（`f49451e` / `c6d717c`）增加独立 RAW override ABI、菜单和 FL4 控制，写入点为 PGA、LIM28、SHD、LGA、MXCM 五个数据字节。它核对 GOT、复制链、消费者及构造器签名，分别识别每个字节的 stock/off/unknown，用 31 字节描述符尾部阻止 MXCM 全零未初始化状态误报为已绕过。只对新增启用位执行其关联的 live guards。APPLY 在 Linux `stop_machine` 中更新，每字节同步并回读，随后重查整组状态。失败尝试回写旧值，缺整组回滚复验。RESTORE 逆序尽力恢复已知位，即使启用 guard 失败也可执行。Linux 回读和缓存操作仅证明 Linux 侧观测，RAW override 独立于 Bulb14 动作，也没有补齐 M3 的拍摄或同步证据。
+
+### Lim28 可借鉴的防护
+
+M3 当前模块对 `0x64689e00` 整个 8 B 源窗口判 stock/patched，写入前后均用 `probe_kernel_read` 比对；回滚仅接受可识别的中间态。优先新增 M3 专属的身份锚点，在原有严格窗口外再核对源 GOT `0x6475ae00 → 0x64689e00`、副本 GOT `0x64758c00 → 0x64689db7`、复制入口 `0x639c99e0` 和任务构建 `0x639cb4b8`，并保留可诊断的失败原因。镜像中四处均已核对。源 `+1` 是唯一候选写点，副本 `0x64689db8` 仅作后续采纳观测。使用独立状态及启用诊断区分未知字节、签名错误与临时 guard 拒绝。日后如有 M3 的运行证据支持新增拍摄/服务 guard，可把它们限定在 ON，OFF 仍需通过身份、源状态和安全窗口检查。
+
+保留完整 8 B 守卫，直到 M3 证明相邻非零值的语义与安全性。R3 服务选择器地址和其余四个绕过位没有 M3 适用证据。可借鉴刷新后回读，并保留本地完整窗口及回滚复验；RTOS 同帧复制采纳、CamShadow 写回排除仍需独立闭合。建议仅记在文档，当前 Lim28 模块不改。M3 入口地址与 E25 部分合并决定见 [Scheme A 蓝图](BULB14_SCHEMEA_M3_PORT.md)。
+
 **结论。** A7M3 4.03 存在 Scheme A 的同构前置点 `0x6391c0c6`（文件偏移 `0x3560c6`）。本地原厂尾部还包含相同的四组 ID 配对。可据此建立一个主机侧候选，验证按帧提前选择原生 ID 能否使两项派生状态一致。R4 已有 9/9 张 B 门 RAW 的有效存储位深证据。Scheme A 在 M3 上的 RAW、LENR 回落、恢复和跨 RTOS 切换仍待验证，E27 闸门关闭。
 
 ## 上游实现和证据
 
-本地上游 `origin/main` 为 `93e65c89f48c179dfb88d84834ddd316a4c7d3d0`。这里 v3.6.0 指扩展版本，目标相机固件为 A7R3 v3.10。用 `git show <commit>:<path>` 核对了初版 `809192e`、引入前置实现的 `020388c` 及最终树。机制依据是 `src/kmod/a7r3_bulb14_data.h`、独立模块 `a7r3_bulb14.c`、`a7r3_fl4.c` / `a7r3_fl4_stub.c` 和用户态 `src/modules/a7r3_bulb14.c/.h`。发布覆盖见两份 README、`docs/ARCHITECTURE.md` §17、`docs/OPERATION_MANUAL.md` 第 191、491、541 行。此提交的 `docs/FIRMWARE_OFFSETS_V310.md` 未找到专门的 Bulb14 地址条目，地址依据为源码。另核对 `pr37:docs/RAW_BYPASS_EN.md`，该文件有约 4 秒的空间滤波阈值和 RAW 验证边界，未找到可核验的 Bulb14 联测样本或结果，且其流程推荐关闭未测试的 LENR 和像素位移。
+原分析记录的上游快照为 `93e65c89f48c179dfb88d84834ddd316a4c7d3d0`。这里 v3.6.0 指扩展版本，目标相机固件为 A7R3 v3.10。用 `git show <commit>:<path>` 核对了初版 `809192e`、引入前置实现的 `020388c` 及最终树。机制依据是 `src/kmod/a7r3_bulb14_data.h`、独立模块 `a7r3_bulb14.c`、`a7r3_fl4.c` / `a7r3_fl4_stub.c` 和用户态 `src/modules/a7r3_bulb14.c/.h`。发布覆盖见两份 README、`docs/ARCHITECTURE.md` §17、`docs/OPERATION_MANUAL.md` 第 191、491、541 行。此提交的 `docs/FIRMWARE_OFFSETS_V310.md` 未找到专门的 Bulb14 地址条目，地址依据为源码。另核对 `pr37:docs/RAW_BYPASS_EN.md`，该文件有约 4 秒的空间滤波阈值和 RAW 验证边界，未找到可核验的 Bulb14 联测样本或结果，且其流程推荐关闭未测试的 LENR 和像素位移。
 
 - **旧尾部方案。** 在 `0x6390bafe`（`+0x345afe`）用 96 字节签名识别状态，实际改六个半字。改写分支和 `[+0x6390]` 的路径，把后段 `[+0x7f6]` 字节守卫换成 `[+0x1b8]` 字读取。复用原厂尾部 ID 映射及 `[+0x76c]` 刷新。此处晚于前置派生状态计算。源码支持的故障解释是 ID 与先前的 `[+0x784]` 等状态可能来自不同模式，加上守卫变化，可能使采集与后端收尾的模式预期不一致。上游未提供逐事件追踪，暂不能定位挂起的具体等待方或证明唯一根因。
 - **Scheme A。** 用 12 字节跳板替换 `0x6390b932`（`+0x345932`）三条 Thumb 指令。进入 helper 后，按条件只改 `[r4+0x4f4]`，随后重放读 ID、调用 `0x638d38e0`、重读 ID 到 r5，并回到 `0x6390b93e`（Thumb 指针 `0x6390b93f`）。原厂后续用该 ID 计算并保存 `[+0x76c]`，也把一致的 ID 送往 `0x63cd60f4` 路径生成 `[+0x784]`。原厂尾部 `[+0x7f6]` 与 `[+0x6390]` 的指令原样保留，helper 不访问 `[+0x1b8]`。提前统一输入是对写卡挂起的机制解释，不能由此推导全部运行状态都一致。

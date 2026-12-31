@@ -13,7 +13,7 @@ from contract import (
     decode_thumb_bl, validate_image,
 )
 
-ENTRY = 0x10000001
+ENTRY = 0x10000000
 
 
 class FaultBuffer(Buffer):
@@ -47,9 +47,9 @@ class FaultBuffer(Buffer):
         super().write(address, offset, data)
 
 
-class ThumbTests(unittest.TestCase):
+class InterworkingTests(unittest.TestCase):
     def test_trampoline_target_and_stock_replay(self):
-        target = 0x1ABCDEF1
+        target = 0x1ABCDEF0
         trampoline = build_trampoline(target)
         self.assertEqual(len(trampoline), 12)
         movw_a, movw_b, movt_a, movt_b, branch, padding = struct.unpack("<6H", trampoline)
@@ -64,7 +64,8 @@ class ThumbTests(unittest.TestCase):
 
         decoded_target = (decode_immediate(movt_a, movt_b) << 16) | decode_immediate(movw_a, movw_b)
         self.assertEqual(decoded_target, target)
-        self.assertEqual(decoded_target & 1, 1)
+        self.assertEqual(decoded_target & 3, 0)
+        self.assertEqual((CHECK_FN & 1, RESUME & 1), (1, 1))
         self.assertEqual(decode_thumb_bl(ORIG12[4:8], HOOK + 4) | 1, CHECK_FN)
         self.assertEqual(decode_thumb_bl(STOCK[72:76], R4 + 72) | 1, CHECK_FN)
         self.assertEqual(HOOK + len(ORIG12), RESUME & ~1)
@@ -73,8 +74,8 @@ class ThumbTests(unittest.TestCase):
         got = 0x647538B4
         self.assertEqual((got + 0x49F8, got + 0x17A4), (G_SLOT, G2_SLOT))
 
-    def test_invalid_thumb_pointer(self):
-        for entry in (0, -1, 0x10000000, 0x100000001):
+    def test_invalid_arm_entry(self):
+        for entry in (0, -4, 0x10000001, 0x10000002, 0x10000003, 0x100000000):
             with self.subTest(entry=entry), self.assertRaises(ValueError):
                 build_trampoline(entry)
 
@@ -122,9 +123,12 @@ class TransactionTests(unittest.TestCase):
 
     def test_foreign_bl_and_partial_hook_rejected(self):
         foreign = STOCK[:74] + bytes.fromhex("cbfe") + STOCK[76:]
-        mixed = build_trampoline(ENTRY)[:6] + ORIG12[6:]
+        arm = build_trampoline(ENTRY)
+        mixed = arm[:6] + ORIG12[6:]
+        # The old encoder set address bit 0 in the MOVW immediate.
+        wrong_state = arm[:2] + bytes([arm[2] | 1]) + arm[3:]
         for hook, tail in ((ORIG12, foreign), (mixed, STOCK),
-                           (build_trampoline(ENTRY + 2), STOCK)):
+                           (build_trampoline(ENTRY + 4), STOCK), (wrong_state, STOCK)):
             buffer = FaultBuffer(hook, tail)
             self.assertEqual(Transaction(buffer, ENTRY).request(True), (Result.REJECTED, State.UNKNOWN))
             self.assertEqual(buffer.writes, [])

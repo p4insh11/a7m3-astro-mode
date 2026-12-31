@@ -27,9 +27,9 @@ PATCH = bytes(patched)
 
 
 def build_trampoline(entry):
-    """Encode upstream's MOVW/MOVT/BX layout for a synthetic Thumb entry."""
-    if not 0 < entry <= 0xFFFFFFFF or not entry & 1:
-        raise ValueError("expected a 32-bit Thumb pointer")
+    """Encode upstream's MOVW/MOVT/BX layout for a synthetic ARM entry."""
+    if not 0 < entry <= 0xFFFFFFFF or entry & 3:
+        raise ValueError("expected a word-aligned 32-bit ARM entry")
     halfwords = []
     for opcode, immediate in ((0xF240, entry & 0xFFFF), (0xF2C0, entry >> 16)):
         imm4 = immediate >> 12
