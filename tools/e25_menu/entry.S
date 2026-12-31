@@ -79,4 +79,22 @@ e25_blob_params:
     .space 56
 .global e25_blob_params_end
 e25_blob_params_end:
+.global e25_label_entry
+e25_label_entry:
+    adr r2,e25_blob_params
+    b e25_trial_label
+.global e25_title
+.hidden e25_title
+.type e25_title,%function
+e25_title:
+    adr r1,.Ltitles
+    ldrb r0,[r1,r0]
+    add r0,r1,r0
+    bx lr
+.balign 4
+.Ltitles:
+    .byte .Lastro-.Ltitles,.Lbulb-.Ltitles
+.Lastro: .asciz "Astro Mode"
+.Lbulb: .asciz "14-bit Bulb"
+.size e25_title,.-e25_title
 .section .note.GNU-stack,"",%progbits

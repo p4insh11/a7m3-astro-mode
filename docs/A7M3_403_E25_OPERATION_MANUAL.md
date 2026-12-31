@@ -17,7 +17,7 @@
 
 | 仓库文件 | 大小 | SHA256 | 使用场景 |
 | --- | ---: | --- | --- |
-| `e25_preview.elf` | 115340 B | `f6cb2d500dd678d4877356925b7e64cd9c8279370020729b09f4c8c221c23837` | 关闭交接与星标回归隔离版，先短测再单轮直退。 |
+| `e25_preview.elf` | 117384 B | `6ee106762b8cfac9f87a4e3120bc79c19c02b528ea5de456d27e6582dc4cd490` | 关闭交接与星标回归隔离版，先短测再单轮直退。 |
 | `e25_preview_selected_star_68bd9114.elf` | 115160 B | `68bd911412f2a20f062efbe8c1dbf95d30f0c0592b4b6bfd5864c376abf597ce` | 历史选中态构建。 |
 | `e25_preview_close_diag_4c8b2eff.elf` | 114920 B | `4c8b2eff9d76af70e519a5310adf4a788b6f9a800534c35c2f799f7fc40ffced` | 已复审的关闭诊断版，用于本轮两种关闭诊断。 |
 | `e25_preview_astro_close_freeze_8b25b8e9.elf` | 114456 B | `8b25b8e9809ce9ce3076aab9fb8b574afb7f78fff008e40f5964abbafe0bf382` | 历史星标短测通过件。同一文件的全模式已观察到直退冻结，仅供记录。 |
@@ -76,7 +76,7 @@ shell
 (trap '' HUP; /tmp_network/e25_preview.elf --menu-smoke) </dev/null >/tmp_network/e25s.log 2>&1 &
 ```
 
-验证安装、星标及清理，不派发设置后端。45 秒内打开 MENU，只看第七槽，按需用上键到顶栏；不进入 ASTRO、不改值，随即回取景。安装后约 20 秒请求清理。取回 `e25s.log`。通过标记为 `E25_SMOKE_STOCK_RESTORED`；核心资源已恢复但证据不齐会输出 `E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED`。
+验证安装、星标及清理，不派发设置后端。45 秒内打开 MENU，只看第七槽，按需用上键到顶栏；不进入 ASTRO、不改值，随即回取景。安装后约 20 秒请求清理。取回 `e25s.log`。当前预期为 `E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED`；历史完整通过标记为 `E25_SMOKE_STOCK_RESTORED`；核心资源已恢复但证据不齐会输出 `E25_SMOKE_INCOMPLETE_RESOURCES_RESTORED`。
 
 ### 关闭诊断 1 · `--close-no-labels`
 
@@ -153,12 +153,18 @@ pull /tmp_network/e25.log e25.log
 
 上面只执行本轮对应的一行。
 
-## 下一步与已知限制
+## 本轮实测和下一步
 
-1. 用最新 `f6cb2d50…` 先跑 `--menu-smoke`。通过后另一次冷启动，不带参数看 ASTRO 两行和星标，直接退出，不改值。
-2. 取回日志，核对关闭阶段 3、交接 3、三个原厂恢复位。旧控件未确认属实，不判完整验收。
-3. 星标只改控件实例，前景、底框及共享坐标表由原厂管理。引擎重建根时停止并核验所有权。
+旧 `f6cb2d50…` 的默认模式已实机通过第七页导航、选中星标和直退，文本为原厂占位。恢复证据为 CLOSE_STAGE=3、CLOSE_PREP=3、三个核心恢复位均为 1 及旧控件未确认；`--menu-smoke` 仍冻结。旧通过件备份为 `e25_preview_stageA_placeholder_f6cb2d50.elf`。
 
-若见 `E25_STOP_CLOSE_CANCELLED_POWER_CYCLE`，关闭未发生，宿主保留仍可能被控件引用的资源与钩子。停止操作、尽可能取日志后按恢复流程冷启动。当前各模式均不安装文字 GOT。
+1. 复审后用新版冷启动测 `--menu-smoke`，只开原厂 MENU 看第七槽并早些直接退出。新版短测关闭前先归还核心资源，预期 `E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED`，不能视为旧控件已恢复。
+2. 另一次冷启动，以 `--text-trial` 运行并把输出存到独立日志。进入 ASTRO，看两个标题后直接退出，不确认、不改值。值和弹窗仍由原厂资源提供，本轮只试标题。
+3. 取回日志，期望 `E25_TEXT_HITS` 非零、`E25_TEXT_REENTRY=0`、`E25_TEXT_TRIAL_SLOT_RESTORED` 及关闭阶段/交接均为 3。控制项 OFF/ON 的完整文本和 B/C 仍等待后续验证。
 
-菜单退出事件出现后，阶段 5 表示原厂关闭尚未确认。宿主保持清理等待，活动扩展树不会因事件到达而被拆除。
+```sh
+(trap '' HUP; /tmp_network/e25_preview.elf --text-trial) </dev/null >/tmp_network/e25text.log 2>&1 &
+```
+
+平台 `>` 取回 `pull /tmp_network/e25text.log e25text.log`。冻结时优先保留日志。
+
+原厂星标短测已获准先冷启动验证。文字试验需另轮复审后进行。关闭门控置位后新增文本调用转回原厂，若已有试验调用仍运行则取消关闭并保留钩子。仅原厂 lazy 指针或其解析后的同一真身可通过槽复核。

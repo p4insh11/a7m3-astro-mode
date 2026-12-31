@@ -733,6 +733,15 @@ static void test_close_handoff_boundary(void){
     puts("E25_CLOSE_HANDOFF_BOUNDARY_PASS");
 }
 
+static void test_label_slot_resolution(void){
+    assert(e25_label_value_ok(10,10,10,21));
+    assert(e25_label_value_ok(10,21,10,21));
+    assert(e25_label_value_ok(21,21,10,21));
+    assert(!e25_label_value_ok(21,10,10,21));
+    assert(!e25_label_value_ok(10,22,10,21));
+    puts("E25_LABEL_SLOT_RESOLUTION_PASS");
+}
+
 int main(void) {
     /* a fresh model is a fresh volatile session, independent of the last */
     struct e25_lifecycle fresh;
@@ -757,6 +766,7 @@ int main(void) {
     test_native_save_guard();
     test_root_header();
     test_close_handoff_boundary();
+    test_label_slot_resolution();
     puts("E25_DEVICE_MODEL_HOST_REGRESSION_OK");
     return 0;
 }

@@ -419,7 +419,7 @@ class FreezeHardeningContract(unittest.TestCase):
         tools = Path(__file__).parent
         preview = (tools / "preview.c").read_text()
         for setter in ("0x10d26b", "0x10dcc5", "paint_text(", "restore_text("):
-            self.assertNotIn(setter, preview)
+            self.assertNotIn(setter, preview[preview.index("int e25_render_pre("):])
         self.assertIn("current&&(nv->flags&E25_NF_CLOSE_STOCK)&&(nv->render_count||!(nv->flags&E25_NF_CLOSE_DIAG))", preview)
         self.assertLess(preview.index("?restore_root_stock(p,nv):root_stock_ok(p,nv)"), preview.index("W(mgr,0)=nv->stock_vtbl"))
         self.assertIn("if(nv->flags&E25_NF_CLOSE_DIAG)return 0", preview)
@@ -443,15 +443,32 @@ class FreezeHardeningContract(unittest.TestCase):
         self.assertIn("(nv.flags&(E25_NF_PUBLISHED|E25_NF_MGR_PATCHED))||mf.err||error", installer)
 
 
-    def test_smoke_flags_zero_and_no_text_hook_recursion(self):
+    def test_smoke_uses_stock_handoff_without_text_hook(self):
+        tools = Path(__file__).parent
+        installer = (tools / "installer.c").read_text()
+        self.assertIn("u32 close_flags=(smoke||close_stock||text_trial)?E25_NF_CLOSE_STOCK:0u", installer)
+        self.assertIn("if(text_trial)close_flags|=E25_NF_TEXT_TRIAL|E25_NF_STAR_SELECTED", installer)
+        self.assertIn('note("E25_SMOKE_CORE_RESTORED_WIDGET_UNCONFIRMED");return 2;', installer)
+
+    def test_text_trial_single_got_and_reentry_fallback(self):
         tools = Path(__file__).parent
         installer = (tools / "installer.c").read_text()
         preview = (tools / "preview.c").read_text()
-        self.assertIn("u32 close_flags=close_stock?E25_NF_CLOSE_STOCK:0u", installer)
-        self.assertIn("if(!smoke&&!close_diag)close_flags=E25_NF_CLOSE_STOCK|E25_NF_STAR_SELECTED", installer)
-        for symbol in ("install_text_slots", "e25_engine_text", "e25_sprite_entry", "e25_label_entry"):
-            self.assertNotIn(symbol, installer+preview+(tools / "entry.S").read_text())
-        self.assertIn("bne .Lclose_cancel", (tools / "entry.S").read_text())
+        for unhooked in ("0x126d1fc", "0x126b4ec"):
+            self.assertNotIn(unhooked, installer)
+        self.assertIn("trial_label_original!=obj+0x10dcc5u", installer)
+        self.assertIn("if(index<2u)", preview)
+        self.assertIn("__atomic_compare_exchange_n(&nv->text_guard", preview)
+        self.assertIn("id=nv->label_ids[index]", preview)
+        self.assertIn("p->obj+0x10dcc5u", preview)
+        self.assertLess(preview.index("m->close_prep=3u"), preview.index("W(p->vu,E25_LABEL_GOT)=nv->text_original"))
+        self.assertIn("E25_STOP_TEXT_TRIAL_ROLLBACK_UNCONFIRMED", installer)
+        self.assertLess(preview.index("__atomic_fetch_or(&nv->text_guard,E25_TEXT_CLOSED"),
+                        preview.index("W(p->vu,E25_LABEL_GOT)=nv->text_original"))
+        self.assertIn("__atomic_fetch_and(&nv->text_guard,~E25_TEXT_BUSY", preview)
+        self.assertIn("nv.text_guard!=E25_TEXT_CLOSED||!nv.text_restored||!trial_label_stock()", installer)
+        self.assertIn("e25_label_value_ok(trial_label_original,value", installer)
+
 
     def test_cancelled_close_cannot_trigger_host_unhook(self):
         tools = Path(__file__).parent

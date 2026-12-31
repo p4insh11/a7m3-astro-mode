@@ -1,5 +1,21 @@
 # M3 4.03 原生 ASTRO 第七分类 · 可行性与原生原型实现记录
 
+## 文字关闭门控复审
+
+busy/closed 合并为原子状态。关闭在修改根与 manager 前置 closed 并检查 busy；晚到合成 ID 使用原厂模板，已有试验调用若尚未完成则取消关闭。调用返回只清 busy，保留 closed。宿主在拆除前复核 closed、已交还及当前槽。原先合法 lazy 可保持原样或解析到 10dcc5 同一真身，原先已解析则只接受真身，任何未知值拒绝。安装回滚也核对该集合。
+
+新版 SHA256 `6ee106762b8cfac9f87a4e3120bc79c19c02b528ea5de456d27e6582dc4cd490`，117384 B，blob 3856 B，辅助代码 884 B，无 TEXTREL 或 RELCOUNT，两段无动态重定位。两次构建一致，C 14 组、Python 67 项通过。旧版备份 `tests/e25_menu/e25_preview_pre_textgate_7853a7da.elf`。未连接相机。
+
+
+## 关闭基线通过与单槽标题试验
+
+6142 B 的 f6cb2d50 实机日志确认 ASTRO 进入/离开各 1、渲染 4、选中星标读回 020cc12f 共 4 次、CLOSE_STAGE/PREP=3、核心三项恢复且无错误。旧控件恢复未确认属实。短测另一场仍冻结且无日志，无法确认是否为同步星标恢复；新版短测统一先归还根/manager、推迟旧控件恢复，核心完成单独记账。
+
+三槽方案的直接调用关系为 4.03 Label::setText 在 10dd02 经 PLT 进入整数 TextSprite，而 setTextDirect 在 10d27a 经 PLT 进入字符串 TextSprite。无法证明现场形成递归闭环；本轮只在显式 --text-trial 接 VU 8e5ae8，两个 libObj GOT 均原样。仅两个复制行的标题属性换为试验 ID，保留 OFF/ON 的原厂选项资源，因此完整值显示仍待确认。普通 ID 直达原厂真身，试验 ID 采用不自旋的原子尝试锁，重入/并发时走原厂模板 ID。验证私有可写映射与原指针，安装门控内写入并读回。关闭时先归还根/manager，随后归还文字 GOT 并读回，再调用原厂关闭。无法验证交接时不报告成功。该机制没有实机安全保证，默认模式不启用。
+
+新版 SHA256 `7853a7dad6debc0132fb7a996bf6d47bf1ad000b440087a1e15f63913a771400`，117060 B，blob 3740 B，辅助代码 884 B，无 TEXTREL 或 RELCOUNT，两段无动态重定位。两次构建一致，C 13 组、Python 67 项通过。备份 `tests/e25_menu/e25_preview_stageA_placeholder_f6cb2d50.elf`。未连接相机。
+
+
 ## a65087a0 回归隔离
 
 对照 /tmp/a7m3-gh-sync 的 e9b2ca0（通过短测）、1bbb6b2（关闭阶段与推迟控件）、566bb11（关闭诊断与 manager 归还）、1b529e4（选中星标）和 1ac3594（默认交接/GOT/取消与等待）。文字钩只在默认启用，不能解释短测冻结。4.03 Label::setText 真身从 10dd02 经 PLT 调用 TextSprite::setString(uint)，因此普通 ID 的 Label 转发仍会进入已钩的 Sprite 入口。可证实交叉进入，但 Sprite 真身本身调用资源查询和内部 setter，未证实闭环递归。合成 ID 又走 direct setter；缺失实机栈，先整体移除三个入口写入与合成属性，使用原厂占位文字。
